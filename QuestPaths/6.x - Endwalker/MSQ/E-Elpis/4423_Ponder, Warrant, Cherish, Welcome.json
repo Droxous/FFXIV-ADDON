@@ -1,0 +1,120 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-17"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040015,
+          "Position": [225.78772, 7.3858566, 201.37329],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040018,
+          "Position": [156.45068, 17.339952, 53.665894],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040019,
+          "Position": [148.66858, 16.93996, 35.477173],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040023,
+          "Position": [152.54431, 16.385857, 73.258545],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKME105_04423_Q1_000_106",
+              "Answer": "TEXT_AKTKME105_04423_A1_000_107"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040970,
+          "Position": [146.13562, 10.385858, 121.47705],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKME105_04423_Q4_000_178",
+              "Answer": "TEXT_AKTKME105_04423_A4_000_180"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040025,
+          "Position": [171.83179, 8.3426, 180.62097],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040971,
+          "Position": [92.851074, 10.665586, 107.133545],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKME105_04423_Q7_000_313",
+              "Answer": "TEXT_AKTKME105_04423_A7_000_314"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1040027,
+          "Position": [151.75085, 17.339958, 51.255005],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

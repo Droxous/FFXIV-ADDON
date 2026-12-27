@@ -1,0 +1,175 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Deckerz
+
+using Questionable.AutoGen.Lua;
+
+namespace Questionable.AutoGen.Analysis;
+
+internal sealed class QuestScriptAnalysis
+{
+    // Script helper names vary in case (getNpcTradeItemInfo vs GetNpcTradeItemInfo).
+    private static readonly string[] SequenceMappingFunctions =
+    [
+        "IsAcceptEvent",
+        "IsAnnounce",
+        "GetNpcTradeItems",
+        "getNpcTradeItemInfo",
+        "GetTodoArgs",
+        "GetEventItems",
+        "IsEventItemUsable"
+    ];
+
+    private static readonly string[] TradeFunctions = ["GetNpcTradeItems", "getNpcTradeItemInfo"];
+
+    private readonly Dictionary<byte, Dictionary<string, int>> _targetVotes = [];
+    private readonly Dictionary<byte, SequenceHint> _hints = [];
+
+    private QuestScriptAnalysis()
+    {
+    }
+
+    internal IReadOnlyDictionary<byte, SequenceHint> Hints => _hints;
+
+    internal bool HasScript { get; private init; }
+
+    internal bool UsesEventItems { get; private set; }
+
+
+    internal static QuestScriptAnalysis Empty() => new() { HasScript = false };
+
+    internal static QuestScriptAnalysis Analyze(LuaProto root, QuestSymbols symbols)
+    {
+        QuestScriptAnalysis analysis = new() { HasScript = true };
+
+        foreach (LuaProto function in EnumerateNamedFunctions(root))
+        {
+            string name = function.Name!;
+
+            bool isUsableItems = string.Equals(name, "IsEventItemUsable", StringComparison.OrdinalIgnoreCase);
+            if (isUsableItems)
+                analysis.UsesEventItems = true;
+
+            if (SequenceMappingFunctions.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                analysis.MapSequences(function, symbols,
+                    isTrade: TradeFunctions.Contains(name, StringComparer.OrdinalIgnoreCase),
+                    isHeldItems: string.Equals(name, "GetEventItems", StringComparison.OrdinalIgnoreCase),
+                    isUsableItems: isUsableItems);
+            }
+        }
+
+        analysis.KeepBestSupportedTargets();
+        return analysis;
+    }
+
+    private void MapSequences(LuaProto function, QuestSymbols symbols, bool isTrade, bool isHeldItems,
+        bool isUsableItems)
+    {
+        byte? current = null;
+        bool tookActor = false;
+        bool tookItem = false;
+        string? lastActor = null;
+
+        foreach (string symbol in LuaSymbolWalk.Deep(function))
+        {
+            if (symbols.SequenceValue(symbol) is { } sequence)
+            {
+                current = sequence;
+                tookActor = false;
+                tookItem = false;
+                lastActor = null;
+                continue;
+            }
+
+            if (current is not { } activeSequence)
+                continue;
+
+            if (QuestSymbols.IsEnemySymbol(symbol) && symbols.EnemyLevelRow(symbol) is > 0)
+            {
+                HintFor(activeSequence).AddEnemy(lastActor, symbol);
+                continue;
+            }
+
+            if (symbols.DataId(symbol) is > 0)
+            {
+                lastActor = symbol;
+                HintFor(activeSequence).AddCandidate(symbol);
+
+                if (!tookActor)
+                {
+                    tookActor = true;
+                    Vote(activeSequence, symbol);
+                    if (isTrade)
+                        HintFor(activeSequence).IsNpcTrade = true;
+                }
+            }
+            else if (isTrade && !tookItem && QuestSymbols.IsItemSymbol(symbol) && symbols.Value(symbol) is > 0)
+            {
+                tookItem = true;
+                SequenceHint hint = HintFor(activeSequence);
+                hint.AddTradeItem(symbol);
+                hint.IsNpcTrade = true;
+            }
+            else if (isHeldItems && QuestSymbols.IsItemSymbol(symbol) && symbols.Value(symbol) is > 0)
+            {
+                HintFor(activeSequence).AddHeldItem(symbol);
+            }
+            else if (isUsableItems && QuestSymbols.IsItemSymbol(symbol) && symbols.Value(symbol) is > 0)
+            {
+                HintFor(activeSequence).AddUsableItem(symbol);
+            }
+        }
+    }
+
+    private void Vote(byte sequence, string symbol)
+    {
+        if (!_targetVotes.TryGetValue(sequence, out Dictionary<string, int>? votes))
+        {
+            votes = new Dictionary<string, int>(StringComparer.Ordinal);
+            _targetVotes[sequence] = votes;
+        }
+
+        votes[symbol] = votes.GetValueOrDefault(symbol) + 1;
+    }
+
+    private void KeepBestSupportedTargets()
+    {
+        foreach ((byte sequence, Dictionary<string, int> votes) in _targetVotes)
+        {
+            if (votes.Count == 0)
+                continue;
+
+            int best = votes.Values.Max();
+            SequenceHint hint = HintFor(sequence);
+            foreach (string symbol in votes.Where(x => x.Value == best).Select(x => x.Key).Order(StringComparer.Ordinal))
+                hint.AddTarget(symbol);
+        }
+    }
+
+    private SequenceHint HintFor(byte sequence)
+    {
+        if (!_hints.TryGetValue(sequence, out SequenceHint? hint))
+        {
+            hint = new SequenceHint(sequence);
+            _hints[sequence] = hint;
+        }
+
+        return hint;
+    }
+
+    private static IEnumerable<LuaProto> EnumerateNamedFunctions(LuaProto root)
+    {
+        Queue<LuaProto> queue = new();
+        queue.Enqueue(root);
+
+        while (queue.Count > 0)
+        {
+            LuaProto current = queue.Dequeue();
+            if (current.Name != null)
+                yield return current;
+
+            foreach (LuaProto nested in current.Protos)
+                queue.Enqueue(nested);
+        }
+    }
+}

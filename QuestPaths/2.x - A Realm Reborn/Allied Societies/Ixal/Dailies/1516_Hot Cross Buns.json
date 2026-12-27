@@ -1,0 +1,66 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": ["Censored", "alydev"],
+  "Comment": "Requires manual interaction",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 395,
+          "Position": [311.33, 237.2, 148.5],
+          "Mount": false,
+          "InteractionType": "UseItem",
+          "ItemId": 2001403,
+          "CompletionQuestVariablesFlags": [
+            { "High": 1 },
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "DataId": 1006385,
+          "Position": [241.50452, 222.25885, 325.45972],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 1009219,
+          "Position": [251.11768, 222, 366.2317],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "InteractionType": "Craft",
+          "ItemId": 8102,
+          "ItemCount": 1
+        },
+        {
+          "DataId": 1009213,
+          "Position": [162.01082, -4.7442336, 64.199814],
+          "TerritoryId": 154,
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

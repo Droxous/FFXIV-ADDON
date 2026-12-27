@@ -1,0 +1,179 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using FFXIVClientStructs.FFXIV.Client.Game;
+using Lumina.Excel.Sheets;
+using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
+
+namespace Questionable.Controller.Recovery;
+
+// Counts what a session got done. A session goes on until nothing has run for a while.
+[RegisterSingleton]
+internal sealed class RunSummary : IDisposable
+{
+    internal sealed record Totals(int Quests, int Fates, int Duties, int Deaths, long Gil, IReadOnlyList<(string Job, int From, int To)> Levels)
+    {
+        public bool Any => Quests + Fates + Duties + Deaths > 0 || Levels.Count > 0;
+    }
+
+    private static readonly TimeSpan SessionEnd = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
+
+    private readonly QuestController _questController;
+    private readonly FateHunt _fateHunt;
+    private readonly IQuestGameState _gameState;
+    private readonly IDataManager _dataManager;
+    private readonly IDutyState _dutyState;
+    private readonly IClientState _clientState;
+    private readonly ICondition _condition;
+    private readonly IFramework _framework;
+    private readonly RunLog _runLog;
+    private readonly PhoneAlert _phoneAlert;
+    private readonly Configuration _configuration;
+    private readonly IDutyState.DutyCompletedDelegate _dutyCompleted;
+
+    private DateTime? _startedAt;
+    private DateTime _activeAt;
+    private DateTime _toldAt;
+    private DateTime _nextRead;
+    private ulong? _character;
+    private short[] _levels = [];
+    private long _gil;
+    private int _fates;
+    private int _quests;
+    private int _duties;
+    private int _deaths;
+    private bool _dead;
+    private Totals? _totals;
+
+    public RunSummary(QuestController questController, FateHunt fateHunt, IQuestGameState gameState, IDataManager dataManager,
+        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration)
+    {
+        _questController = questController;
+        _fateHunt = fateHunt;
+        _gameState = gameState;
+        _dataManager = dataManager;
+        _dutyState = dutyState;
+        _clientState = clientState;
+        _condition = condition;
+        _framework = framework;
+        _runLog = runLog;
+        _phoneAlert = phoneAlert;
+        _configuration = configuration;
+        _dutyCompleted = _ => _duties++;
+
+        _phoneAlert.Summary = () => Text;
+        _questController.QuestCompleted += OnQuestCompleted;
+        _dutyState.DutyCompleted += _dutyCompleted;
+        _framework.Update += Update;
+    }
+
+    // While a plan waits for its next goal, nothing runs, but it is the same session.
+    internal Func<bool>? HasPlan { get; set; }
+
+    public string? Text => _totals is { Any: true } totals ? Describe(totals, _activeAt - (_startedAt ?? _activeAt)) : null;
+
+    public void Dispose()
+    {
+        _phoneAlert.Summary = null;
+        _questController.QuestCompleted -= OnQuestCompleted;
+        _dutyState.DutyCompleted -= _dutyCompleted;
+        _framework.Update -= Update;
+    }
+
+    private void OnQuestCompleted(object? sender, QuestCompletedEventArgs e) => _quests++;
+
+    private void Update(IFramework framework)
+    {
+        bool dead = _condition[ConditionFlag.Unconscious];
+        if (dead && !_dead && _startedAt != null)
+            _deaths++;
+        _dead = dead;
+
+        DateTime now = DateTime.Now;
+        if (now < _nextRead)
+            return;
+
+        _nextRead = now + ReadEvery;
+        ulong? character = _clientState.IsLoggedIn ? CharacterRun.CurrentId : null;
+        // Each character gets its own totals. A lost connection doesn't end them.
+        if (_startedAt != null && (character is { } id && id != _character || now - _activeAt > SessionEnd))
+            End();
+
+        if (character == null)
+            return;
+
+        bool active = _questController.AutomationType != EAutomationType.Manual || _questController.IsRunning || HasPlan?.Invoke() == true;
+        if (active)
+            _activeAt = now;
+        if (_startedAt == null)
+        {
+            if (active)
+                Begin(now, character.Value);
+            return;
+        }
+
+        if (!active)
+            return;
+
+        _totals = Read();
+        int hours = _configuration.Notifications is { Enabled: true, PhoneProgressHours: var set } ? set : 0;
+        if (hours <= 0 || now - _toldAt < TimeSpan.FromHours(hours))
+            return;
+
+        _toldAt = now;
+        _ = _phoneAlert.Send(_L("Still going"), always: true);
+    }
+
+    private void Begin(DateTime now, ulong character)
+    {
+        _startedAt = _toldAt = now;
+        _character = character;
+        _levels = [.. _gameState.ClassJobLevels];
+        _gil = Gil();
+        _fates = _fateHunt.Finished;
+        _quests = _duties = _deaths = 0;
+        _totals = null;
+    }
+
+    private void End()
+    {
+        if (Text is { } text)
+            _runLog.Add(ERunEvent.Done, text);
+        _startedAt = null;
+    }
+
+    private Totals Read() => new(_quests, _fateHunt.Finished - _fates, _duties, _deaths, Gil() - _gil, Gained(_levels, _gameState.ClassJobLevels, JobName));
+
+    internal static List<(string Job, int From, int To)> Gained(IReadOnlyList<short> before, IReadOnlyList<short> after, Func<int, string> name)
+    {
+        List<(string, int, int)> gained = [];
+        for (int i = 0; i < Math.Min(before.Count, after.Count); i++)
+            if (after[i] > before[i])
+                gained.Add((name(i), before[i], after[i]));
+        return gained;
+    }
+
+    internal static string Describe(Totals totals, TimeSpan time)
+    {
+        List<string> parts = [_LF("{0} h {1} min", (int)time.TotalHours, time.Minutes)];
+        if (totals.Quests > 0)
+            parts.Add(_LF("{0} quests", totals.Quests));
+        if (totals.Duties > 0)
+            parts.Add(_LF("{0} duties", totals.Duties));
+        if (totals.Fates > 0)
+            parts.Add(_LF("{0} FATEs", totals.Fates));
+        parts.AddRange(totals.Levels.Select(x => _LF("{0} {1} to {2}", x.Job, x.From, x.To)));
+        if (totals.Gil != 0)
+            parts.Add(_LF("{0} gil", totals.Gil.ToString("+#,0;-#,0", CultureInfo.CurrentCulture)));
+        if (totals.Deaths > 0)
+            parts.Add(_LF("{0} deaths", totals.Deaths));
+        return string.Join(", ", parts);
+    }
+
+    // A class and its job share a level; the job has the higher number.
+    private string JobName(int index) =>
+        _dataManager.GetExcelSheet<ClassJob>().LastOrDefault(x => x.ExpArrayIndex == index && !x.Abbreviation.IsEmpty)
+            .Abbreviation.ExtractText();
+
+    private static unsafe long Gil() => InventoryManager.Instance() is var inventory && inventory != null ? inventory->GetGil() : 0;
+}

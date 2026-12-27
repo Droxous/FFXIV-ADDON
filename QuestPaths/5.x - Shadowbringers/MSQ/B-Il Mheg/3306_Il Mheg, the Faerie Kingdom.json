@@ -1,0 +1,56 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1028970,
+          "Position": [-370.41278, 47.988583, 497.3982],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 2009816,
+          "Position": [-382.8031, 60.746094, 530.5714],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKMB105_03306_Q3_000_000",
+              "Answer": "TEXT_LUCKMB105_03306_A3_000_002"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKMB105_03306_Q4_000_000",
+              "Answer": "TEXT_LUCKMB105_03306_A4_000_003"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1028970,
+          "Position": [-370.41278, 47.988583, 497.3982],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

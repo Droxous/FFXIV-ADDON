@@ -1,0 +1,46 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-06"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "Position": [225.082, 269.0, -537.484],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 13327,
+              "RewardItemId": 2003255,
+              "RewardItemCount": 2
+            },
+            {
+              "DataId": 13328,
+              "RewardItemId": 2003255,
+              "RewardItemCount": 2
+            },
+            {
+              "DataId": 13329,
+              "RewardItemId": 2003255,
+              "RewardItemCount": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

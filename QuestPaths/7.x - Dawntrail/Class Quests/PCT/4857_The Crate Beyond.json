@@ -1,0 +1,115 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "Iskierka", "Date": "2026-07-04"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 628,
+      "Steps": [
+        {
+          "DataId": 2013741,
+          "Position": [107.28613, 11.9782715, -76.676636],
+          "InteractionType": "UseItem",
+          "ItemId": 2003500,
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_KINGBB221_04857_Q4_000_000",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1049801,
+          "Position": [445.9143, 29.750532, 770.8705],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGBB221_04857_Q2_000_000",
+              "Answer": "TEXT_KINGBB221_04857_A2_000_001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 2013742,
+          "Position": [411.79517, 16.250854, 832.4863],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterItemUse",
+          "ItemId": 2003559,
+          "ComplexCombatData": [
+            {
+              "DataId": 17629
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "DataId": 2013743,
+          "Position": [338.4298, 0.6866455, 793.4232],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterItemUse",
+          "ItemId": 2003559,
+          "ComplexCombatData": [
+            {
+              "DataId": 17629
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "DataId": 2013744,
+          "Position": [415.61, 0.7171631, 730.4341],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterItemUse",
+          "ItemId": 2003559,
+          "ComplexCombatData": [
+            {
+              "DataId": 17629
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1049802,
+          "Position": [444.6936, 29.73244, 770.9315],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 628,
+      "Steps": [
+        {
+          "DataId": 1049803,
+          "Position": [105.85181, 12.000005, -75.70001],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 4858
+        }
+      ]
+    }
+  ]
+}

@@ -1,1 +1,153 @@
-# FFXIV-ADDON
+# Tireless
+
+Does quests, dungeons and daily activities in FINAL FANTASY XIV for you, one after another, and keeps going when something fails.
+
+Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud. It is a fork of [Questionable](https://github.com/PunishXIV/Questionable) and has everything Questionable does, including all its quest paths. On top of that it plans a whole session and recovers from problems by itself.
+
+> [!WARNING]
+> Automation breaks the FINAL FANTASY XIV user agreement. Your account can be suspended or banned for using this. Use it at your own risk.
+
+> [!NOTE]
+> The new parts were written with AI assistance (Claude Code) and checked with automated tests, but **not yet in the game**. Watch your first runs, and see [what hasn't been tried](#not-tried-in-the-game-yet).
+
+## What it adds to Questionable
+
+**A plan for the whole session** (`/tireless plan`). Put goals in the order you want them done:
+
+| Goal | What it does |
+|---|---|
+| Quests | Your priority quests, then the story, like the Start button |
+| Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft. |
+| Dungeon | One dungeon with Duty Support, as often as you like |
+| Weekly tomestones | The best dungeon at the highest level, until you have the week's limited tomestones |
+| FATEs | Travels between the zones for your level and joins FATEs |
+| Hunt bills | Takes the bills at the hunt boards and hunts the marks |
+| Side quests | Unlocks dungeons, flying, jobs and more, with the quests needed first. Or any side quest for your level. |
+| Society dailies | Today's quests of the allied societies you ticked |
+| Custom Deliveries | This week's deliveries, through Satisfy |
+| Gather items | Gathers an item until you have enough, through Gather & Chill |
+| Catch fish | Catches a fish until you have enough, through Feesh |
+| Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
+| Command | Runs chat commands and leaves your character to another plugin for a while |
+
+- Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
+- **Ready-made plans** gives you lists to start from, such as a night of story or a daily routine.
+- Each goal can have a limit: a number of times, minutes, or a level.
+- When a goal can't go on, the next one gets its turn, and the first one is tried again later.
+- When the story needs a higher level, it levels up first and then goes back to the story.
+- Between rounds it equips better gear, repairs, eats food for the extra EXP, extracts materia and sends out your retainers.
+- When your bags fill up, it can hand in dungeon gear at your Grand Company for seals. This is off at first: AutoRetainer decides what is handed in, so check its list of protected items before you turn it on.
+- At the end, `/tireless log` sums up the session: quests, FATEs, duties, levels and gil.
+- The plan can run on each of your characters in turn.
+
+**Runs that keep going overnight** (Settings > Overnight):
+
+- The game no longer logs you out for being idle while a run or plan waits.
+- When it can't get somewhere, it tries up to several other ways: again, another spot nearby, walking instead of flying, starting over from the aetheryte.
+- It remembers which way worked for a spot and uses that one next time.
+- A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
+- A quest that keeps failing is skipped, so other quests go on, and gets another try later.
+- It gets out of standing still: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in.
+- After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
+- `/tireless log` shows what went wrong during the night and what was done about it.
+
+**Alerts on your phone** (Settings > Notifications): give it the address of your own Discord webhook or [ntfy](https://ntfy.sh/) topic, and it tells you when a run ends or gives up, and what it got done. It can also send its progress every few hours.
+
+## Installation
+
+You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud turned on. **Turn the original Questionable off first**: Tireless won't start while it is loaded. Your Questionable settings are taken over the first time.
+
+### From a plugin repository
+
+This only works once this repository is public and has a release.
+
+1. Type `/xlsettings` in the game chat and open the **Experimental** tab.
+2. Under **Custom Plugin Repositories**, add this address, click **+**, then save:
+   `https://github.com/Droxous/FFXIV-ADDON/releases/latest/download/repo.json`
+3. Type `/xlplugins`, search for **Tireless** and install it.
+
+### From the zip file
+
+1. Unzip `latest.zip` into a folder of its own, for example `C:\Tireless`.
+2. Type `/xlsettings`, open the **Experimental** tab, and under **Dev Plugin Locations** add the full path of the plugin file, for example `C:\Tireless\Tireless.dll`. Click **+**, then save.
+3. Type `/xlplugins`, open **Dev Tools > Installed Dev Plugins** and turn on **Tireless**.
+
+### After installing
+
+1. In the setup window, pick your combat plugin, click **Install all required plugins**, then **Finish setup**.
+2. Type `/tireless start` to do quests, or `/tireless plan` to set up a plan.
+
+## Companion plugins
+
+Tireless decides what to do. Other plugins do the walking, fighting and crafting.
+
+**Required:** [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) for combat.
+
+Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn is loaded.
+
+| Optional plugin | Used for |
+|---|---|
+| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons.** |
+| [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering |
+| [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters |
+| [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module |
+| [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items. Allow Tireless in its IPC settings. |
+| [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
+| [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
+| [MogVault](https://github.com/Knightmore/MogVault) | Finding craft materials on your retainers, together with AutoRetainer |
+| [Lifestream](https://github.com/NightmareXIV/Lifestream) | Going home after a run, switching characters, and logging in again |
+| [Mogmail](https://github.com/Nexaii/Mogmail) | Claiming Mog Station and reward mail |
+| [Stylist](https://github.com/NightmareXIV/Stylist) | Equipping gear upgrades |
+| [NotificationMaster](https://github.com/NightmareXIV/NotificationMaster) | Notifications outside the game |
+
+## Commands
+
+`/tireless` and `/qst` do the same.
+
+| Command | What it does |
+|---|---|
+| `/tireless` | Opens the quest window |
+| `/tireless start` | Starts doing quests |
+| `/tireless plan` | Opens the plan |
+| `/tireless plan start` | Starts the plan |
+| `/tireless plan skip` | Goes on with the plan's next goal |
+| `/tireless stop` | Stops everything |
+| `/tireless log` | Shows what went wrong during your runs |
+| `/tireless config` | Opens the settings |
+| `/tireless journal` | Shows which quests are supported and what you've done |
+| `/tireless help` | Lists all commands in chat |
+
+## Not tried in the game yet
+
+These parts depend on things that can only be checked in the game:
+
+- **FATEs:** picking enemies, level sync, and FATEs with a turn-in, which are skipped.
+- **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
+- **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
+- **Side quests:** picking quests from a preset one at a time.
+- **Catching fish** as a goal of the plan.
+- **Materia:** extracting it from worn gear.
+- **Handing in gear:** starting it at the Grand Company through AutoRetainer.
+- **Logging in again** after a lost connection.
+- **Recovery:** the thresholds for "stuck" may need tuning.
+
+Levequests, treasure maps and the Gold Saucer aren't included.
+
+## Problems
+
+Report them on [this repository's issues page](https://github.com/Droxous/FFXIV-ADDON/issues), **not** to the authors of Questionable. Add the troubleshooting zip: click **Stuck?** (the life ring) in the quest window to make one. It holds the log and settings, with your character names removed.
+
+## Building it yourself
+
+```
+dotnet build Questionable/Questionable.csproj -c Release -p:DalamudLibPath=<folder of the Dalamud libraries>
+```
+
+The plugin ends up in `Questionable/dist/Tireless/latest.zip`. To release a new version, raise the number in `Directory.Build.targets`, write `CHANGELOG.md` and push to `main`; a workflow does the rest.
+
+## Credits
+
+Questionable was created by Liza Carvelli and is maintained by the team at [Puni.sh](https://puni.sh/):
+[alydev](https://github.com/alydevs), [Kiarra](https://github.com/Kiarra14), [Kage](https://github.com/Kagekazu), [Jaksuhn](https://github.com/Jaksuhn), [erdelf](https://github.com/erdelf) and [Limiana](https://github.com/NightmareXIV). Nearly all of the quest paths and the code Tireless builds on are theirs.
+
+Licensed under the [AGPL-3.0](LICENSE), like Questionable. If you share a changed version, you have to share its source too.

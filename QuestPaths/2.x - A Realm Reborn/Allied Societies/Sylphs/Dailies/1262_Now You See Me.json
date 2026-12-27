@@ -1,0 +1,210 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1008329,
+          "Position": [175.86023, 8.627428, 204.18091],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "Comment": "Reacquiring status",
+          "DataId": 1008329,
+          "Position": [175.86023, 8.627428, 204.18091],
+          "InteractionType": "Interact"
+        },
+        {
+          "Comment": "#1 *",
+          "DataId": 2003079,
+          "Position": [225.78772, 5.996765, 181.78064],
+          "InteractionType": "Interact"
+        },
+        {
+          "Comment": "2 4",
+          "DataId": 2003303,
+          "Position": [267.96362, -0.16790771, 168.9325],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 2},{"High": 4}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"Low": 8}]
+        },
+        {
+          "Comment": "#2 *",
+          "DataId": 2003301,
+          "Position": [220.29443, -1.4801636, 100.48059],
+          "InteractionType": "Interact"
+        },
+        {
+          "Comment": "#5 3",
+          "DataId": 2003080,
+          "Position": [278.58386, -4.0066406, 36.545288],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 3}
+          ],null]
+        },
+        {
+          "Comment": "2 3",
+          "DataId": 2003304,
+          "Position": [302.87634, -5.3865356, 60.715576],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 2},{"High": 3}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"Low": 4}]
+        },
+        {
+          "Comment": "#5 3 5",
+          "DataId": 2003080,
+          "Position": [278.58386, -4.3066406, 36.545288],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 3},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "3 5",
+          "DataId": 2003077,
+          "Position": [315.9685, -6.8513794, -16.70868],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 3},{"High": 5}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 2}]
+        },
+        {
+          "Comment": "Reacquiring status",
+          "InteractionType": "StatusOff",
+          "Status": "Transparent",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "Reacquiring status",
+          "DataId": 1008329,
+          "Position": [175.86023, 8.127428, 204.18091],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#1 5",
+          "DataId": 2003079,
+          "Position": [225.78772, 5.596765, 181.78064],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#2 5",
+          "DataId": 2003301,
+          "Position": [220.29443, -1.0801636, 100.48059],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#3 1 4 5",
+          "DataId": 2003081,
+          "Position": [175.24988, -0.22894287, 57.328125],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1},{"High": 4},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#6 1 5",
+          "DataId": 2003302,
+          "Position": [222.79688, -2.7314453, -17.227417],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "1",
+          "DataId": 2003078,
+          "Position": [232.62378, -4.501404, -59.15924],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 1}]
+        },
+        {
+          "Comment": "#6 1",
+          "DataId": 2003302,
+          "Position": [222.79688, -2.7314453, -17.227417],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1}
+          ],null]
+        },
+        {
+          "Comment": "1",
+          "DataId": 2003075,
+          "Position": [126.75659, 3.0670166, 19.912964],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 8}]
+        },
+        {
+          "Comment": "#4 4 5",
+          "DataId": 2003082,
+          "Position": [97.67297, 7.1259155, -7.9194946],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 4},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "4 5",
+          "DataId": 2003076,
+          "Position": [-19.150085, 19.33313, -11.490112],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 4},{"High": 5}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 4}]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "InteractionType": "StatusOff",
+          "Status": "Transparent"
+        },
+        {
+          "DataId": 1005561,
+          "Position": [47.01306, 6.0734644, 254.01685],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

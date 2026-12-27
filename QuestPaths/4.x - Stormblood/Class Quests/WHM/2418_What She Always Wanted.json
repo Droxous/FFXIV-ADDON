@@ -1,0 +1,90 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Cacahuetes",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-29"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1018759,
+          "Position": [-636.8048, 130, -528.6183],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1019130,
+          "Position": [-665.3696, 43.594574, 364.40063],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1019130,
+          "Position": [-665.3696, 43.594574, 364.40063],
+          "InteractionType": "Emote",
+          "Emote": "soothe",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_JOBWHM700_02418_Q1_000_000",
+              "Answer": "TEXT_JOBWHM700_02418_A1_000_001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "Position": [-381.88757, 40.283813, 484.82483],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            7216
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1019127,
+          "Position": [-381.88757, 40.283813, 484.82483],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true},
+          "ItemId": 2002053
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1019588,
+          "Position": [-382.71155, 40.275818, 484.36694],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

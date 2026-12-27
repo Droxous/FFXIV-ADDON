@@ -1,0 +1,39 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "skiaz",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 2264,
+          "Position": [-303.8529, 12.348698, -40.177063],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 2264,
+              "MinimumKillCount": 3,
+              "RewardItemId": 2000598,
+              "RewardItemCount": 3
+            }
+          ],
+          "CombatItemUse": {
+            "ItemId": 2000597,
+            "Condition": "Health%",
+            "Value": 30
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 815,
+      "Steps": [
+        {
+          "DataId": 1034514,
+          "Position": [-8.163635, -2.4984214, 18.936401],
+          "TerritoryId": 878,
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 878,
+      "Steps": [
+        {
+          "DataId": 1034513,
+          "Position": [-6.149414, -2.4984214, 19.72992],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 878,
+      "Steps": [
+        {
+          "DataId": 2011241,
+          "Position": [-14.6356, -2.581, 23.8476],
+          "InteractionType": "Interact",
+          "TargetTerritoryId": 857
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 878,
+      "Steps": [
+        {
+          "DataId": 1034515,
+          "Position": [-7.888916, -2.4984214, 12.741211],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 857,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "ContentFinderConditionId": 747,
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 857,
+      "Steps": [
+        {
+          "DataId": 1034518,
+          "Position": [101.182495, -3.8122757E-14, 103.715576],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 3978
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-17"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "DataId": 1014042,
+          "Position": [277.11902, 232.54102, 760.1892],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true},
+          "$": "Unsure if this works without flying unlocked"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "DataId": 1014045,
+          "Position": [260.5172, 232.54103, 728.9081],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "DataId": 1014044,
+          "Position": [264.515, 232.54102, 728.84717],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

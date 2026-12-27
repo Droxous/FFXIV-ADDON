@@ -1,0 +1,120 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "ShermTank",
+  "LastChecked": {"Username": "Iskierka", "Date": "2026-07-05"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "$": "Enter workshop (Slafborn)",
+          "DataId": 1006530,
+          "Position": [21.927185, 20.746975, -682.06305],
+          "InteractionType": "Interact",
+          "TargetTerritoryId": 156,
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_SUBCTS818_00164_Q1_000_000",
+              "Yes": true
+            }
+          ],
+          "SkipConditions": {
+            "StepIf": {
+              "NearPosition": {
+                "Position": [-7.1260376, -158.5813, -2.3651733],
+                "TerritoryId": 156,
+                "MaximumDistance": 100
+              }
+            }
+          }
+        },
+        {
+          "$": "Talk to Jessie",
+          "DataId": 1006980,
+          "Position": [-7.1260376, -158.5813, -2.3651733],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "$": "Magitek Converter #49 - Pickup",
+          "DataId": 2004314,
+          "Position": [-644.67847, -1.3580933, -382.1012],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+            }
+          }
+        },
+        {
+          "$": "Magitek Cannon Barrel #51 - Pickup",
+          "DataId": 2004316,
+          "Position": [-569.8787, -1.3886108, -318.07434],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+            }
+          }
+        },
+        {
+          "$": "Magitek Oscillator #50 - Pickup",
+          "DataId": 2004315,
+          "Position": [-451.34668, -2.395752, -280.72028],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "$": "Enter workshop (Slafborn)",
+          "DataId": 1006530,
+          "Position": [21.927185, 20.746975, -682.06305],
+          "InteractionType": "Interact",
+          "TargetTerritoryId": 156,
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_SUBCTS818_00164_Q1_000_000",
+              "Yes": true
+            }
+          ],
+          "SkipConditions": {
+            "StepIf": {
+              "NearPosition": {
+                "Position": [-7.1260376, -158.5813, -2.3651733],
+                "TerritoryId": 156,
+                "MaximumDistance": 100
+              }
+            }
+          }
+        },
+        {
+          "$": "Talk to Jessie",
+          "DataId": 1006980,
+          "Position": [-7.1260376, -158.5813, -2.3651733],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

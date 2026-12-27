@@ -1,0 +1,91 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "plogon_enjoyer",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1024217,
+          "Position": [391.94043, -119.58932, -235.04329],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1024218,
+          "Position": [387.56384, -119.795334, -257.64862],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 2009233,
+          "Position": [81.19324, -197.77222, -266.8651],
+          "InteractionType": "Action",
+          "Action": "Inhale",
+          "RequiredQuestVariables": [null, null, null, [
+            {"High": 1},{"High": 4},{"High": 7},{"High": 8},{"High": 9},{"High": 10}
+          ], null, null]
+        },
+        {
+          "DataId": 2009234,
+          "Position": [195.05603, -183.30664, -346.6087],
+          "InteractionType": "Action",
+          "Action": "Inhale",
+          "RequiredQuestVariables": [null,null,null,[
+            {"High": 1},{"High": 2},{"High": 3},{"High": 6},{"High": 8},{"High": 9}
+          ],null,null]
+        },
+        {
+          "DataId": 2009235,
+          "Position": [50.980347, -139.42175, -280.96442],
+          "InteractionType": "Action",
+          "Action": "Inhale",
+          "RequiredQuestVariables": [null, null, null, [
+            {"High": 1},{"High": 3},{"High": 4},{"High": 5},{"High": 6},{"High": 10}
+          ], null, null]
+        },
+        {
+          "DataId": 2009236,
+          "Position": [192.0653, -172.80847, -247.63867],
+          "InteractionType": "Action",
+          "Action": "Inhale",
+          "RequiredQuestVariables": [null,null,null,[
+            {"High": 2},{"High": 4},{"High": 5},{"High": 6},{"High": 7},{"High": 8}
+          ],null,null]
+        },
+        {
+          "DataId": 2009237,
+          "Position": [173.99854, -161.85254, -190.29535],
+          "InteractionType": "Action",
+          "Action": "Inhale",
+          "RequiredQuestVariables": [null,null,null,[
+            {"High": 2},{"High": 3},{"High": 5},{"High": 7},{"High": 9},{"High": 10}
+          ],null,null]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1024217,
+          "Position": [391.94043, -119.58932, -235.04329],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

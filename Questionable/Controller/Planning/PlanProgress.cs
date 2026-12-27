@@ -1,0 +1,123 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using PlanGoal = Questionable.Configuration.PlanGoal;
+
+namespace Questionable.Controller.Planning;
+
+// Which goal is next, and which ones are finished or on hold.
+internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
+{
+    internal const int MaxFailures = 3;
+    internal const int MaxBlocks = 3;
+    private static readonly TimeSpan[] Holds = [TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(45), TimeSpan.FromHours(2)];
+
+    internal sealed class Entry(PlanGoal goal)
+    {
+        public PlanGoal Goal { get; } = goal;
+        public int Count { get; set; }
+        public TimeSpan Worked { get; set; }
+        public int Failures { get; set; }
+        public int Holds { get; set; }
+        // How often in a row it couldn't even start.
+        public int Blocks { get; set; }
+        public DateTime? NotBefore { get; set; }
+        // Done for now, such as dailies until tomorrow.
+        public bool IsDoneForNow { get; set; }
+        public bool Finished { get; set; }
+        public string? Note { get; set; }
+
+        public bool IsLimitReached =>
+            Goal.Count > 0 && Count >= Goal.Count ||
+            Goal.Minutes > 0 && Goal.Kind != EGoal.Command && Worked >= TimeSpan.FromMinutes(Goal.Minutes);
+    }
+
+    public IReadOnlyList<Entry> Entries { get; } = [.. goals.Where(x => x.Enabled).Select(x => new Entry(x))];
+
+    // Set while nothing but failures happen.
+    public DateTime? FailingSince { get; private set; }
+
+    public bool AllFinished => Entries.All(x => x.Finished);
+
+    // What is left can't be done and waiting didn't change that.
+    public bool IsStuck => Entries.Any(x => !x.Finished) && Entries.All(x => x.Finished || x.Blocks >= MaxBlocks);
+
+    // Goals that come back tomorrow don't keep the others from starting over.
+    public bool CanRestart => Entries.Any(x => x.Finished) && Entries.All(x => x.Finished || x.IsDoneForNow);
+
+    public DateTime? NextTry => Entries.Where(x => !x.Finished).Min(x => x.NotBefore);
+
+    // The list is in order of importance, so an earlier goal that was on hold goes first again.
+    public Entry? Next(DateTime now) => Entries.FirstOrDefault(x => !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
+
+    public bool HasOther(Entry entry, DateTime now) =>
+        Entries.Any(x => x != entry && !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
+
+    // Something worked, even when it brought the goal no further.
+    public void NoteWork() => FailingSince = null;
+
+    public void Succeeded(Entry entry, int count)
+    {
+        entry.Blocks = 0;
+        entry.Count += count;
+        entry.Failures = 0;
+        entry.Holds = 0;
+        entry.NotBefore = null;
+        entry.Note = null;
+        FailingSince = null;
+    }
+
+    // True once the goal is put on hold.
+    public bool Failed(Entry entry, DateTime now, string reason, bool holdNow = false)
+    {
+        FailingSince ??= now;
+        entry.Note = reason;
+        if (++entry.Failures < MaxFailures && !holdNow)
+            return false;
+
+        entry.Failures = 0;
+        Hold(entry, now + Holds[Math.Min(entry.Holds, Holds.Length - 1)], reason);
+        entry.Holds++;
+        return true;
+    }
+
+    public static void Hold(Entry entry, DateTime until, string? note)
+    {
+        entry.NotBefore = until;
+        entry.Note = note;
+    }
+
+    public static void Block(Entry entry, DateTime until, string? note)
+    {
+        entry.Blocks++;
+        Hold(entry, until, note);
+    }
+
+    public static void FinishUntil(Entry entry, DateTime until, string? note)
+    {
+        Reset(entry);
+        Hold(entry, until, note);
+        entry.IsDoneForNow = true;
+    }
+
+    public static void Finish(Entry entry, string? note)
+    {
+        entry.Finished = true;
+        entry.NotBefore = null;
+        entry.Note = note;
+    }
+
+    public void Restart()
+    {
+        foreach (Entry entry in Entries.Where(x => x.Finished))
+            Reset(entry);
+    }
+
+    private static void Reset(Entry entry)
+    {
+        entry.Finished = false;
+        entry.Count = 0;
+        entry.Worked = TimeSpan.Zero;
+        entry.Failures = 0;
+        entry.Blocks = 0;
+    }
+}

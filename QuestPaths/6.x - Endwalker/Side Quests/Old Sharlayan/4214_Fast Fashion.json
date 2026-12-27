@@ -1,0 +1,104 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 962,
+      "Steps": [
+        {
+          "DataId": 1041287,
+          "Position": [-307.3625, 22.3, -143.29755],
+          "InteractionType": "AcceptQuest",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_AKTKZC005_04214_Q1_000_000",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 962,
+      "Steps": [
+        {
+          "DataId": 1041288,
+          "Position": [-169.51251, 21.975235, -152.26978],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 962,
+      "Steps": [
+        {
+          "DataId": 2012434,
+          "Position": [-168.32227, 21.927185, -151.29321],
+          "InteractionType": "Emote",
+          "Emote": "battlestance"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 962,
+      "Steps": [
+        {
+          "DataId": 2012437,
+          "Position": [-169.69562, 22.87323, -150.07251],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 962,
+      "Steps": [
+        {
+          "DataId": 1037098,
+          "Position": [-94.83484, 6.617, -41.58087],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 962,
+      "Steps": [
+        {
+          "DataId": 1041288,
+          "Position": [-169.51251, 21.975235, -152.26978],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZC005_04214_Q2_000_000",
+              "Answer": "TEXT_AKTKZC005_04214_A2_000_002"
+            }
+          ]
+        },
+        {
+          "DataId": 1041288,
+          "Position": [-169.51251, 21.975235, -152.26978],
+          "DelaySecondsAtStart": 3,
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZC005_04214_Q2_000_000",
+              "Answer": "TEXT_AKTKZC005_04214_A2_000_002"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

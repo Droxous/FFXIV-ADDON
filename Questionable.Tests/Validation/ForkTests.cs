@@ -1,0 +1,51 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using Questionable.Utils;
+using Xunit;
+
+namespace Questionable.Tests.Validation;
+
+public sealed class ForkTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("import").FullName;
+
+    [Theory]
+    [InlineData("Questionable needs you here", "Tireless needs you here")]
+    [InlineData("Before Questionable's next step", "Before Tireless's next step")]
+    [InlineData("https://github.com/PunishXIV/Questionable/issues", "https://github.com/PunishXIV/Questionable/issues")]
+    [InlineData("#questionable-issues", "#questionable-issues")]
+    [InlineData("Nothing here", "Nothing here")]
+    public void Apply_RenamesOnlyThePlugin(string text, string expected) => Assert.Equal(expected, Brand.Apply(text));
+
+    [Fact]
+    public void Import_PointsTypesAtThisPlugin()
+    {
+        const string saved = """
+            {"$type":"Questionable.Configuration, Questionable","Duties":{"$type":"Questionable.Configuration+DutyConfiguration, Questionable"},
+            "Map":{"$type":"System.Collections.Generic.Dictionary`2[[System.UInt32, System.Private.CoreLib],[Questionable.Model.Common.EAlliedSociety, Questionable.Model]], System.Private.CoreLib"},
+            "List":{"$type":"System.Collections.Generic.List`1[[Questionable.Configuration+Profile, Questionable]], System.Private.CoreLib"},"Note":"Quests, Questionable and more"}
+            """;
+        string converted = ConfigImport.Convert(saved, "Tireless");
+
+        Assert.Contains("\"Questionable.Configuration, Tireless\"", converted, StringComparison.Ordinal);
+        Assert.Contains("DutyConfiguration, Tireless\"", converted, StringComparison.Ordinal);
+        Assert.Contains("[[Questionable.Configuration+Profile, Tireless]]", converted, StringComparison.Ordinal);
+        Assert.Contains("EAlliedSociety, Questionable.Model]]", converted, StringComparison.Ordinal);
+        Assert.Contains("Quests, Questionable and more", converted, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Import_OnlyOnFirstStart()
+    {
+        string original = Path.Combine(_folder, "Questionable.json"), target = Path.Combine(_folder, "Tireless.json");
+        Assert.False(ConfigImport.Run(new FileInfo(target), "Tireless"));
+        File.WriteAllText(original, "{}");
+        Assert.True(ConfigImport.Run(new FileInfo(target), "Tireless"));
+        File.WriteAllText(original, "{\"changed\":1}");
+        Assert.False(ConfigImport.Run(new FileInfo(target), "Tireless"));
+        Assert.Equal("{}", File.ReadAllText(target));
+        Assert.True(File.Exists(original));
+    }
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+}

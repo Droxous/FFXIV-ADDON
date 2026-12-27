@@ -1,0 +1,95 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-16"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 1038936,
+          "Position": [191.48547, 93.90228, -54.306885],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 2012235,
+          "Position": [183.30652, 87.20532, -30.47229],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [
+            13998,
+            14093,
+            13998
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 2012433,
+          "Position": [183.30652, 87.17468, -30.380737],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 1038936,
+          "Position": [191.48547, 93.90228, -54.306885],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 1038937,
+          "Position": [381.7959, -168.00002, -594.62885],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 2012337,
+          "Position": [466.8496, -168.01715, -654.13904],
+          "InteractionType": "Snipe",
+          "Comment": "Find \"Runninway?\""
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 1038944,
+          "Position": [361.65405, -168.00002, -628.19867],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Clockwise Starr",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1028044,
+          "Position": [69.7489, 110.69292, -883.69574],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 1027671,
+          "Position": [-33.12738, 105.68533, -879.9115],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 1027673,
+          "Position": [-106.06549, 108.39998, -841.7639],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1030702,
+          "Position": [-1.8158569, 100.46835, -889.34155],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 10246,
+          "Position": [-306.4134, 67.26528, 653.3375],
+          "$": "Leveled players kill mob too quickly for CombatItemUse.Condition to trigger",
+          "InteractionType": "WalkTo",
+          "Comment": "Manual: Bring echevore to <49% health, then use sack",
+          "KillEnemyDataIds": [
+            10246
+          ],
+          "CombatItemUse": {
+            "Condition": "Health%",
+            "Value": 49,
+            "ItemId": 2002661
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

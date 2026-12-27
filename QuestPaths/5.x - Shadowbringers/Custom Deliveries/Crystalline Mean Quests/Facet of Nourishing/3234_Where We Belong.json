@@ -1,0 +1,85 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "plogon_enjoyer",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-07"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "DataId": 1028484,
+          "Position": [-129.35083, 0, -62.912964],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKLA302_03234_Q1_000_000",
+              "Answer": "TEXT_LUCKLA302_03234_Q1_000_001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "DataId": 1028484,
+          "Position": [-129.35083, 0, -62.912964],
+          "InteractionType": "Say",
+          "ChatMessage": {
+            "Key": "TEXT_LUCKLA302_03234_SAYTODO_000_013"
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "InteractionType": "Craft",
+          "ItemId": 27253,
+          "ItemCount": 1
+        },
+        {
+          "DataId": 1030659,
+          "Position": [-131.15137, 0, -65.53754],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1028485,
+          "Position": [-492.3934, 69.70277, 570.18384],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1028487,
+          "Position": [337.84998, 87.30014, -710.65845],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

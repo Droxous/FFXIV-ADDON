@@ -1,0 +1,73 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-23"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 418,
+      "Steps": [
+        {
+          "DataId": 1022151,
+          "Position": [115.098755, 24.398598, 2.822876],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 419,
+      "Steps": [
+        {
+          "DataId": 1022152,
+          "Position": [3.9215698, 27.790508, -150.83551],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 418,
+      "Steps": [
+        {
+          "DataId": 1014577,
+          "Position": [-154.31458, 16.999992, -53.3609],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 397,
+      "Steps": [
+        {
+          "Position": [660.36426, 202.54167, -180.60214],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            7486
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 397,
+      "Steps": [
+        {
+          "DataId": 1022153,
+          "Position": [662.95874, 202.59106, -177.14203],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

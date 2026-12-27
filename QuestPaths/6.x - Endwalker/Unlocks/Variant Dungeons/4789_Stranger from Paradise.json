@@ -1,0 +1,58 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "Saionji", "Date": "2026-09-25"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 957,
+      "Steps": [
+        {
+          "DataId": 1045254,
+          "Position": [-550.042, 11.402609, 116.746704],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 957,
+      "Steps": [
+        {
+          "DataId": 1045255,
+          "Position": [156.52553, 1.8741739, 782.1787],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 957,
+      "Steps": [
+        {
+          "Comment": "Clear Aloalo Island, queue from Pasasun",
+          "InteractionType": "WaitForManualProgress"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 957,
+      "Steps": [
+        {
+          "DataId": 1045255,
+          "Position": [155.41309, 1.8741739, 782.3147],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

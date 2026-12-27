@@ -1,0 +1,172 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1005883,
+          "Position": [255.45029, -7.2545033, -63.767925],
+          "DelaySecondsAtStart": 1,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1005883,
+          "Position": [255.45029, -7.2545033, -63.767925],
+          "DelaySecondsAtStart": 1,
+          "InteractionType": "Interact"
+        },
+        {
+          "Comment": "#1",
+          "DataId": 2003338,
+          "Position": [303.8529, -16.006714, -152.20874],
+          "InteractionType": "Interact"
+        },
+        {
+          "Comment": "1 2 4 5",
+          "DataId": 2003255,
+          "Position": [339.9862, -19.058533, -154.31458],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1},{"High": 2},{"High": 4},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#2",
+          "DataId": 2003339,
+          "Position": [358.26648, -19.913086, -207.3244],
+          "InteractionType": "Interact"
+        },
+        {
+          "Comment": "1 2 3",
+          "DataId": 2003254,
+          "Position": [332.23462, -18.72284, -202.38043],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1},{"High": 2},{"High": 3}
+          ],null]
+        },
+        {
+          "Comment": "#2",
+          "DataId": 2003339,
+          "Position": [358.26648, -19.913086, -207.3244],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 2},{"High": 3},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "3 5",
+          "DataId": 2003349,
+          "Position": [360.82996, -16.983276, -250.66003],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 3},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#2",
+          "DataId": 2003339,
+          "Position": [358.26648, -19.913086, -207.3244],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1},{"High": 3},{"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "#3",
+          "DataId": 2003337,
+          "Position": [437.15564, -14.66394, -260.05957],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 4}
+          ],null]
+        },
+        {
+          "Comment": "1 4",
+          "DataId": 2003256,
+          "Position": [451.2854, -15.610046, -283.1922],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 1},{"High": 4}
+          ],null]
+        },
+        {
+          "Comment": "#3",
+          "DataId": 2003337,
+          "Position": [437.15564, -14.66394, -260.05957],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 4}
+          ],null]
+        },
+        {
+          "Comment": "5",
+          "DataId": 2003351,
+          "Position": [442.2522, -17.380127, -225.84882],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 5}
+          ],null]
+        },
+        {
+          "Comment": "2 3 4",
+          "DataId": 2003350,
+          "Position": [261.12756, -21.286377, -269.9779],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,null,null,null,[
+            {"High": 2},{"High": 3},{"High": 4}
+          ],null]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "InteractionType": "StatusOff",
+          "Status": "Transparent"
+        },
+        {
+          "DataId": 2003257,
+          "Position": [384.11523, -33.310486, -436.66748],
+          "InteractionType": "UseItem",
+          "ItemId": 2001182,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "DataId": 2003259,
+          "Position": [367.02515, -24.948547, -440.32965],
+          "InteractionType": "UseItem",
+          "ItemId": 2001182,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        },
+        {
+          "DataId": 2003258,
+          "Position": [392.41626, -33.554626, -456.4431],
+          "InteractionType": "UseItem",
+          "ItemId": 2001182,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

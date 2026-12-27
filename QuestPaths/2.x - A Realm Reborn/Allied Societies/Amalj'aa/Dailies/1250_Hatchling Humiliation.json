@@ -1,0 +1,165 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-09"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 2003214,
+          "Position": [186.38892, 8.132996, 122.0874],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 1}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 4}]
+        },
+        {
+          "DataId": 2003213,
+          "Position": [211.10852, 8.010925, 92.454346],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 3},{"Low": 4}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 8}]
+        },
+        {
+          "DataId": 2003215,
+          "Position": [399.0692, 13.290527, -100.572266],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 1},{"Low": 2},{"Low": 3}
+          ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 2}]
+        },
+        {
+          "DataId": 2003216,
+          "Position": [446.95203, 18.57019, -83.81781],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 3},
+              {"Low": 4},
+              {"Low": 5}
+            ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"High": 1}]
+        },
+        {
+          "DataId": 2003219,
+          "Position": [477.1953, 9.353699, -138.3841],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 2},
+              {"Low": 4},
+              {"Low": 5}
+            ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"Low": 2}]
+        },
+        {
+          "DataId": 2003217,
+          "Position": [610.3456, 5.4473877, -79.30121],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 2},{"Low": 5}
+            ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"Low": 8}]
+        },
+        {
+          "DataId": 2003218,
+          "Position": [654.4746, 7.1259155, -66.056335],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 740,
+              "NameId": 2305
+            }
+          ],
+          "CombatItemUse": {
+            "Condition": "Incapacitated",
+            "ItemId": 2001196
+          },
+          "RequiredQuestVariables": [null,null,null,null,[
+              {"Low": 1}
+            ],null],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,{"Low": 4}]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

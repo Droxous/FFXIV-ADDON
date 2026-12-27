@@ -1,0 +1,57 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-29"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 815,
+      "Steps": [
+        {
+          "DataId": 1027879,
+          "Position": [321.474, 1.48004, -277.762],
+          "InteractionType": "AcceptQuest",
+          "$": "auto: issuer 1027879 (Ghin Gin)"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 815,
+      "Steps": [
+        {
+          "Position": [411.544, -31.1231, -413.118],
+          "InteractionType": "UseItem",
+          "GroundTarget": true,
+          "ItemId": 2002622,
+          "$": "auto: todo area 10y from lua EOBJECT0 -> 2010132; use item ITEM1=2002623 on it"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 815,
+      "Steps": [
+        {
+          "Position": [576.706, -56.2161, -583.608],
+          "InteractionType": "UseItem",
+          "GroundTarget": true,
+          "ItemId": 2002622,
+          "$": "auto: todo area 12y from lua EOBJECT1 -> 2010133; use item ITEM0=2002622 on it"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 815,
+      "Steps": [
+        {
+          "DataId": 1027865,
+          "Position": [669.9928, -41.975555, -666.3531],
+          "InteractionType": "CompleteQuest",
+          "$": "auto: todo turn-in -> 1027865 (Thaymoth)"
+        }
+      ]
+    }
+  ]
+}
