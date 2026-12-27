@@ -14,11 +14,13 @@ internal sealed class PlanWindow : LWindow
     private readonly TerritoryData _territoryData;
     private readonly AutoDutyProvider _autoDuty;
     private readonly RunLogWindow _runLogWindow;
+    private readonly GatheringData _gatheringData;
     private PlanGoal? _open;
     private string _search = string.Empty;
+    private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        AutoDutyProvider autoDuty, RunLogWindow runLogWindow)
+        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
@@ -27,6 +29,7 @@ internal sealed class PlanWindow : LWindow
         _territoryData = territoryData;
         _autoDuty = autoDuty;
         _runLogWindow = runLogWindow;
+        _gatheringData = gatheringData;
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -155,12 +158,16 @@ internal sealed class PlanWindow : LWindow
                 DrawZone(goal);
                 break;
 
+            case EGoal.Gather:
+                DrawItem(goal);
+                break;
+
             case EGoal.Command:
                 DrawCommand(goal);
                 return;
         }
 
-        if (goal.Kind != EGoal.LevelJob)
+        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather))
         {
             int count = goal.Count;
             if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
@@ -181,10 +188,11 @@ internal sealed class PlanWindow : LWindow
         {
             if (ImGui.Selectable(_L("Current job"), goal.JobId == 0))
                 Set(() => goal.JobId = 0);
-            foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: true).DistinctBy(x => x.ClassJob))
+            foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: false)
+                         .Where(x => !CombatController.CantFight(x.ClassJob) || JobLeveling.IsGatherer(x.ClassJob)).DistinctBy(x => x.ClassJob))
                 if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
                     Set(() => goal.JobId = (uint)job);
-        }, _L("Only combat jobs with a gearset are listed."));
+        }, _L("Combat jobs, Miner and Botanist are listed when they have a gearset."));
     }
 
     private void DrawDungeon(PlanGoal goal) =>
@@ -201,6 +209,27 @@ internal sealed class PlanWindow : LWindow
                 if (ImGui.Selectable($"{duty.RequiredLevel}: {duty.Name}##{duty.Id}", goal.DutyId == duty.Id))
                     Set(() => goal.DutyId = duty.Id);
         }, _L("Duties with Duty Support that AutoDuty has a path for."));
+
+    private void DrawItem(PlanGoal goal)
+    {
+        Genesis.Widgets.ComboRow(_L("Item"), goal.ItemId == 0 ? _L("Pick one") : Svc.Data.ItemName(goal.ItemId), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _search = string.Empty;
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
+            _items ??= [.. _gatheringData.SpotsFor(Job.MIN, 100).Concat(_gatheringData.SpotsFor(Job.BTN, 100)).DistinctBy(x => x.ItemId)
+                .Select(x => (x, Svc.Data.ItemName(x.ItemId))).OrderBy(x => x.Item2, StringComparer.CurrentCultureIgnoreCase)];
+            foreach ((GatheringData.Spot spot, string name) in _items
+                         .Where(x => x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase)).Take(50))
+                if (ImGui.Selectable($"{name} ({spot.Job}, {_LF("level {0}", spot.Level)})##{spot.ItemId}", goal.ItemId == spot.ItemId))
+                    Set(() => goal.ItemId = spot.ItemId);
+        }, _L("Items from nodes that are always there."));
+
+        int count = goal.ItemCount;
+        if (Genesis.Widgets.NumberRow(_L("Until you have"), ref count, 1, 9999, step: 10))
+            Set(() => goal.ItemCount = count);
+    }
 
     private void DrawZone(PlanGoal goal) =>
         Genesis.Widgets.ComboRow(_L("Zone"), goal.TerritoryId == 0 ? _L("Best for your level") : ZoneName(goal.TerritoryId), () =>

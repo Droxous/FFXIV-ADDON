@@ -459,6 +459,8 @@ internal sealed class Configuration : IPluginConfiguration
         public int Level { get; set; } = 100;
         public uint DutyId { get; set; }
         public uint TerritoryId { get; set; }
+        public uint ItemId { get; set; }
+        public int ItemCount { get; set; } = 99;
         // 0: no limit.
         public int Count { get; set; }
         public int Minutes { get; set; }

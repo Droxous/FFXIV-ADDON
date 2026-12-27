@@ -125,6 +125,7 @@ internal sealed class Planner : IDisposable
         }
 
         _stopPolicy.CancelEnding();
+        _leveling.StartJob = JobLeveling.CurrentJob;
         Progress = new(_configuration.Plan.Goals);
         _entry = null;
         _round = null;
@@ -289,6 +290,13 @@ internal sealed class Planner : IDisposable
             return;
         }
 
+        if (entry.Goal.Kind is EGoal.Dungeon or EGoal.Fates or EGoal.Hunts && CombatController.CantFight(JobLeveling.CurrentJob) &&
+            _classJobUtils.StoryJobToSwitchTo() is { } fighter)
+        {
+            StartRound(entry, new(_LF("Switching to {0}", fighter)) { Tasks = [new SwitchClassJob.Task(fighter), new WaitAtEnd.WaitDelay()] });
+            return;
+        }
+
         GoalCheck check = _levelingForStory ? _leveling.Check(StoryJob, _storyLevel) : runner.Check(entry.Goal);
         switch (check.State)
         {
@@ -315,7 +323,7 @@ internal sealed class Planner : IDisposable
     }
 
     // The job the story is done on, or the current one.
-    private Job StoryJob => _classJobUtils.StoryJobToSwitchTo() ?? Job.ADV;
+    private Job StoryJob => _classJobUtils.StoryJobToSwitchTo() ?? JobLeveling.CurrentJob;
 
     private bool NeedsLevels()
     {
