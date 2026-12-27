@@ -99,6 +99,20 @@ internal sealed class Planner : IDisposable
     public PlanProgress? Progress { get; private set; }
     public IEnumerable<EGoal> Kinds => _runners.Keys.Order();
     public Entry? Current => IsRunning ? _entry : null;
+
+    // For the window, before the plan runs.
+    internal GoalCheck Check(Configuration.PlanGoal goal)
+    {
+        try
+        {
+            return _runners.TryGetValue(goal.Kind, out IGoalRunner? runner) ? runner.Check(goal) : GoalCheck.Blocked(_L("This version can't do that"));
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Couldn't check {Goal}", goal.Kind);
+            return GoalCheck.Blocked(e.Message);
+        }
+    }
     private bool IsQuestRun => _phase == EPhase.Quests && _entry != null;
 
     public string? Status
