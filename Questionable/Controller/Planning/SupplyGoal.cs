@@ -57,7 +57,8 @@ internal sealed class SupplyGoal(
             return new(_LF("{0}x {1} for the Grand Company", next.Count, dataManager.ItemName(next.ItemId)))
             {
                 Tasks = [.. SwitchTo(next.Job), new EquipRecommended.EquipTask(), Work(next)],
-                Ended = ok => Remember(next.Job, ok && HasAll(next)),
+                Proof = GoalRound.Need(() => HasAll(next), _L("there still aren't enough of them")),
+                Ended = ok => Remember(next.Job, ok),
             };
 
         return open.Count == 0 ? null : new(_L("Handing in supplies"))

@@ -44,6 +44,7 @@ internal sealed class FishGoal(FeeshIpc feesh, ClassJobUtils classJobUtils, IDat
         {
             Tasks = tasks,
             Limit = Limit,
+            Proof = GoalRound.Gained(goal.ItemId, have),
             GotSome = () => Inventory.Count(goal.ItemId) > have,
             Count = () => 1,
         };

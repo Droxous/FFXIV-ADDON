@@ -17,6 +17,14 @@ internal sealed class ZoneEntry(AetheryteData aetheryteData, AetheryteFunctions 
         ? new Travel.Task(territoryId, aetheryteData.Locations[aetheryte], null, Arrival)
         : null;
 
+    public GoalRound? RoundTo(uint territoryId) => TravelTo(territoryId) is not { } travel ? null
+        : new(_LF("Going to {0}", TerritoryData.GetNameAndId(territoryId)))
+        {
+            Tasks = [travel],
+            IsStep = true,
+            Proof = GoalRound.Need(() => clientState.TerritoryType == territoryId, _L("the way ended in another zone")),
+        };
+
     private EAetheryteLocation? AetheryteIn(uint territoryId)
     {
         foreach ((EAetheryteLocation location, uint territory) in aetheryteData.TerritoryIds)
