@@ -155,7 +155,7 @@ internal static class Purchase
                 throw NeedsPlayerException.PluginMissing("Knightshopper", _LE("buying quest items"));
 
             if (_knightshopperIpc.GetBusy() != false)
-                throw new NeedsPlayerException(_LE("Knightshopper is busy or unavailable; finish its current work before buying quest items"));
+                throw new TaskException(_LE("Knightshopper is busy or unavailable; finish its current work before buying quest items"));
 
             // Knightshopper's teleport fails in combat (1162).
             _fightFirst = FightsFirst(_operationId.HasValue, InCombat);

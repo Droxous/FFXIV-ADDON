@@ -101,7 +101,7 @@ internal static class SummoningBell
     internal sealed class ReachExecutor(
         LifestreamIpc lifestream,
         GameFunctions gameFunctions,
-        ICondition condition) : TaskExecutor<Reach>
+        ICondition condition) : TaskExecutor<Reach>, IStoppable
     {
         private static readonly TimeSpan GiveUpAfter = TimeSpan.FromMinutes(3);
         private DateTime _giveUpAt;
@@ -142,6 +142,12 @@ internal static class SummoningBell
             return ETaskResult.StillRunning;
         }
 
+        public void StopNow()
+        {
+            if (_asked && lifestream.IsBusy)
+                lifestream.Abort();
+        }
+
         public override bool ShouldInterruptOnDamage() => false;
     }
 
@@ -161,6 +167,7 @@ internal static class SummoningBell
         ILogger<SendExecutor> logger) : TaskExecutor<Send>, IStoppable
     {
         private static readonly TimeSpan GiveUpAfter = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan ExtraTime = TimeSpan.FromMinutes(10);
         // AutoRetainer starts a moment after it's switched on.
         private static readonly TimeSpan StartTime = TimeSpan.FromSeconds(10);
 
@@ -179,7 +186,8 @@ internal static class SummoningBell
 
         public override ETaskResult Update()
         {
-            if (DateTime.Now > _giveUpAt)
+            // Many retainers take a while.
+            if (DateTime.Now > _giveUpAt && !(_sentAt != null && autoRetainer.IsBusy && DateTime.Now < _giveUpAt + ExtraTime))
             {
                 Finish();
                 throw new TaskException(_LE("AutoRetainer didn't finish within {0} minutes", GiveUpAfter.TotalMinutes));
@@ -247,6 +255,8 @@ internal static class SummoningBell
 
     private static unsafe void CloseBell()
     {
+        // A retainer's own menu lies on top of the list.
+        GameUi.OpenMenus.Close();
         if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("RetainerList", out var list) && list->IsVisible)
             list->FireCallbackInt(-1);
     }

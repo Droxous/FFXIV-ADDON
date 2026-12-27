@@ -109,6 +109,14 @@ internal sealed unsafe class GameQuestState(
 
     public bool IsReadyToTurnIn(ushort questId)
     {
+        // A daily keeps its number, so yesterday's icon would make today's look finished.
+        if (_questIcons.Count > 0)
+        {
+            HashSet<ushort> accepted = [.. NormalQuests.Select(x => x.QuestId)];
+            foreach (ushort gone in _questIcons.Keys.Where(x => !accepted.Contains(x)).ToList())
+                _questIcons.Remove(gone);
+        }
+
         // The game rebuilds this list after every quest change; an icon is 0 until that's done.
         foreach (ref readonly QuestTodoList.TrackedQuest quest in UIState.Instance()->QuestTodoList.Todo.TrackedQuests.AsSpan())
         {

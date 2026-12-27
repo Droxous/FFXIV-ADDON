@@ -255,7 +255,7 @@ internal static class Craft
             {
                 _idleSince = null;
                 if (!_observedBusy && elapsed >= StartTimeout)
-                    throw new NeedsPlayerException(_LE("Artisan work remained queued without starting for 15 seconds; cancel queued work manually before restarting"));
+                    throw new TaskException(_LE("Artisan work remained queued without starting for 15 seconds; cancel queued work manually before restarting"));
                 return false;
             }
 
@@ -270,7 +270,7 @@ internal static class Craft
                 throw new TaskException(_LE("Artisan stopped without meeting the craft count/quality or quest objective"));
             }
             if (elapsed >= StartTimeout)
-                throw new NeedsPlayerException(_LE("Artisan did not start within 15 seconds and the craft objective is unmet; check for queued work before restarting"));
+                throw new TaskException(_LE("Artisan did not start within 15 seconds and the craft objective is unmet; check for queued work before restarting"));
             return false;
         }
     }

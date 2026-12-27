@@ -79,6 +79,8 @@ internal sealed class QuestReporter
         _reportLink = chatGui?.AddChatLinkHandler(ReportLinkId, (_, _) => SendOffered());
     }
 
+    internal bool IsConnected => _connected;
+
     private bool Sharing => _connected && _configuration.Reports.Share == true;
 
     public void Problem(EProblemKind kind) => _pending = kind;
@@ -111,7 +113,7 @@ internal sealed class QuestReporter
 
     public bool SendManual(QuestProgress at, EProblemKind? kind, IReadOnlyList<string> recentTasks)
     {
-        if (Build(at.Quest, at.Sequence, at.Step, kind, recentTasks) is not { } body)
+        if (!_connected || Build(at.Quest, at.Sequence, at.Step, kind, recentTasks) is not { } body)
             return false;
 
         if (kind != null)
@@ -122,7 +124,7 @@ internal sealed class QuestReporter
 
     public bool SendFor(Quest quest, EProblemKind? kind)
     {
-        if (Build(quest, null, null, kind, []) is not { } body)
+        if (!_connected || Build(quest, null, null, kind, []) is not { } body)
             return false;
 
         if (kind != null)

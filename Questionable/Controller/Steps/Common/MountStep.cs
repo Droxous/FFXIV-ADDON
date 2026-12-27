@@ -21,6 +21,8 @@ internal static class MountStep
     {
         private DateTime _continueAt = DateTime.MinValue;
         private bool _unmountTriggered;
+        private int _tries;
+        private const int MaxTries = 15;
 
         protected override bool Start()
         {
@@ -66,9 +68,15 @@ internal static class MountStep
                 return ETaskResult.StillRunning;
             }
 
-            return condition[ConditionFlag.Mounted]
-                ? ETaskResult.StillRunning
-                : ETaskResult.TaskComplete;
+            if (!condition[ConditionFlag.Mounted])
+                return ETaskResult.TaskComplete;
+
+            // The first try can be lost, such as over ground the game won't land on.
+            if (++_tries > MaxTries)
+                throw new TaskException(_LE("Couldn't get off the mount"));
+            _unmountTriggered = false;
+            _continueAt = DateTime.Now.AddSeconds(2);
+            return ETaskResult.StillRunning;
         }
 
         private unsafe bool IsUnmounting()

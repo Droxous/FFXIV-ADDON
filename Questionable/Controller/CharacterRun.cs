@@ -28,6 +28,9 @@ internal sealed class CharacterRun : IDisposable
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RetryTime = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
+    // A login queue or maintenance can take a while.
+    internal static readonly TimeSpan SwitchLimit = TimeSpan.FromHours(2);
+    private static readonly TimeSpan SwitchAgain = TimeSpan.FromMinutes(2);
 
     private readonly Configuration _configuration;
     private readonly AutoRetainerIpc _autoRetainer;
@@ -48,6 +51,7 @@ internal sealed class CharacterRun : IDisposable
     private int _index;
     private DateTime _nextTry;
     private DateTime _deadline;
+    private DateTime _switchUntil;
     private readonly AetheryteFunctions _aetheryteFunctions;
     private int _shareTrips;
     private bool _innTried;
@@ -236,6 +240,15 @@ internal sealed class CharacterRun : IDisposable
 
         if (now >= _deadline)
         {
+            if (State is EState.Leaving or EState.Switching && now < _switchUntil)
+            {
+                _logger.LogInformation("Still not on the next character, trying again");
+                State = EState.Leaving;
+                _nextTry = now + SwitchAgain;
+                _deadline = now + SwitchAgain + Timeout;
+                return;
+            }
+
             Fail(_LF("Character list stopped: could not get to {0}.", _queue[_index].Name));
             return;
         }
@@ -249,7 +262,7 @@ internal sealed class CharacterRun : IDisposable
         {
             case EState.Leaving:
                 // Travel, commands and the wait can outlast one step's time limit.
-                if (_stopPolicy.IsEnding || _lifestream.IsBusy)
+                if ((_stopPolicy.IsEnding || _lifestream.IsBusy) && now < _switchUntil)
                 {
                     _deadline = now + Timeout;
                     return;
@@ -266,6 +279,8 @@ internal sealed class CharacterRun : IDisposable
                 break;
 
             case EState.Switching:
+                if (_lifestream.IsBusy && now < _switchUntil)
+                    _deadline = now + Timeout;
                 if (!IsCurrent(target) || !IsPlayerReady())
                     return;
 
@@ -401,6 +416,7 @@ internal sealed class CharacterRun : IDisposable
     {
         DateTime now = DateTime.Now;
         State = EState.Leaving;
+        _switchUntil = now + SwitchLimit;
         _nextTry = now + SettleTime;
         _deadline = now + Timeout;
     }

@@ -299,10 +299,23 @@ internal sealed class QuestionableIpc : IDisposable
         framework.Update += OnUpdate;
     }
 
-    private void OnStopped(object? sender, StopEventArgs e) => _stopped.SendMessage(e.Kind, e.Reason);
+    private void OnStopped(object? sender, StopEventArgs e) => Send(() => _stopped.SendMessage(e.Kind, e.Reason));
 
     private void OnQuestCompleted(object? sender, QuestCompletedEventArgs e) =>
-        _questCompleted.SendMessage(e.QuestId.ToString());
+        Send(() => _questCompleted.SendMessage(e.QuestId.ToString()));
+
+    // Dalamud passes on what a listening plugin throws, which would keep a finished quest from being put away.
+    private void Send(System.Action send)
+    {
+        try
+        {
+            send();
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "A plugin that listens to {Name} failed", Brand.Name);
+        }
+    }
 
     private void OnUpdate(IFramework framework)
     {
@@ -314,7 +327,7 @@ internal sealed class QuestionableIpc : IDisposable
 
         _lastStep = step;
         if (step is { } now)
-            _stepChanged.SendMessage(now.Quest.ToString(), now.Sequence, now.Step);
+            Send(() => _stepChanged.SendMessage(now.Quest.ToString(), now.Sequence, now.Step));
     }
 
     internal static bool StepChanged((ElementId Quest, byte Sequence, int Step)? last,

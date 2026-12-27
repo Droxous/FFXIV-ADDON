@@ -9,6 +9,7 @@ internal sealed class LifestreamIpc : Ipc, IDisposable
     [EzIPC("IsBusy")] private readonly Func<bool> _isBusy = null!;
     [EzIPC("CanAutoLogin")] private readonly Func<bool> _canAutoLogin = null!;
     [EzIPC("ChangeCharacter")] private readonly Func<string, string, ErrorCode> _changeCharacter = null!;
+    [EzIPC("Abort")] private readonly Action _abort = null!;
     [EzIPC("ChangeWorldById")] private readonly Func<uint, bool> _changeWorld = null!;
     [EzIPC("EnqueueInnShortcut")] private readonly Action<int?> _innShortcut = null!;
     [EzIPC("EnqueuePropertyShortcut")] private readonly Action<EPropertyType, EHouseEnterMode?> _propertyShortcut = null!;
@@ -45,6 +46,12 @@ internal sealed class LifestreamIpc : Ipc, IDisposable
     public bool IsBusy => IpcInvoke.SafeFunc(() => _isBusy(), fallback: false);
 
     public bool IsAtTitleScreen => IpcInvoke.SafeFunc(() => _canAutoLogin(), fallback: false);
+
+    public void Abort() => IpcInvoke.SafeFunc(() =>
+    {
+        _abort();
+        return true;
+    }, false, _logger, "Unable to stop Lifestream");
 
     public void GoHome()
     {
