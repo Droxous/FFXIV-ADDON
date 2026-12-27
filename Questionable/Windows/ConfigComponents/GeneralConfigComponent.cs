@@ -367,6 +367,11 @@ internal sealed class GeneralConfigComponent : ConfigComponent
     private void DrawBetweenQuests()
     {
         using IDisposable section = QstWidgets.Section(_L("Between quests"));
+        DrawSwitch(_L("Put on new gear right away"),
+            () => Configuration.General.EquipNewGear,
+            value => Configuration.General.EquipNewGear = value,
+            _L("After a reward, a coffer or a level-up, puts on the recommended gear before the next quest step. Off: only before fights and duties, and when a quest asks for it."));
+
         DrawSwitch(_L("Collect free job gear"),
             () => Configuration.General.CollectJobGear,
             value => Configuration.General.CollectJobGear = value,

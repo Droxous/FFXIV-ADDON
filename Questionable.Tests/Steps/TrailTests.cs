@@ -58,6 +58,22 @@ public sealed class TrailTests
     public void OtherZone_GivesNoWayBack() => Assert.Empty(Walked(Line(5)).Back(Zone + 1, new(5, 0, 0), 4));
 
     [Fact]
+    public void NoTrail_GoesBehind()
+    {
+        Vector3[] way = Trail.Behind(new(0, 5, 0), rotation: 0, spot => spot, (_, _) => true);
+        Assert.Equal(-Trail.MaxGap, Assert.Single(way).Z, 3f);
+    }
+
+    [Fact]
+    public void Behind_NeedsFreeGround()
+    {
+        // A ledge right behind, a wall diagonally: what's left is to the side.
+        Vector3[] way = Trail.Behind(Vector3.Zero, rotation: 0, spot => spot.Z < -2.9f ? null : spot, (_, to) => to.Z > -1);
+        Assert.Equal(Trail.MaxGap, MathF.Abs(Assert.Single(way).X), 3f);
+        Assert.Empty(Trail.Behind(Vector3.Zero, rotation: 0, spot => spot with { Y = -10 }, (_, _) => true));
+    }
+
+    [Fact]
     public void SameCorner_CountsUp()
     {
         TestClock clock = new();

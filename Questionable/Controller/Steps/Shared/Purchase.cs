@@ -51,6 +51,7 @@ internal static class Purchase
     internal sealed class BuyExecutor : TaskExecutor<BuyTask>, IStoppable
     {
         private readonly KnightshopperIpc _knightshopperIpc;
+        private readonly PluginAdvice? _advice;
         private readonly PurchaseState _state;
         private readonly MovementController _movementController;
         private readonly IChatGui? _chatGui;
@@ -77,9 +78,11 @@ internal static class Purchase
 
         public BuyExecutor(KnightshopperIpc knightshopperIpc, PurchaseState state,
             MovementController movementController, IChatGui? chatGui = null, IDataManager? dataManager = null,
-            ILogger<BuyExecutor>? logger = null, MappingTheRealmIpc? mappingTheRealm = null, ICondition? condition = null)
+            ILogger<BuyExecutor>? logger = null, MappingTheRealmIpc? mappingTheRealm = null, ICondition? condition = null,
+            PluginAdvice? advice = null)
         {
             _condition = condition;
+            _advice = advice;
             _mappingTheRealm = mappingTheRealm;
             _knightshopperIpc = knightshopperIpc;
             _state = state;
@@ -196,13 +199,14 @@ internal static class Purchase
             if (result == KnightshopperIpc.EStartResult.NotReady)
                 _vendor = null;
             _lastTry = _buyingSince = now;
+            if (_advice != null)
+                _advice.ShopperRefused = result == KnightshopperIpc.EStartResult.NotAllowed;
             return result switch
             {
                 KnightshopperIpc.EStartResult.Started => true,
                 _ when WaitsForLoad(result, TimeProvider.System.GetElapsedTime(_loadingSince ??= now)) => true,
                 KnightshopperIpc.EStartResult.EmptyList when CountInInventory(Task) >= Task.ItemCount => false,
-                KnightshopperIpc.EStartResult.NotAllowed => throw new TaskException(
-                    _LE("Knightshopper blocked the purchase. Enable its IPC permissions and add Questionable to its allowed plugins.")),
+                KnightshopperIpc.EStartResult.NotAllowed => throw new NeedsPlayerException(PluginAdvice.ShopperText),
                 KnightshopperIpc.EStartResult.BelowMinimum => throw new NeedsPlayerException(
                     _LE("Buying {0} would leave you with less than the minimum balance set in Knightshopper.", ItemName())),
                 KnightshopperIpc.EStartResult.InvalidCurrency when Task.Currency == CompanySeals => throw new TaskException(
