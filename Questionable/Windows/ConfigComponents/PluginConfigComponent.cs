@@ -108,7 +108,7 @@ internal sealed class PluginConfigComponent
             "/ad"),
         new("WahTools",
             "WahTools",
-            _L("Fishing quests (Feesh)"),
+            _L("Fishing (Feesh)"),
             new("https://git.wahapp.com/wah/WahTools"),
             new("https://puni.sh/api/repository/wah"),
             "/feesh"),

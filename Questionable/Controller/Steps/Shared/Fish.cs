@@ -24,7 +24,7 @@ internal static class Fish
         step is { InteractionType: EInteractionType.Fish, ItemsToGather.Count: > 0 } &&
         feeshIpc.IsAvailable();
 
-    internal sealed record Task(Quest Quest, GatheredItem? GatheredItem,
+    internal sealed record Task(Quest? Quest, GatheredItem? GatheredItem,
         IList<QuestWorkValue?> CompletionFlags) : ITask
     {
         public bool HasCompletionFlags { get; } =
@@ -82,7 +82,7 @@ internal static class Fish
                     FeeshStartResult.NotReady => _LE("Feesh is not available. Check that WahTools is loaded."),
                     _ => _LE("Feesh did not confirm the catch job ({0}): {1}", result, message),
                 });
-            _logger.LogInformation("Started Feesh catch job {Id} for quest {QuestId}", _operationId, Task.Quest.Id);
+            _logger.LogInformation("Started Feesh catch job {Id} for quest {QuestId}", _operationId, Task.Quest?.Id);
             return true;
         }
 
@@ -173,7 +173,7 @@ internal static class Fish
 
     private static bool HasCompletedObjectives(Task task, IQuestGameState gameState)
     {
-        if (task.HasCompletionFlags && gameState.GetQuestProgressInfo(task.Quest.Id) is { } work &&
+        if (task is { HasCompletionFlags: true, Quest: { } quest } && gameState.GetQuestProgressInfo(quest.Id) is { } work &&
             QuestWorkUtils.Matches(task.CompletionFlags, work))
             return true;
         if (task.GatheredItem is not { } item)

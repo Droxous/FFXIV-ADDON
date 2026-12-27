@@ -11,7 +11,9 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
 {
     public string Name => "Wrath Combo";
 
-    private const string CallbackPrefix = "Questionable$Wrath";
+    private const string CallbackPrefix = "Tireless$Wrath";
+    // Wrath Combo takes control back when no plugin of this name is loaded.
+    private readonly string _pluginName;
     private readonly ICallGateProvider<int, string, object> _callback;
     private readonly Configuration _configuration;
 
@@ -32,6 +34,7 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
         _configuration = configuration;
         _framework = framework;
         _bossModIpc = bossModIpc;
+        _pluginName = pluginInterface.InternalName;
 
         _callback =
             pluginInterface.GetIpcProvider<int, string, object>(
@@ -79,8 +82,8 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
             if (!WrathIPCWrapper.IPCReady())
                 return false;
             _lease = WrathIPCWrapper.RegisterForLeaseWithCallback(
-                "Questionable",
-                "Questionable",
+                _pluginName,
+                Brand.Name,
                 CallbackPrefix);
 
             if (!_lease.HasValue)

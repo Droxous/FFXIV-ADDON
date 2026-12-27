@@ -6,7 +6,7 @@ namespace Questionable.External;
 [RegisterSingleton]
 internal sealed class GatherChillIpc : Ipc, IDisposable
 {
-    internal const string CallerName = "Questionable";
+    internal const string CallerName = Brand.Name;
 
     private readonly ILogger<GatherChillIpc> _logger;
     private readonly GatheringState _operation;
