@@ -368,11 +368,11 @@ internal sealed class QuestStopPolicy
             string.Create(CultureInfo.InvariantCulture, $"{missing.Count} aether current(s) still not attuned"));
     }
 
-    public void ReportStuckRetry(QuestProgress current, int attempt, int maxTries)
+    public void ReportStuckRetry(QuestProgress current, int attempt, int maxTries, int seconds)
     {
         _logger.LogInformation("No progress for {Seconds} s, retrying step ({Attempt}/{Max}) [{QuestId}, {Sequence}, {Step}]",
-            StuckWatch.DelaySeconds, attempt, maxTries, current.Quest.Id, current.Sequence, current.Step);
-        Print(_LF("No progress for {0} s, retrying the step ({1}/{2}).", StuckWatch.DelaySeconds, attempt, maxTries));
+            seconds, attempt, maxTries, current.Quest.Id, current.Sequence, current.Step);
+        Print(_LF("No progress for {0} s, retrying the step ({1}/{2}).", seconds, attempt, maxTries));
     }
 
     public void ReportStepRetry(int attempt, int max, TimeSpan wait)
