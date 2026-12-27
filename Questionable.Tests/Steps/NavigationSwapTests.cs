@@ -2,6 +2,7 @@
 // Initial version reviewed and owned by @Droxous
 using Questionable.Controller;
 using Questionable.Controller.Steps;
+using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Common;
 using Questionable.Controller.Steps.Shared;
 using Xunit;
@@ -29,6 +30,7 @@ public sealed class NavigationSwapTests
 
         Assert.False(NavigationSwap.GivesBack([]));
         Assert.False(NavigationSwap.GivesBack([other, fish]));
+        Assert.False(NavigationSwap.GivesBack([new OceanStep.Task(default)]));
         Assert.True(NavigationSwap.GivesBack([other]));
     }
 }

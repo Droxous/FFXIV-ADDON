@@ -30,7 +30,7 @@ internal sealed class FishGoal(FeeshIpc feesh, ClassJobUtils classJobUtils, IDat
         : goal.ItemId == 0 || goal.ItemCount <= 0 ? GoalCheck.Blocked(_L("Pick an item first."))
         : Inventory.Count(goal.ItemId) >= goal.ItemCount ? GoalCheck.Done(_LF("You have {0}", Inventory.Count(goal.ItemId)))
         : Inventory.FreeSlots() < GatherGoal.KeepFree ? GoalCheck.Blocked(_L("Your inventory is nearly full."))
-        : !HasFisher() ? GoalCheck.Blocked(_L("You need a gearset for Fisher."))
+        : !HasFisher(classJobUtils) ? GoalCheck.Blocked(_L("You need a gearset for Fisher."))
         : GoalCheck.Ready;
 
     public GoalRound CreateRound(PlanGoal goal)
@@ -53,5 +53,5 @@ internal sealed class FishGoal(FeeshIpc feesh, ClassJobUtils classJobUtils, IDat
     // How many to have in the inventory at the end of a round.
     internal static int Until(int have, int wanted) => Math.Min(wanted, have + Batch);
 
-    private bool HasFisher() => JobLeveling.CurrentJob == Job.FSH || classJobUtils.GetJobGearSets(combatOnly: false).Any(x => x.ClassJob == Job.FSH);
+    internal static bool HasFisher(ClassJobUtils classJobUtils) => JobLeveling.CurrentJob == Job.FSH || classJobUtils.GetJobGearSets(combatOnly: false).Any(x => x.ClassJob == Job.FSH);
 }

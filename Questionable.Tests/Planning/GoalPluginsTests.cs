@@ -21,6 +21,10 @@ public sealed class GoalPluginsTests
     }
 
     [Fact]
+    public void OceanFishing_NeedsWahTools() =>
+        Assert.Equal(["WahTools"], GoalPlugins.For(new PlanGoal { Kind = EGoal.OceanFishing }, Job.WHM));
+
+    [Fact]
     public void SwitchedOffGoals_NeedNothing()
     {
         Questionable.Configuration configuration = new();

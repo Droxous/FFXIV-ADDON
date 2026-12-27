@@ -172,4 +172,28 @@ public sealed class PlanProgressTests
         Assert.Equal(EGoal.Dungeon, plan.Next(Now)!.Goal.Kind);
         Assert.Equal(0, plan.Entries[1].Count);
     }
+
+    [Fact]
+    public void WaitingGoal_LetsOthersStartOver()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.OceanFishing }, new() { Kind = EGoal.Dungeon, Count = 1 });
+        PlanProgress.Wait(plan.Entries[0], Now.AddHours(1), "later");
+        Assert.Equal(EGoal.Dungeon, plan.Next(Now)!.Goal.Kind);
+
+        PlanProgress.Finish(plan.Entries[1], null);
+        Assert.False(plan.IsStuck);
+        Assert.True(plan.CanRestart);
+        Assert.Equal(EGoal.OceanFishing, plan.Next(Now.AddHours(1))!.Goal.Kind);
+    }
+
+    [Fact]
+    public void EarlierGoal_IsDueBefore()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.OceanFishing }, new() { Kind = EGoal.Story }, new() { Kind = EGoal.Fates });
+        PlanProgress.Wait(plan.Entries[0], Now.AddHours(1), "later");
+
+        Assert.Empty(plan.DueBefore(plan.Entries[1], Now));
+        Assert.Equal([plan.Entries[0]], plan.DueBefore(plan.Entries[1], Now.AddHours(1)));
+        Assert.Empty(plan.DueBefore(plan.Entries[0], Now.AddHours(1)));
+    }
 }

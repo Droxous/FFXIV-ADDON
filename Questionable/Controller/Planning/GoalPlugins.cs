@@ -29,7 +29,7 @@ internal static class GoalPlugins
             EGoal.Deliveries => [Satisfy],
             EGoal.Gather or EGoal.Treasure => [GatherChill],
             EGoal.Craft => [Artisan, GatherChill, Knightshopper],
-            EGoal.Fish => [WahTools],
+            EGoal.Fish or EGoal.OceanFishing => [WahTools],
             EGoal.Buy => [Knightshopper],
             EGoal.Supply => [Artisan, GatherChill, WahTools, Knightshopper],
             _ => [],

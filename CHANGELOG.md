@@ -1,1 +1,2 @@
-- Feature: Fishing works with Tireless Navigation. WahTools only walks with MappingTheRealm, so the plugin switches to that one before fishing and back afterwards. Install both, and leave MappingTheRealm turned off.
+- Feature: Ocean fishing as a goal of the plan. WahTools takes the boat every two hours, and your other goals go on in between and make way for it in time.
+- Feature: "Level a job" levels Fisher with ocean fishing.

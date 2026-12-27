@@ -29,6 +29,8 @@ internal sealed class Planner : IDisposable
     private const string TooLong = "It took too long";
     private static readonly TimeSpan RoundLimit = TimeSpan.FromMinutes(75);
     private static readonly TimeSpan FinishQuestTime = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan WayTime = TimeSpan.FromMinutes(8);
+    private static readonly TimeSpan WayEvery = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan LogoutLimit = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan RepeatWait = TimeSpan.FromMinutes(1);
     // The game shows rewards and used up items a moment later.
@@ -72,6 +74,10 @@ internal sealed class Planner : IDisposable
     private DateTime _roundSince;
     private DateTime _roundStart;
     private DateTime _nextTry;
+    private DateTime _nextWay;
+    private DateTime? _waySince;
+    private bool _stopsForWay;
+    private bool _makesWay;
     private DateTime? _loggedOutSince;
     private string? _announced;
     private ulong? _character;
@@ -334,6 +340,12 @@ internal sealed class Planner : IDisposable
 
         try
         {
+            if (_phase != EPhase.Choosing && now >= _nextWay)
+            {
+                _nextWay = now + WayEvery;
+                MakeWay(now);
+            }
+
             switch (_phase)
             {
                 case EPhase.Choosing:
@@ -443,6 +455,10 @@ internal sealed class Planner : IDisposable
             case GoalCheck.EState.Done:
                 Done(entry, check.Note, check.Until);
                 return;
+            case GoalCheck.EState.Blocked when check is { IsWait: true, Until: { } until }:
+                PlanProgress.Wait(entry, until, check.Note);
+                _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
+                return;
             case GoalCheck.EState.Blocked:
                 PlanProgress.Block(entry, check.Until ?? now + BlockedWait, check.Note);
                 if (entry.Blocks == 1)
@@ -462,6 +478,39 @@ internal sealed class Planner : IDisposable
 
         Announce(entry);
         StartRound(entry, round);
+    }
+
+    // Something more important won't wait, such as a boat. Quests get the time to finish first.
+    private void MakeWay(DateTime now)
+    {
+        bool urgent = _round?.IsExtra != true &&
+                      Progress!.DueBefore(_entry!, now).Any(x => _runners.TryGetValue(x.Goal.Kind, out IGoalRunner? runner) &&
+                                                                 runner.CannotWait(x.Goal) && Check(x.Goal).State == GoalCheck.EState.Ready);
+        if (!urgent)
+        {
+            _waySince = null;
+            if (_stopsForWay)
+                _stopsForWay = _questController.StopAfterCurrentQuest = false;
+            return;
+        }
+
+        _waySince ??= now;
+        if (_phase == EPhase.Quests && _round?.IsDone == null && !_questController.StopAfterCurrentQuest)
+            _stopsForWay = _questController.StopAfterCurrentQuest = true;
+        if (now - _waySince < WayTime || _condition[ConditionFlag.InCombat] || _condition[ConditionFlag.BoundByDuty] ||
+            _gameFunctions.IsOccupied() || !_questController.IsRunning && _questController.AutomationType == EAutomationType.Manual)
+            return;
+
+        _makesWay = true;
+        _runKeeper.Forget();
+        _questController.StopForPass("Making way");
+    }
+
+    // Neither done nor failed: it goes on later.
+    private void GiveWay(Entry entry)
+    {
+        _runLog.Add(ERunEvent.Waiting, _LF("{0} makes way and goes on later", GoalNames.Of(entry.Goal)));
+        Next(DateTime.Now + Settle);
     }
 
     // Saves coming back to this zone later.
@@ -493,6 +542,8 @@ internal sealed class Planner : IDisposable
 
         _round = round;
         _stop = null;
+        _waySince = null;
+        _stopsForWay = _makesWay = false;
         _roundReached = false;
         _proofBy = null;
         _notes.Clear();
@@ -520,7 +571,7 @@ internal sealed class Planner : IDisposable
     private void WatchStandstill(DateTime now)
     {
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
-        bool elsewhere = _questController.HasExternalOperation || task is CommandStep.Task || _condition[ConditionFlag.BoundByDuty];
+        bool elsewhere = _questController.HasExternalOperation || task is CommandStep.Task or OceanStep.Task || _condition[ConditionFlag.BoundByDuty];
         bool busy = elsewhere || _gameFunctions.IsOccupied() || task is FateStep.Wait || _objectTable[0] == null || _condition[ConditionFlag.BetweenAreas];
         if (elsewhere)
             _roundSince = now;
@@ -542,6 +593,12 @@ internal sealed class Planner : IDisposable
         {
             _notes.Look(now);
             WatchStandstill(now);
+            return;
+        }
+
+        if (_makesWay)
+        {
+            GiveWay(_entry!);
             return;
         }
 
@@ -621,6 +678,12 @@ internal sealed class Planner : IDisposable
             return;
 
         StopEventArgs? stop = _stop;
+        if (_makesWay || _stopsForWay && !entry.IsLimitReached && IsStopCondition(stop?.Kind, stop?.Reason))
+        {
+            GiveWay(entry);
+            return;
+        }
+
         if (_round?.IsDone is { } isDone)
         {
             bool ok = isDone();

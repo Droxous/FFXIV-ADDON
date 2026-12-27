@@ -20,6 +20,7 @@ internal sealed class FeeshIpc : Ipc, IDisposable
     [EzIPC("Feesh.Catch")] private readonly Func<uint, int, bool> _catch = null!;
     [EzIPC("Feesh.CatchCollectable")] private readonly Func<uint, int, int, bool> _catchCollectable = null!;
     [EzIPC("Feesh.CatchStatus")] private readonly Func<string> _catchStatus = null!;
+    [EzIPC("Feesh.CatchTheBoat")] private readonly Func<bool> _catchTheBoat = null!;
     [EzIPC("Feesh.Stop")] private readonly Func<bool> _stop = null!;
     [EzIPC("Feesh.ReleaseHeldFish")] private readonly Func<bool> _releaseHeldFish = null!;
 
@@ -36,6 +37,10 @@ internal sealed class FeeshIpc : Ipc, IDisposable
     public override bool IsReady() => IsAvailable();
     public bool IsAvailable() => ReadStatus() != null;
     public bool? GetBusy() => Read(_isBusy);
+
+    public bool CatchTheBoat() => Read(_catchTheBoat) == true;
+
+    public void StopTrip() => _logger.LogInformation("Stopping Feesh's boat trip: {Result}", Read(_stop));
 
     public FeeshStartResult StartCatch(uint fishId, int additionalCount, int minCollectability, out string message)
     {

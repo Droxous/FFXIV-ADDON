@@ -31,13 +31,14 @@ internal static class GoalNames
         EGoal.Supply => _L("Grand Company missions"),
         EGoal.Collectables => _L("Collectables"),
         EGoal.Sightseeing => _L("Sightseeing log"),
+        EGoal.OceanFishing => _L("Ocean fishing"),
         _ => _L("Command"),
     };
 
     public static string Explain(EGoal kind) => kind switch
     {
         EGoal.Story => _L("Your priority quests, then the story, like the Start button."),
-        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Miner and Botanist gather, crafters craft. Wears better gear and repairs in between."),
+        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. Wears better gear and repairs in between."),
         EGoal.Dungeon => _L("Runs one dungeon with Duty Support as often as you like."),
         EGoal.Fates => _L("Travels between zones for your level and joins FATEs."),
         EGoal.Hunts => _L("Picks up mark bills and hunts what is on them."),
@@ -57,6 +58,7 @@ internal static class GoalNames
         EGoal.Supply => _L("The day's supply and provisioning missions of your Grand Company: crafts and gathers what they ask for and hands it in for EXP and seals."),
         EGoal.Collectables => _L("Crafts or gathers collectables for your level and trades them in for scrips and EXP."),
         EGoal.Sightseeing => _L("Goes to the spots of the sightseeing log and does their emotes. Waits for the right time of day and weather where a spot needs them."),
+        EGoal.OceanFishing => _L("Takes the ocean fishing boat with Feesh, which leaves every two hours. Goals further down the list go on in between and make way in time, so put it near the top."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };

@@ -1,6 +1,7 @@
 using ECommons.ExcelServices;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Group;
+using Questionable.Controller.Steps.Activities;
 namespace Questionable.Controller.Utils;
 
 [RegisterSingleton]
@@ -31,6 +32,8 @@ internal sealed class PartyWatchDog : IDisposable
         TerritoryIntendedUseEnum intendedUse = (TerritoryIntendedUseEnum)GameMain.Instance()->CurrentTerritoryIntendedUseId;
         switch (intendedUse)
         {
+            case TerritoryIntendedUseEnum.Ocean_Fishing when _questController.TaskQueue.CurrentTaskExecutor is OceanStep.Executor:
+                break;
             case TerritoryIntendedUseEnum.Gaol:
             case TerritoryIntendedUseEnum.Frontline:
             case TerritoryIntendedUseEnum.Lord_of_Verminion:

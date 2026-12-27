@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using Questionable.Controller.Recovery;
+using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Shared;
 using Questionable.Windows.ConfigComponents;
 
@@ -99,7 +100,7 @@ internal sealed class NavigationSwap : IDisposable
     internal static bool GivesBack(IEnumerable<ITask> tasks)
     {
         List<ITask> left = [.. tasks];
-        return left.Count > 0 && !left.Exists(x => x is Fish.Task);
+        return left.Count > 0 && !left.Exists(x => x is Fish.Task or OceanStep.Task);
     }
 
     private void Update(IFramework framework)

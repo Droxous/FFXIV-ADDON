@@ -58,7 +58,7 @@ internal sealed class NightCheck(
             Ipc.IsPluginLoaded("AutoDuty") && configuration.Duties.RunInstancedContentWithAutoDuty,
             Inventory.FreeSlots(), configuration.Plan.DeliverGearBelow > 0, gameState.Gil,
             [.. goals.Select(x => (Goal: GoalNames.Of(x), Check: planner.Check(x)))
-                .Where(x => x.Check.State == GoalCheck.EState.Blocked).Select(x => (x.Goal, x.Check.Note ?? _L("can't run now")))],
+                .Where(x => x.Check is { State: GoalCheck.EState.Blocked, IsWait: false }).Select(x => (x.Goal, x.Check.Note ?? _L("can't run now")))],
             [
                 .. advice.Find().Select(x => x.Text),
                 .. navigation.LacksOriginal && goals.Any(x => GoalPlugins.For(x, JobLeveling.CurrentJob).Contains("WahTools"))
