@@ -651,7 +651,7 @@ internal sealed class PluginConfigComponent
         IExposedPlugin? installedPlugin = null;
         foreach (IExposedPlugin plugin in installedPlugins)
         {
-            if (!string.Equals(plugin.InternalName, internalName, StringComparison.OrdinalIgnoreCase))
+            if (!IsSamePlugin(plugin.InternalName, internalName))
                 continue;
 
             if (plugin.IsLoaded)
@@ -663,10 +663,16 @@ internal sealed class PluginConfigComponent
         return requireLoaded ? null : installedPlugin;
     }
 
+    // Tireless Navigation is a fork of MappingTheRealm that answers the same calls.
+    internal const string NavigationFork = "TirelessNavigation";
+
+    private static bool IsSamePlugin(string installed, string wanted)
+        => string.Equals(installed, wanted, StringComparison.OrdinalIgnoreCase) ||
+           wanted == "MappingTheRealm" && string.Equals(installed, NavigationFork, StringComparison.OrdinalIgnoreCase);
+
     private bool IsPluginPresent(string internalName)
     {
-        if (_pluginInterface.InstalledPlugins.Any(plugin =>
-                string.Equals(plugin.InternalName, internalName, StringComparison.OrdinalIgnoreCase)))
+        if (_pluginInterface.InstalledPlugins.Any(plugin => IsSamePlugin(plugin.InternalName, internalName)))
             return true;
 
         try

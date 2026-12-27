@@ -35,6 +35,16 @@ public sealed class PluginSelectionTests
     }
 
     [Fact]
+    public void NavigationFork_CountsAsMappingTheRealm()
+    {
+        var original = CreatePlugin("MappingTheRealm", isLoaded: false);
+        var fork = CreatePlugin("TirelessNavigation", isLoaded: true);
+
+        Assert.Same(fork, PluginConfigComponent.FindInstalledPlugin([original, fork], "MappingTheRealm"));
+        Assert.Null(PluginConfigComponent.FindInstalledPlugin([fork], "BossMod"));
+    }
+
+    [Fact]
     public void DisabledCopyOnly_IsSelectedForStatus()
     {
         var disabledPlugin = CreatePlugin("BossMod", isLoaded: false);
