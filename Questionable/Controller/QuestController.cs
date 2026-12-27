@@ -77,6 +77,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     private HashSet<ElementId>? _dailyAccepted;
     private bool _retryDaily;
     private DateTime? _dailyMissingSince;
+    private StepRetries? _stepRetries;
+    private Exception? _lastFailure;
 
     public bool IsDailiesRun => _dailies != null;
 
@@ -340,6 +342,13 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     internal const string LevelTooHighReason = "Quest level too high";
 
     internal Func<Quest?>? NextInChain { get; set; }
+
+    // Answers whether the run goes on by itself after this stop.
+    internal Func<RunStop, bool>? KeepsGoing { get; set; }
+
+    internal Action? StopWaiting { get; set; }
+
+    internal bool ContinuesRun { get; set; }
 
     public string StopReason { get; private set; } = "";
 
@@ -1048,8 +1057,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
             _stopPolicy.ReportMainScenarioLocked(lockedMsq, playerLevel);
         }
-        else if (AutomationType != EAutomationType.Manual && SetAsideQuests.Prune(_questFunctions.GetQuestSequence) > 0)
-            _stopPolicy.ReportOnlySetAsideLeft(SetAsideQuests.All.Count);
+        else if (AutomationType != EAutomationType.Manual &&
+                 SetAsideQuests.Prune(_questFunctions.GetQuestSequence) - SetAsideQuests.Failed.Count is > 0 and var waiting)
+            _stopPolicy.ReportOnlySetAsideLeft(waiting);
 
         StopFinished(NoQuestReason);
     }
@@ -1248,13 +1258,32 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
     public void StopRequested(string label) => Stop(label, clearQuest: true, requested: true);
 
+    // Trying the same step again wouldn't help.
+    internal void StopHelpless(string reason)
+    {
+        _lastFailure = new NeedsPlayerException(reason);
+        Stop("Step needs the player");
+    }
+
     internal void StopForPass(string label) => Stop(label, clearQuest: true, pass: true);
 
     private void Stop(string label, bool clearQuest, string? policyReason = null, bool finished = false,
         bool requested = false, bool pass = false)
     {
+        bool wasDailies = IsDailiesRun;
         FinishDailies(false);
         Configuration.EEndAction? endAction = EndActionOnce;
+        (bool, bool, bool, bool) stops = (StopAfterCurrentQuest, StopAfterNextAccept, StopBeforeTeleport, StopAfterAttune);
+        QuestProgress? at = KeepsGoing != null && AutomationType == EAutomationType.Automatic && SimulatedQuest == null
+            ? CurrentQuest
+            : null;
+        RunStop run = new(policyReason ?? label, _lastFailure is { } failure ? TaskException.ShownText(failure) : null,
+            at?.Quest.Id, at?.Sequence ?? 0, finished,
+            ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure),
+            NeedsPlayer: _lastFailure is NeedsPlayerException);
+        _lastFailure = null;
+        _stepRetries?.Reset();
+        bool idle = finished && !StartedAnyTask && !ContinuesRun;
         if (!pass)
         {
             EndActionOnce = null;
@@ -1275,10 +1304,15 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         ClearTasksInternal();
         EProblemKind? problem = _reports.Stopped(stoppedAt, policyReason ?? label, RecentTasks, waitingOnPlayer);
         if (!wasRunning)
+        {
+            if (run.ByPlayer && !pass)
+                StopWaiting?.Invoke();
             return;
+        }
 
         _logger.LogInformation("Stopping automatic questing: {Label}", label);
         AutomationType = EAutomationType.Manual;
+        ContinuesRun = false;
         StopReason = policyReason ?? label;
         StopKind = StopKindName(problem, finished, label == QuestStopPolicy.CommandStopReason);
         if (clearQuest)
@@ -1288,9 +1322,14 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         }
         _lastTaskUpdate = DateTime.Now;
 
-        if (!pass)
-            _stopPolicy.Apply(policyReason ?? label, wasAutomatic, finished, endAction, idle: finished && !StartedAnyTask,
-                requested: requested);
+        bool goesOn = !pass && wasAutomatic && !wasDailies && KeepsGoing?.Invoke(run) == true;
+        if (goesOn)
+        {
+            EndActionOnce = endAction;
+            (StopAfterCurrentQuest, StopAfterNextAccept, StopBeforeTeleport, StopAfterAttune) = stops;
+        }
+        else if (!pass)
+            _stopPolicy.Apply(policyReason ?? label, wasAutomatic, finished, endAction, idle, requested);
         unsafe
         {
             if (_objectTable[0] is IPlayerCharacter player)
@@ -1303,7 +1342,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             }
         }
 
-        Stopped?.Invoke(this, new StopEventArgs(StopKind, StopReason));
+        Stopped?.Invoke(this, new StopEventArgs(StopKind, StopReason, run.ByPlayer, goesOn, run.Detail));
     }
 
     public void StopAll(string label) => StopAll(label, requested: false);
@@ -1523,8 +1562,35 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         ? _LF("{0} ({1}, sequence {2}, step {3})", q.Quest.Info.Name, q.Quest.Id, q.Sequence, q.Step)
         : null;
 
-    protected override bool TryHandleTaskFailure(Exception exception, ITask task) =>
-        CanRetryDaily(exception) && TryDailyFailure(exception.Message);
+    protected override bool TryHandleTaskFailure(Exception exception, ITask task)
+    {
+        if (!(CanRetryDaily(exception) && TryDailyFailure(exception.Message)) && !TryRetryStep(exception))
+            return false;
+
+        _lastFailure = null;
+        return true;
+    }
+
+    internal static bool StoppedByPlayer(Exception? exception) => exception is NeedsPlayerException { ByPlayer: true }
+        or MovementController.PathfindingException { Reason: MovementController.PathfindingFailureReason.Cancelled };
+
+    internal bool TryRetryStep(Exception exception)
+    {
+        _lastFailure = exception;
+        if (!_configuration.Recovery.Enabled || !CanRetryDaily(exception) || StoppedByPlayer(exception) || _dailies != null || SimulatedQuest != null ||
+            AutomationType == EAutomationType.Manual || !_clientState.IsLoggedIn || CurrentQuest is not { } current ||
+            HasExternalOperation || !CanPrepareQuestTasks() ||
+            (_stepRetries ??= new()).Next((current.Quest.Id, current.Sequence, current.Step)) is not { } wait ||
+            !ClearTasksInternal())
+            return false;
+
+        _movementController.Stop();
+        _stuckWatch.Reset();
+        _taskQueue.Enqueue(new StepRetry.Task(wait));
+        _stopPolicy.ReportStepRetry(_stepRetries.Tries, StepRetries.Max, wait);
+        _lastFailure = null;
+        return true;
+    }
 
     internal static bool CanRetryDaily(Exception exception) =>
         exception is not NeedsPlayerException &&
@@ -1977,8 +2043,12 @@ internal sealed class QuestCompletedEventArgs(ElementId questId) : EventArgs
     public ElementId QuestId { get; } = questId;
 }
 
-internal sealed class StopEventArgs(string kind, string reason) : EventArgs
+internal sealed class StopEventArgs(string kind, string reason, bool byPlayer = false, bool goesOn = false,
+    string? detail = null) : EventArgs
 {
     public string Kind { get; } = kind;
     public string Reason { get; } = reason;
+    public bool ByPlayer { get; } = byPlayer;
+    public bool GoesOn { get; } = goesOn;
+    public string? Detail { get; } = detail;
 }

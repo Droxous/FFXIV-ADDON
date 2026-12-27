@@ -28,5 +28,18 @@ public sealed class SetAsideQuestsTests : IDisposable
         Assert.True(SetAsideQuests.Contains(new QuestId(1234), 3));
     }
 
+    [Fact]
+    public void ReleaseFailed_KeepsDutyQuests()
+    {
+        SetAsideQuests.Add(new QuestId(1234), 3);
+        SetAsideQuests.AddFailed(new QuestId(4321), 2);
+
+        SetAsideQuests.ReleaseFailed();
+
+        Assert.Empty(SetAsideQuests.Failed);
+        Assert.True(SetAsideQuests.Contains(new QuestId(1234), 3));
+        Assert.False(SetAsideQuests.Contains(new QuestId(4321), 2));
+    }
+
     public void Dispose() => SetAsideQuests.Clear();
 }

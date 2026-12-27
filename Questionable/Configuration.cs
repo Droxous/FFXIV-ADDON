@@ -43,6 +43,7 @@ internal sealed class Configuration : IPluginConfiguration
     public PathDataConfiguration PathData { get; } = new();
     public JournalConfiguration Journal { get; } = new();
     public DailiesConfiguration Dailies { get; } = new();
+    public RecoveryConfiguration Recovery { get; } = new();
     public int Version { get; set; } = PluginConfigVersion;
     public int WigglyQuestOffIn { get; set; }
 
@@ -427,6 +428,16 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ShowCounts { get; set; } = true;
         public string AdminToken { get; set; } = string.Empty;
         public bool ReportProjectPaths { get; set; }
+    }
+
+    internal sealed class RecoveryConfiguration
+    {
+        public bool Enabled { get; set; } = true;
+        public bool SkipFailingQuests { get; set; } = true;
+        public bool SkipManualSteps { get; set; } = true;
+        public int ManualStepMinutes { get; set; } = 10;
+        public int GiveUpHours { get; set; } = 6;
+        public bool ConfirmIdlePlugins { get; set; } = true;
     }
 
     internal sealed class JobGearConfiguration

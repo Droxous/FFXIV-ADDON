@@ -275,6 +275,7 @@ public sealed class QuestionablePlugin(
         _questController = serviceProvider.GetRequiredService<QuestController>();
         serviceProvider.GetRequiredService<CharacterRun>();
         serviceProvider.GetRequiredService<RetainerPass>();
+        serviceProvider.GetRequiredService<RunKeeper>();
         serviceProvider.GetRequiredService<PluginSwitch>();
         serviceProvider.GetRequiredService<ErrorZip>();
         serviceProvider.GetRequiredService<BossModPresetCleanup>();

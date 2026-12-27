@@ -351,6 +351,12 @@ internal sealed class QuestStopPolicy
         Print(_LF("No progress for {0} s, retrying the step ({1}/{2}).", StuckWatch.DelaySeconds, attempt, maxTries));
     }
 
+    public void ReportStepRetry(int attempt, int max, TimeSpan wait)
+    {
+        _logger.LogInformation("Trying the failed step again in {Wait} ({Attempt}/{Max})", wait, attempt, max);
+        Print(_LF("Trying this step again in {0} s ({1}/{2}).", (int)wait.TotalSeconds, attempt, max));
+    }
+
     public void ReportStuckLimit(Quest quest, int retries)
     {
         _logger.LogWarning("Still stuck after {Retries} retries (quest: {QuestId})", retries, quest.Id);

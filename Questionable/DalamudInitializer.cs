@@ -40,6 +40,7 @@ internal sealed class DalamudInitializer : IDisposable
         QuestReportsWindow questReportsWindow,
         QuestSimWindow questSimWindow,
         WhatsNewWindow whatsNewWindow,
+        RunLogWindow runLogWindow,
         IChatGui chatGui,
         IToastGui toastGui,
         Configuration configuration,
@@ -72,6 +73,7 @@ internal sealed class DalamudInitializer : IDisposable
         _windowSystem.AddWindow(questReportsWindow);
         _windowSystem.AddWindow(questSimWindow);
         _windowSystem.AddWindow(whatsNewWindow);
+        _windowSystem.AddWindow(runLogWindow);
 
         _pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
         _pluginInterface.UiBuilder.OpenMainUi += ToggleQuestWindow;
@@ -128,7 +130,8 @@ internal sealed class DalamudInitializer : IDisposable
                 _chatGui.Print(text, CommandHandler.MessageTag, CommandHandler.TagColor);
             else
                 _chatGui.PrintError(text, CommandHandler.MessageTag, CommandHandler.TagColor);
-            _questController.Stop(_L("Pathfinding failed"));
+            if (!_questController.TryRetryStep(e))
+                _questController.Stop(_L("Pathfinding failed"));
         }
     }
 

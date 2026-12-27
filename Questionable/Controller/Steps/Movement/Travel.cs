@@ -1,4 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using static Questionable.Controller.Steps.ITaskExecutor;
 using Route = System.Threading.Tasks.Task;
 
@@ -70,12 +71,15 @@ internal static class Travel
 
     internal sealed class Executor(MappingTheRealmIpc mappingTheRealm, IClientState clientState,
         ICondition condition, IObjectTable objectTable, GameFunctions gameFunctions,
-        ILogger<Executor> logger)
+        TravelMemory memory, RunLog runLog, Configuration configuration, ILogger<Executor> logger)
         : TaskExecutor<Task>, IStoppable, IDebugStateProvider
     {
         private static readonly TimeSpan SpotWait = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan StandStill = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan TargetWait = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(75);
+        private static readonly TimeSpan TeleportLimit = TimeSpan.FromSeconds(25);
+        private const float NearbyRadius = 4;
         private static readonly MappingTheRealmIpc.MovementOptions WalkOptions = new() { UseMount = false, UseSprint = false };
         // A teleport takes away a society's quest mount (2178); carrying blocks teleports (5204).
         internal static readonly MappingTheRealmIpc.MovementOptions QuestMountOptions = new()
@@ -135,6 +139,13 @@ internal static class Travel
         private bool _retried;
         private DateTime? _leftOpening;
         private DateTime? _missingSince;
+        private TravelLadder _ladder = new(null);
+        private string _spot = "";
+        private bool _farTried;
+        private DateTime? _teleportSince;
+        private bool _teleportLoading;
+        private Vector3 _hangAt;
+        private DateTime? _hangSince;
 
         protected override bool Start()
         {
@@ -150,6 +161,11 @@ internal static class Travel
             _stoodAt = null;
             _spots = null;
             _missingSince = null;
+            _farTried = false;
+            _teleportSince = null;
+            _hangSince = null;
+            _spot = TravelMemory.Key(Task.TerritoryId, Task.Position, Task.DataId);
+            _ladder = new(configuration.Recovery.Enabled ? memory.Get(_spot) : null);
             _zone = clientState.TerritoryType;
             if (Task.Position == null && _zone == Task.TerritoryId)
                 return false;
@@ -193,6 +209,10 @@ internal static class Travel
             (Task.Position is not { } spot ||
              _spots is { IsCompletedSuccessfully: true } known && IsOnlySpot(known.Result, Task.TerritoryId, spot));
 
+        private bool TravelsById => _ladder.Current == ETravelTry.OtherTarget && Task is { DataId: not null, Position: not null }
+            ? !UseId
+            : UseId;
+
         internal static bool IsOnlySpot((uint TerritoryId, Vector3 Position)[] known, uint zone, Vector3 at) =>
             known.Where(x => x.TerritoryId == zone).ToArray() is [var only] && Vector3.Distance(only.Position, at) <= 1;
 
@@ -224,7 +244,112 @@ internal static class Travel
             _onTicket = false;
             _landing = false;
             _waiting = true;
+            _hangSince = null;
             _readyAfter = DateTime.Now + settle;
+        }
+
+        private TravelLadder.Limits GetLimits()
+        {
+            bool tied = OnQuestMount || Task.StayInZone || Task.Walk || Task.AnyOf != null || _escort ||
+                gameFunctions.IsMountOrSprintBlocked() || gameFunctions.HasStatus(EStatus.Guise);
+            return new(Task.DataId != null, Task.Position != null && !Task.Walk, clientState.TerritoryType == Task.TerritoryId,
+                MayTeleport: !tied && !condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty),
+                MayFly: !tied && !configuration.Advanced.NeverFly && GameFunctions.IsFlyingUnlocked(Task.TerritoryId));
+        }
+
+        private bool TryOtherWay(string reason)
+        {
+            // Without MappingTheRealm every way fails at once.
+            if (!configuration.Recovery.Enabled || !mappingTheRealm.IsReady())
+                return false;
+
+            if (memory.Get(_spot) == _ladder.Current)
+                memory.Forget(_spot);
+            TravelLadder.Limits limits = GetLimits();
+            while (_ladder.Next(limits))
+            {
+                if (_ladder.Current == ETravelTry.FromAetheryte && !TeleportInZone(Task.TerritoryId))
+                    continue;
+
+                logger.LogWarning("The route to {Spot} failed, trying it another way ({Way}): {Reason}", _spot, _ladder.Current, reason);
+                mappingTheRealm.Stop();
+                if (_ladder.Current == ETravelTry.FromAetheryte)
+                {
+                    _teleportSince = DateTime.Now;
+                    _teleportLoading = false;
+                }
+
+                Restart(TravelLadder.WaitBefore(_ladder.Current));
+                return true;
+            }
+
+            return false;
+        }
+
+        // Starting over from an aetheryte also gets the player out of holes and off roofs.
+        private unsafe bool TeleportInZone(uint territoryId)
+        {
+            Telepo* telepo = Telepo.Instance();
+            if (telepo == null || condition.Any(ConditionFlag.InCombat, ConditionFlag.Casting, ConditionFlag.BoundByDuty))
+                return false;
+
+            telepo->UpdateAetheryteList();
+            foreach (TeleportInfo info in telepo->TeleportList)
+                if (info.TerritoryId == territoryId && info.SubIndex == 0)
+                    return telepo->Teleport(info.AetheryteId, info.SubIndex);
+            return false;
+        }
+
+        private bool Teleporting()
+        {
+            if (_teleportSince is not { } since)
+                return false;
+
+            bool loading = condition.Any(ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
+            _teleportLoading |= loading;
+            if (loading || !_teleportLoading && DateTime.Now - since < TeleportLimit)
+                return true;
+
+            _teleportSince = null;
+            Restart(TimeSpan.FromSeconds(2));
+            return false;
+        }
+
+        // MappingTheRealm can keep a route open without moving the player any more.
+        private bool Hangs()
+        {
+            if (!configuration.Recovery.Enabled || objectTable[0]?.Position is not { } here ||
+                mappingTheRealm.IsMeshBuilding() || mappingTheRealm.WaitsForOthers() || gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat,
+                    ConditionFlag.Unconscious, ConditionFlag.Casting, ConditionFlag.Casting87, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51))
+            {
+                _hangSince = null;
+                return false;
+            }
+
+            if (_hangSince == null || Vector3.Distance(here, _hangAt) > 1)
+            {
+                _hangAt = here;
+                _hangSince = DateTime.Now;
+            }
+
+            return DateTime.Now - _hangSince > HangLimit;
+        }
+
+        internal static bool IsFarOff(Task task, bool escort, float gap) =>
+            task is { Position: not null, Walk: false, StopWithin: 0 } && !escort && gap > task.Range + 10;
+
+        // The nearer of the target and the step's spot: an NPC may have walked off.
+        private float Gap()
+        {
+            if (objectTable[0]?.Position is not { } here)
+                return 0;
+
+            float gap = float.MaxValue;
+            if (Task.Position is { } spot)
+                gap = Vector2.Distance(new(here.X, here.Z), new(spot.X, spot.Z));
+            if (Task.DataId is { } id && gameFunctions.FindObjectByDataId(id)?.Position is { } target)
+                gap = Math.Min(gap, Vector2.Distance(new(here.X, here.Z), new(target.X, target.Z)));
+            return gap;
         }
 
         // A route started while the ground mesh is still building can fail.
@@ -297,6 +422,7 @@ internal static class Travel
                 options = WalkOptions;
             if (Task.StayInZone)
                 options = (options ?? new()) with { UseAetherytes = false, UseWarps = false, UseChocoboPorter = false, StayInZone = here };
+            options = TravelLadder.Apply(_ladder.Current, options);
             if (!_landTried && !_escort && !questMount && options?.UseMount != false &&
                 LandsFirst(Task, here && !condition[ConditionFlag.InFlight] ? objectTable[0]?.Position : null) &&
                 GameFunctions.IsFlyingUnlocked(Task.TerritoryId))
@@ -309,12 +435,19 @@ internal static class Travel
                 return;
             }
 
+            if (_ladder.Current == ETravelTry.Nearby && !_escort && Task.Position is { } around)
+            {
+                _route = mappingTheRealm.TravelNear(Task.TerritoryId, around, Math.Max(Task.Range, NearbyRadius), withHeight: true,
+                    options, questMount);
+                return;
+            }
+
             // With a position MappingTheRealm only looks for the id on the way.
             _route = _escort
                 ? mappingTheRealm.Travel(Task.TerritoryId, Task.Position, null, options: options, keepMount: questMount)
                 : Task is { DataId: null, Range: > 0, Position: { } spot }
                 ? mappingTheRealm.TravelNear(Task.TerritoryId, spot, Task.Range, withHeight: true, options, questMount)
-                : mappingTheRealm.Travel(Task.TerritoryId, UseId ? null : Task.Position, Task.DataId, Task.Range, options, questMount);
+                : mappingTheRealm.Travel(Task.TerritoryId, TravelsById ? null : Task.Position, Task.DataId, Task.Range, options, questMount);
         }
 
         // Flying straight to an NPC, MappingTheRealm can stay in the air above them and never land (3215).
@@ -399,6 +532,9 @@ internal static class Travel
                     ? ETaskResult.StillRunning
                     : throw new NeedsPlayerException(_LE("This step is in the opening area, which you can't go back to. Press Start once the next quest shows up."));
 
+            if (Teleporting())
+                return ETaskResult.StillRunning;
+
             if (clientState.TerritoryType != _zone)
             {
                 _zone = clientState.TerritoryType;
@@ -436,6 +572,12 @@ internal static class Travel
             if (mappingTheRealm.IsOwnRouteRunning())
             {
                 _started = true;
+                if (Hangs() && !TryOtherWay("no movement"))
+                {
+                    mappingTheRealm.Stop();
+                    throw new TaskException(_LE("MappingTheRealm stopped moving on the way to {0}", TerritoryData.GetNameAndId(Task.TerritoryId)));
+                }
+
                 return ETaskResult.StillRunning;
             }
 
@@ -488,12 +630,15 @@ internal static class Travel
                 return ETaskResult.StillRunning;
             }
 
+            if (_route is { IsFaulted: true } dead && TryOtherWay(dead.Exception!.GetBaseException().Message))
+                return ETaskResult.StillRunning;
+
             if (_route is { IsFaulted: true } faulted)
                 throw new TaskException(_LE("MappingTheRealm couldn't reach {0} ({1}): {2}", TerritoryData.GetNameAndId(Task.TerritoryId),
                     Call, faulted.Exception!.GetBaseException().Message));
 
             if (_route is { IsCanceled: true })
-                throw new NeedsPlayerException(_LE("The route was cancelled in MappingTheRealm. Press Start to carry on."));
+                throw new NeedsPlayerException(_LE("The route was cancelled in MappingTheRealm. Press Start to carry on.")) { ByPlayer = true };
 
             // An escort away from the step only walks once the player reaches it (4797).
             if (!_escortTried && Task.DataId is { } escorted && NearPlayer(escorted))
@@ -516,6 +661,13 @@ internal static class Travel
                 return ETaskResult.StillRunning;
             }
 
+            if (!_farTried && clientState.TerritoryType == Task.TerritoryId && IsFarOff(Task, _escort, Gap()))
+            {
+                _farTried = true;
+                if (TryOtherWay("finished too far away"))
+                    return ETaskResult.StillRunning;
+            }
+
             // A society quest mount is lost on dismount.
             if (GetsOff(Task.OnFoot, condition[ConditionFlag.Mounted], clientState.TerritoryType == Task.TerritoryId, OnQuestMount))
             {
@@ -525,8 +677,24 @@ internal static class Travel
             }
 
             LogArrival();
+            if (_ladder.Tries > 1)
+            {
+                memory.Learn(_spot, _ladder.Current);
+                runLog.Add(ERunEvent.Rerouted, _LF("Reached {0} another way: {1}", TerritoryData.GetNameAndId(Task.TerritoryId), WayName(_ladder.Current)));
+            }
+
             return ETaskResult.TaskComplete;
         }
+
+        internal static string WayName(ETravelTry way) => way switch
+        {
+            ETravelTry.OnGround => _L("without flying"),
+            ETravelTry.OtherTarget => _L("by its other known position"),
+            ETravelTry.NoShortcuts => _L("without aethernet or shortcuts"),
+            ETravelTry.Nearby => _L("by a spot next to it"),
+            ETravelTry.FromAetheryte => _L("from the zone's aetheryte"),
+            _ => _L("on another try"),
+        };
 
         internal static bool TriesAgain(string? failure, bool inStepZone) =>
             inStepZone && failure == MappingTheRealmIpc.RouteBroke;
@@ -549,7 +717,8 @@ internal static class Travel
         }
 
         public string? GetDebugState() =>
-            (_route ?? _walk) is not { IsCompleted: false } ? null
+            _teleportSince != null ? _L("Starting over from the aetheryte")
+            : (_route ?? _walk) is not { IsCompleted: false } ? null
             : _following && !mappingTheRealm.WaitsForOthers() ? _L("Following the NPC")
             : mappingTheRealm.RouteText();
 

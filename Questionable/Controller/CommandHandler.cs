@@ -41,6 +41,7 @@ internal sealed class CommandHandler : IDisposable
     private readonly DailiesController _dailiesController;
     private readonly NavCheck _navCheck;
     private readonly WhatsNewWindow _whatsNewWindow;
+    private readonly RunLogWindow _runLogWindow;
 
     private IReadOnlyList<uint> _lastUnlockLinks = [];
 
@@ -74,12 +75,14 @@ internal sealed class CommandHandler : IDisposable
         DailiesController dailiesController,
         NavCheck navCheck,
         WhatsNewWindow whatsNewWindow,
+        RunLogWindow runLogWindow,
         PathEditorWindow pathEditorWindow)
     {
         _pathEditorWindow = pathEditorWindow;
         _dailiesController = dailiesController;
         _navCheck = navCheck;
         _whatsNewWindow = whatsNewWindow;
+        _runLogWindow = runLogWindow;
         _commandManager = commandManager;
         _chatGui = chatGui;
         _questController = questController;
@@ -250,6 +253,10 @@ internal sealed class CommandHandler : IDisposable
 
             case "validation":
                 _questValidationWindow.ToggleOrUncollapse();
+                break;
+
+            case "log":
+                _runLogWindow.ToggleOrUncollapse();
                 break;
 
             case "whatsnew":
@@ -452,6 +459,7 @@ internal sealed class CommandHandler : IDisposable
         _L("/qst redeem - redeems all reward items in your inventory"),
         _L("/qst deliveries - has Satisfy do this week's custom deliveries"),
         _L("/qst mail - claims your Mog Station and reward mail through Mogmail"),
+        _L("/qst log - shows what went wrong during your runs and what was done about it"),
         _L("/qst whatsnew - shows what changed in recent updates"),
     ];
 
