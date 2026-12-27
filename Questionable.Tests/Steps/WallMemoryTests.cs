@@ -74,6 +74,16 @@ public sealed class WallMemoryTests : IDisposable
         Assert.True(pinned);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(2, true)]
+    [InlineData(6, false)]
+    public void PlanningAgain_KeepsCounting(int? secondsAgo, bool expected)
+    {
+        DateTime now = new(2026, 1, 1);
+        Assert.Equal(expected, WallWatch.IsUnderway(secondsAgo is { } s ? now.AddSeconds(-s) : null, now));
+    }
+
     [Fact]
     public void WalkingSlowly_IsNotStuck()
     {

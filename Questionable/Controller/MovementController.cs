@@ -41,6 +41,12 @@ internal sealed class MovementController
             return;
         }
 
+        if (_route.IsFaulted && MappingTheRealmIpc.FailureCode(_route.Exception) is var code && (walls.GaveUp(code) || walls.AllowJumps(code)))
+        {
+            _route = _again!();
+            return;
+        }
+
         if (Destination.TargetId is { } targetId)
         {
             if (objectTable.SearchById(targetId) is { } target)
@@ -155,11 +161,11 @@ internal sealed class MovementController
         StartedAt = DateTime.Now;
         DestinationData destination = Destination;
         if (dataId is { } id && (elsewhere || ById(gameFunctions.FindObjectByDataId(id)?.ObjectKind)))
-            _again = () => mappingTheRealm.Travel(territory, to, id, range, travel);
+            _again = () => mappingTheRealm.Travel(territory, to, id, range, Jumps(travel));
         else if (elsewhere)
-            _again = () => mappingTheRealm.Travel(territory, to, null, options: travel);
+            _again = () => mappingTheRealm.Travel(territory, to, null, options: Jumps(travel));
         else if (destination.TargetId is { } targetId)
-            _again = () => mappingTheRealm.Approach(targetId, range);
+            _again = () => mappingTheRealm.Approach(targetId, range, Jumps(null));
         else
             _again = () => GoNear(destination, travel);
         walls.Begin();
@@ -168,7 +174,10 @@ internal sealed class MovementController
 
     private Task GoNear(DestinationData destination, MappingTheRealmIpc.MovementOptions? options) =>
         mappingTheRealm.TravelNear(destination.TerritoryId, destination.Position, destination.StopDistance,
-            destination.VerticalStopDistance < float.MaxValue, options, gameFunctions.IsQuestMount(GameFunctions.GetMountId()));
+            destination.VerticalStopDistance < float.MaxValue, Jumps(options), gameFunctions.IsQuestMount(GameFunctions.GetMountId()));
+
+    private MappingTheRealmIpc.MovementOptions? Jumps(MappingTheRealmIpc.MovementOptions? options) =>
+        MappingTheRealmIpc.WithoutJumps(options, walls.SkipsJumps);
 
     // Combat plugins never attack from a mount (1121), and MappingTheRealm can't land at an enemy in water.
     internal static MappingTheRealmIpc.MovementOptions? OptionsFor(EMovementType type, bool mayRide = false, bool mayLand = false) =>

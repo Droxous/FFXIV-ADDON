@@ -25,7 +25,7 @@ public sealed class TravelLadderTests
 
     [Fact]
     public void QuestMount_NeverFliesOrTeleports() =>
-        Assert.Equal([ETravelTry.Normal, ETravelTry.Again, ETravelTry.OtherTarget, ETravelTry.Nearby],
+        Assert.Equal([ETravelTry.Normal, ETravelTry.NoJumps, ETravelTry.Again, ETravelTry.OtherTarget, ETravelTry.Nearby],
             Climb(Free with { MayTeleport = false, MayFly = false }));
 
     [Fact]
@@ -55,6 +55,7 @@ public sealed class TravelLadderTests
         MovementOptions? ground = TravelLadder.Apply(ETravelTry.OnGround, options);
         Assert.False(ground!.UseFlight);
         Assert.True(ground.StayInZone);
+        Assert.False(TravelLadder.Apply(ETravelTry.NoJumps, options)!.UseJumps);
         Assert.False(TravelLadder.Apply(ETravelTry.NoShortcuts, null)!.UseAethernet);
         Assert.Same(options, TravelLadder.Apply(ETravelTry.Again, options));
     }
