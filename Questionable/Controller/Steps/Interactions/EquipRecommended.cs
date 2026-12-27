@@ -137,13 +137,44 @@ internal static class EquipRecommended
         }
     }
 
+    // Rewards, coffers and level-ups. Tasks queued after a turn-in are lost once the next quest is picked, so this comes before the next step.
+    internal sealed class WhenNew(IObjectTable objectTable, IDataManager dataManager, ICondition condition, GearCheck gearCheck) : ITaskFactory
+    {
+        // A quest that puts something on or takes it off needs it to stay that way, and a piece that was made or bought for one
+        // can't be handed in while it's worn.
+        internal static bool Fits(Quest quest, QuestStep step) =>
+            step.InteractionType is not (EInteractionType.Duty or EInteractionType.SinglePlayerDuty or EInteractionType.Combat
+                or EInteractionType.EquipRecommended or EInteractionType.SwitchClass) &&
+            !quest.Root.QuestSequence.SelectMany(x => x.Steps)
+                .Any(x => x.InteractionType is EInteractionType.EquipItem or EInteractionType.UnequipItem
+                    or EInteractionType.Craft or EInteractionType.PurchaseItem);
+
+        public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
+        {
+            if (!Fits(quest, step) || objectTable[0] is not IPlayerCharacter player ||
+                condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty) ||
+                AnimaWeapon.For(dataManager.GetExcelSheet<AnimaWeaponItem>(), quest.Id, (Job)player.ClassJob.RowId).Count > 0 ||
+                !gearCheck.IsDue)
+                return [];
+
+            return [new EquipTask()];
+        }
+    }
+
+    // Two of the same ring are two pieces.
+    internal static List<uint> NotWorn(IEnumerable<uint> wanted, IEnumerable<uint> worn)
+    {
+        List<uint> left = [.. worn];
+        return [.. wanted.Where(x => !left.Remove(x))];
+    }
+
     internal sealed record EquipTask(IReadOnlyList<uint>? QuestItems = null, bool PutSetOn = false,
         IReadOnlyList<uint>? TakeOff = null) : ITask
     {
         public override string ToString() => "EquipRecommended";
     }
 
-    internal sealed unsafe class EquipExecutor(IChatGui chatGui, ICondition condition, IDataManager dataManager, Configuration config, StylistIpc stylist,
+    internal sealed unsafe class EquipExecutor(IChatGui chatGui, ICondition condition, IDataManager dataManager, Configuration config, StylistIpc stylist, GearCheck gearCheck,
         ILogger<EquipExecutor> logger, TimeProvider? timeProvider = null)
         : TaskExecutor<EquipTask>
     {
@@ -159,6 +190,10 @@ internal static class EquipRecommended
         private DateTime _equipBy = DateTime.MinValue;
         private DateTime _checkAt = DateTime.MinValue;
         private bool _madeRoom;
+        private const int MaxTries = 3;
+        private static readonly TimeSpan BusyLimit = TimeSpan.FromSeconds(15);
+        private int _tries;
+        private DateTime _busyUntil;
         // A missing Stylist must not overwrite the saved preference.
         private EGearsetUpdateSource _source;
 
@@ -172,6 +207,8 @@ internal static class EquipRecommended
             _wanted = [];
             _equipBy = _checkAt = DateTime.MinValue;
             _madeRoom = false;
+            _tries = 0;
+            _busyUntil = DateTime.Now + BusyLimit;
             if (condition[ConditionFlag.InCombat])
                 return false;
 
@@ -239,6 +276,29 @@ internal static class EquipRecommended
 
         public override ETaskResult Update()
         {
+            ETaskResult result = Work();
+            if (result == ETaskResult.TaskComplete)
+                gearCheck.Done();
+            return result;
+        }
+
+        // The game refuses gear changes then, and doesn't say so.
+        private bool IsBusy() => DateTime.Now < _busyUntil && condition.Any(ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent,
+            ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.Casting, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
+
+        private bool TryAgain(TimeSpan wait)
+        {
+            if (++_tries >= MaxTries)
+                return false;
+
+            _gearChecked = false;
+            _wanted = [];
+            _checkAt = DateTime.Now + wait;
+            return true;
+        }
+
+        private ETaskResult Work()
+        {
             if (_weaponChecks > 0)
                 return FinishWeapon();
 
@@ -260,10 +320,19 @@ internal static class EquipRecommended
 
                     if (!_gearChecked)
                     {
-                        if (!IsRecommendedGearEquipped())
+                        if (IsBusy())
+                            return ETaskResult.StillRunning;
+
+                        List<uint> recommended = RecommendedIds();
+                        // The list can still be empty, which says nothing about the gear.
+                        if (recommended.Count == 0 && TryAgain(TimeSpan.FromSeconds(0.5)))
+                            return ETaskResult.StillRunning;
+
+                        if (NotWorn(recommended, WornIds()).Count > 0)
                         {
-                            chatGui.Print(_L("Equipping recommended gear."), CommandHandler.MessageTag, CommandHandler.TagColor);
-                            _wanted = RecommendedIds();
+                            if (_tries == 0 && !_madeRoom)
+                                chatGui.Print(_L("Equipping recommended gear."), CommandHandler.MessageTag, CommandHandler.TagColor);
+                            _wanted = recommended;
                             _equipBy = DateTime.Now + EquipTime;
                             recommendedEquipModule->EquipRecommendedGear();
                             _continueAt = DateTime.Now.AddSeconds(0.25);
@@ -274,7 +343,7 @@ internal static class EquipRecommended
                     }
 
                     // The game says nothing when a full Armoury Chest refuses the change.
-                    if (_wanted.Count > 0 && !_wanted.All(IsWorn))
+                    if (NotWorn(_wanted, WornIds()) is { Count: > 0 } missing)
                     {
                         if (DateTime.Now < _equipBy)
                             return ETaskResult.StillRunning;
@@ -287,7 +356,10 @@ internal static class EquipRecommended
                             return ETaskResult.StillRunning;
                         }
 
-                        logger.LogInformation("Not all of the recommended gear could be put on");
+                        if (TryAgain(TimeSpan.FromSeconds(1)))
+                            return ETaskResult.StillRunning;
+
+                        logger.LogInformation("Not all of the recommended gear could be put on, missing {Items}", string.Join(", ", missing));
                         _wanted = [];
                     }
 
@@ -362,24 +434,22 @@ internal static class EquipRecommended
             return DateTime.Now >= _continueAt ? FinishWeapon() : ETaskResult.StillRunning;
         }
 
-        private static bool IsRecommendedGearEquipped() => RecommendedIds().All(IsWorn);
-
         private static List<uint> RecommendedIds()
         {
             List<uint> ids = [];
             foreach (Pointer<InventoryItem> item in RecommendEquipModule.Instance()->RecommendedItems)
                 if (item.Value != null && item.Value->ItemId != 0)
-                    ids.Add(item.Value->ItemId);
+                    ids.Add(GearCheck.IdOf(*item.Value));
             return ids;
         }
 
-        private static bool IsWorn(uint itemId)
+        private static List<uint> WornIds()
         {
             InventoryContainer* equipped = InventoryManager.Instance()->GetInventoryContainer(InventoryType.EquippedItems);
+            List<uint> ids = [];
             for (int i = 0; i < equipped->Size; ++i)
-                if (equipped->Items[i].ItemId == itemId)
-                    return true;
-            return false;
+                ids.Add(GearCheck.IdOf(equipped->Items[i]));
+            return ids;
         }
 
         public override bool ShouldInterruptOnDamage() => true;
