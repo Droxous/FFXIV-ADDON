@@ -12,9 +12,12 @@ internal sealed class Upkeep(
     Repair.Factory repair,
     RetainerPass retainers,
     AutoRetainerIpc autoRetainer,
+    QuestFunctions questFunctions,
+    IDataManager dataManager,
     Configuration configuration)
 {
     private static readonly TimeSpan RepairWait = TimeSpan.FromMinutes(20);
+    private static readonly TimeSpan MateriaWait = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan FoodWait = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan BellWait = TimeSpan.FromMinutes(30);
 
@@ -25,8 +28,9 @@ internal sealed class Upkeep(
     private DateTime _nextRepair;
     private DateTime _nextFood;
     private DateTime _nextBell;
+    private DateTime _nextMateria;
 
-    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = DateTime.MinValue;
+    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = _nextMateria = DateTime.MinValue;
 
     public GoalRound? Next(DateTime now)
     {
@@ -52,6 +56,12 @@ internal sealed class Upkeep(
             _nextBell = now + BellWait;
             // Without its group end, which would do a quest step again.
             return Extra(_L("Sending out retainers"), [.. SummoningBell.Tasks(configuration.General.RetainerBell).Where(x => x is not SummoningBell.Done)]);
+        }
+
+        if (configuration.Plan.ExtractMateria && now >= _nextMateria && MateriaExtraction.IsNeeded(questFunctions, dataManager))
+        {
+            _nextMateria = now + MateriaWait;
+            return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]);
         }
 
         // Last, so that it isn't eaten before a trip to town.

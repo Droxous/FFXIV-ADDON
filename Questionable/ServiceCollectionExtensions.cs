@@ -52,6 +52,7 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskExecutor<CommandStep.Task, CommandStep.Executor>();
         serviceCollection.AddTaskExecutor<FateStep.Task, FateStep.Executor>();
         serviceCollection.AddTaskExecutor<Food.Task, Food.Executor>();
+        serviceCollection.AddTaskExecutor<MateriaExtraction.Task, MateriaExtraction.Executor>();
         serviceCollection.AddTaskExecutor<GearDelivery.Task, GearDelivery.Executor>();
         serviceCollection.AddTaskExecutor<FateStep.Wait, FateStep.WaitExecutor>();
         serviceCollection.AddTaskExecutor<HuntStep.Task, HuntStep.Executor>();

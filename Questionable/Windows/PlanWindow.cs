@@ -423,6 +423,11 @@ internal sealed class PlanWindow : LWindow
                 _L("Uses the condition and method set for repairs in the settings.")))
             Set(() => plan.Repair = repair);
 
+        bool materia = plan.ExtractMateria;
+        if (Genesis.Widgets.SwitchRow(_L("Extract materia between dungeons and FATEs"), ref materia,
+                _L("From worn gear at 100% spiritbond, which then starts bonding again. The gear stays as it is.")))
+            Set(() => plan.ExtractMateria = materia);
+
         int below = plan.DeliverGearBelow;
         if (Genesis.Widgets.NumberRow(_L("Hand in gear below free bag slots"), ref below, 0, 100,
                 help: _L("Takes dungeon gear to your Grand Company for seals. Needs AutoRetainer, which decides what is handed in: check its list of protected items first. From rank Sergeant Second Class. Quest runs without a plan do this too, before picking up the next quest. 0 means never.")))
