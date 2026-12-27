@@ -134,7 +134,7 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 
 These parts depend on things that can only be checked in the game:
 
-- **FATEs:** picking enemies, level sync, and picking up and handing in items where a FATE asks for them. FATEs for crafters and gatherers are skipped.
+- **FATEs:** picking enemies, level sync, and picking up and handing in items where a FATE asks for them. FATEs for crafters and gatherers are skipped. Nine society quests wait up to 20 minutes for the FATE they need.
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
@@ -145,7 +145,7 @@ These parts depend on things that can only be checked in the game:
 - **Invisible walls:** how quickly they are noticed and how well it gets around them.
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
-- **Side quests:** picking quests from a preset one at a time, and 374 routes that are made from the game's own data. Their quests show a comment that says so.
+- **Side quests:** picking quests from a preset one at a time, and 439 routes that are made from the game's own data. Their quests show a comment that says so.
 - **Looking around** for enemies when none are in sight.
 - **Ocean fishing:** catching the boat in time, and other goals making way for it.
 - **Catching fish** as a goal of the plan, and switching between Tireless Navigation and MappingTheRealm for it.

@@ -1,0 +1,111 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022453,
+          "Position": [-728.45, 0.3654, -338.582],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022453,
+          "Position": [-728.45, 0.3654, -338.582],
+          "InteractionType": "Emote",
+          "Emote": "beckon"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022454,
+          "Position": [-628.809, -0.6, -310.811],
+          "InteractionType": "Emote",
+          "Emote": "cheer"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022455,
+          "Position": [-523.919, -0.6, -277.333],
+          "InteractionType": "Emote",
+          "Emote": "pray"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022456,
+          "Position": [-418.906, -0.6, -238.239],
+          "InteractionType": "Emote",
+          "Emote": "congratulate"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1019242,
+          "Position": [-418.631, 0.1441, -234.882],
+          "InteractionType": "Emote",
+          "Emote": "me"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 2008512,
+          "Position": [-377.157, -142.967, -244.404],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1019242,
+          "Position": [-418.631, 0.1441, -234.882],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022453,
+          "Position": [-728.45, 0.3654, -338.582],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

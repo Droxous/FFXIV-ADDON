@@ -1,17 +1,12 @@
 {
   "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
   "Author": "alydev",
-  "Disabled": true,
-  "Comment": "This is a FATE Allied Society Quest\nThere are other FATEs that spawn in the\narea that may need to be cleared first\nbefore the correct FATE will spawn.\nThis quest requires manual interaction.",
+  "Comment": "Needs the FATE \"Full Metal Alchemist\". Waits up to 20 minutes for it and does other FATEs nearby meanwhile.",
   "QuestSequence": [
     {
       "Sequence": 0,
       "TerritoryId": 180,
       "Steps": [
-        {
-          "InteractionType": "Instruction",
-          "Comment": "This quest path is disabled. By continuing, you acknowledge that it is currently unsupported."
-        },
         {
           "DataId": 1005930,
           "Position": [12.558105, 16.159302, -176.5622],
@@ -29,7 +24,15 @@
           "EnemySpawnType": "FateEnemies",
           "KillEnemyDataIds": [
             2126
-          ]
+          ],
+          "ItemId": 7802,
+          "SkipConditions": {
+            "StepIf": {
+              "Item": {
+                "NotInInventory": false
+              }
+            }
+          }
         },
         {
           "DataId": 1005930,

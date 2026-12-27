@@ -1,3 +1,5 @@
+- Feature: Routes for 65 more side quests, made from the game's own data and not tried in the game yet.
+- Feature: Nine society quests that need a FATE are no longer disabled.
 - Improvement: The notes of 13 crafter class quests say that the materia is attached for you.
 - Bug fix: 13 quests that unlock levemetes, like "Leves of Hawthorne", are handed in at the end instead of stopping after the levequest.
 - Feature: Routes for 374 side quests that had none, from A Realm Reborn to Shadowbringers. They are made from the game's own data and not tried in the game yet. The side quest goal can now do them too.

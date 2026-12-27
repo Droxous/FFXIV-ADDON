@@ -1,0 +1,41 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1020808,
+          "Position": [391.452, 105.232, 276.984],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "Position": [408.125, 55.7481, 424.949],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [6582, 7212]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1020808,
+          "Position": [391.452, 105.232, 276.984],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

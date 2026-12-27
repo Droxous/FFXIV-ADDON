@@ -1,18 +1,13 @@
 ﻿{
   "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
   "Author": "Censored",
-  "Disabled": true,
-  "Comment": "This is a FATE Allied Society Quest\nThere are other FATEs that spawn in the\narea that may need to be cleared first\nbefore the correct FATE will spawn.\nThis quest requires manual interaction.",
+  "Comment": "Needs the FATE \"A Wrench in the Works\". Waits up to 20 minutes for it and does other FATEs nearby meanwhile.",
   "LastChecked": {"Username": "alydev", "Date": "2026-10-07"},
   "QuestSequence": [
     {
       "Sequence": 0,
       "TerritoryId": 152,
       "Steps": [
-        {
-          "InteractionType": "Instruction",
-          "Comment": "This quest path is disabled. By continuing, you acknowledge that it is currently unsupported."
-        },
         {
           "DataId": 1005561,
           "Position": [47.01306, 6.0734644, 254.01685],
@@ -27,6 +22,20 @@
       "Sequence": 255,
       "TerritoryId": 152,
       "Steps": [
+        {
+          "Position": [420.00452, -11.947815, -2.1820679],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FateEnemies",
+          "KillEnemyDataIds": [],
+          "ItemId": 7002,
+          "SkipConditions": {
+            "StepIf": {
+              "Item": {
+                "NotInInventory": false
+              }
+            }
+          }
+        },
         {
           "DataId": 1005561,
           "Position": [47.01306, 6.0734644, 254.01685],

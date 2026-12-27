@@ -7,7 +7,7 @@ internal sealed class DailiesPlan(IReadOnlyList<EAlliedSociety> societies,
 {
     internal sealed record Entry(QuestId Id, EAlliedSociety Society, bool Daily, bool Accepted, bool Ready,
         EAlliedSocietyRank Rank, byte Sequence, uint Territory, Vector3? Position, bool CraftReady = false,
-        string? BlockReason = null, bool KeepCurrent = false, bool Later = false, bool WorkLeft = false);
+        string? BlockReason = null, bool KeepCurrent = false, bool Later = false, bool WorkLeft = false, bool NeedsFate = false);
 
     private readonly EAlliedSociety[] _order = [.. societies];
     private readonly Dictionary<QuestId, int> _attempts = [];
@@ -84,6 +84,9 @@ internal sealed class DailiesPlan(IReadOnlyList<EAlliedSociety> societies,
         if (accept != null)
             return Pick(accept);
 
+        // Waiting for a FATE can take long, so everything else comes first.
+        if (batch.Exists(x => !x.NeedsFate))
+            batch.RemoveAll(x => x.NeedsFate);
         List<Entry> unfinished = [.. batch.Where(x => x.Sequence != 255 || x.WorkLeft)];
         List<Entry> stages = unfinished.Count > 0 ? unfinished : batch;
         uint zone = stages.Any(x => x.Territory == territory)
@@ -101,6 +104,7 @@ internal sealed class DailiesPlan(IReadOnlyList<EAlliedSociety> societies,
         IReadOnlyDictionary<EAlliedSociety, int>? repRoom) =>
         DailiesController.Plan(societies,
             society => available.Where(x => x.Society == society && x.Daily && !x.Accepted && x.Ready && x.BlockReason == null)
+                .OrderBy(x => x.NeedsFate)
                 // The new rank's dailies are only offered once the day's set is accepted.
                 .Select(x => (x.Id, x.Later ? EAlliedSocietyRank.None : x.Rank)), _ => true, allowances,
             society => Math.Min(DailiesController.Room(society, accepted(society), arrLimits),
