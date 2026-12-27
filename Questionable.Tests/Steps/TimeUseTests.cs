@@ -21,6 +21,18 @@ public sealed class TimeUseTests
     }
 
     [Fact]
+    public void Stays_CountEachTask()
+    {
+        TimeUse use = new();
+        object first = new(), second = new();
+        for (int i = 0; i <= 8; i++)
+            use.Add(Start.AddSeconds(i), default, "a", i <= 5 ? first : second);
+
+        Assert.Equal(new TimeUse.Stay(2, TimeSpan.FromSeconds(5)), use.Total.Stays!["a"]);
+        Assert.EndsWith("a 0.1 min (2x, longest 5 s)", TimeUse.Describe(use.Total), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LongBreak_IsLeftOut()
     {
         TimeUse use = new();

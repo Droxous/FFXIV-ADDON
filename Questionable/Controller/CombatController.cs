@@ -46,6 +46,7 @@ internal sealed class CombatController : IDisposable
     private readonly ITargetManager _targetManager;
     private readonly Configuration _configuration;
     private readonly IDalamudPluginInterface _pluginInterface;
+    private readonly FightMemory _fightMemory;
 
     private CurrentFight? _currentFight;
     private ICombatModule? _pendingCleanup;
@@ -73,10 +74,12 @@ internal sealed class CombatController : IDisposable
         IFramework framework,
         Configuration configuration,
         IDalamudPluginInterface pluginInterface,
+        FightMemory fightMemory,
         ILogger<CombatController> logger)
     {
         _configuration = configuration;
         _pluginInterface = pluginInterface;
+        _fightMemory = fightMemory;
         _modules = [.. combatModules];
         _movementController = movementController;
         _targetManager = targetManager;
@@ -94,7 +97,6 @@ internal sealed class CombatController : IDisposable
 
     public bool IsRunning => _currentFight != null;
     public bool IsOutOfReach => _reachWatch.IsOut;
-    public bool IsCareful => _currentFight?.Data.IsCareful == true;
     // Only once the fight is over.
     public bool WasLost => _lossWatch.IsLost;
     public bool HasEnemy => _targetManager.Target is IBattleNpc { IsDead: false };
@@ -492,7 +494,7 @@ internal sealed class CombatController : IDisposable
             if (_currentFight?.Data.SpawnType != EEnemySpawnType.OverworldEnemies &&
                 (rawPriority > 0 || ((GameObject*)gameObject.Address)->NamePlateIconId != 0) &&
                 Allies.VictimOf(gameObject) is { } ally && _objectTable[0] is ICharacter player)
-                return Allies.NeedHelp(Allies.HealthOf(ally), Allies.HealthOf(player), IsCareful)
+                return Allies.NeedHelp(Allies.HealthOf(ally), Allies.HealthOf(player), _fightMemory.Lesson)
                     ? (rawPriority.Value + ThreatPriority, reason + "/" + "Threat")
                     : (rawPriority.Value + EnmityPriority, reason + "/" + "Attacks an ally");
 
@@ -897,8 +899,6 @@ internal sealed class CombatController : IDisposable
         public Vector3? SearchFrom { get; init; }
         // Fights back, but starts nothing new.
         public bool AttackersOnly { get; set; }
-        // This fight was lost before.
-        public bool IsCareful { get; set; }
 
         public HashSet<int> CompletedComplexDatas { get; } = [];
     }

@@ -3,6 +3,7 @@ using NSubstitute;
 using Questionable.Controller.Steps;
 using Questionable.Controller;
 using Questionable.Controller.Steps.Movement;
+using Questionable.Data;
 using Questionable.Domain;
 using Questionable.Functions;
 using Questionable.Model.Common;
@@ -35,6 +36,26 @@ public sealed class TravelTests
         Assert.Same(issuer, QuestCleanUp.Issuer(quest, lights, [1052562]));
         Assert.Null(QuestCleanUp.Issuer(quest, quest.FindSequence(1)!, [1052562]));
         Assert.Null(QuestCleanUp.Issuer(quest, lights, [1016087]));
+    }
+
+    [Theory]
+    [InlineData(2709, 118)]
+    [InlineData(2710, 129)]
+    [InlineData(2712, 129)]
+    public void StripedRay_ComesFromGiver(ushort id, ushort mount)
+    {
+        Quest quest = QuestTestData.LoadQuest(new QuestId(id), new EmbeddedQuest(
+            typeof(EmbeddedQuest).Assembly.GetManifestResourceNames().Single(x => x.Contains($"/{id}_", StringComparison.Ordinal))));
+        IReadOnlyList<uint> issuers = new AlliedSocietyData().Mounts[mount].IssuerDataIds;
+        quest.Info.AlliedSociety.Returns(EAlliedSociety.None);
+
+        Assert.All(quest.AllSequences().Where(x => x.Sequence is > 0 and < 255), sequence =>
+        {
+            Assert.Same(quest.FindSequence(0)!.Steps[0], QuestCleanUp.Giver(quest, sequence, issuers));
+            Assert.All(sequence.Steps, step => Assert.True(QuestCleanUp.NeedsMount(quest, step)));
+        });
+        Assert.Null(QuestCleanUp.Giver(quest, quest.FindSequence(255)!, issuers));
+        Assert.True(QuestCleanUp.UsesSocietyMount(quest));
     }
 
     [Theory]

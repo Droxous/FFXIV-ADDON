@@ -6,9 +6,16 @@ namespace Questionable.Controller.Steps;
 
 internal static class QuestCleanUp
 {
+    private const ushort RayRide = 2709;
+
+    // The markers of the ray ride only count on the ray.
+    internal static bool NeedsMount(Quest quest, QuestStep step) =>
+        step.Action is { } action && action.RequiresMount() ||
+        quest.Id.Value == RayRide && step.InteractionType == EInteractionType.WalkTo;
+
     internal static bool UsesSocietyMount(Quest quest, int from = 0) =>
         quest.AllSteps().Any(x => x.Sequence.Sequence >= from &&
-            ((x.Step.Action is { } action && action.RequiresMount()) ||
+            (NeedsMount(quest, x.Step) ||
              (x.Step.InteractionType == EInteractionType.Combat && x.Step.KillEnemyDataIds.Contains(8593))));
 
     // Other quests can put you on the same mount (4279).
@@ -25,6 +32,12 @@ internal static class QuestCleanUp
             .SelectMany(x => x.Steps)
             .LastOrDefault(x => x.DataId is { } id && issuers.Contains(id));
 
+    // A quest without a society can get its mount from whoever gives the quest (2710).
+    internal static QuestStep? Giver(Quest quest, QuestSequence sequence, IEnumerable<uint> issuers) =>
+        quest.Info.AlliedSociety != EAlliedSociety.None || sequence.Sequence is 0 or 255
+            ? null
+            : quest.FindSequence(0)?.Steps.LastOrDefault(x => x.DataId is { } id && issuers.Contains(id));
+
     internal sealed class CheckAlliedSocietyMount(AlliedSocietyData alliedSocietyData, IClientState clientState,
         ILogger<CheckAlliedSocietyMount> logger) : ITaskFactory
     {
@@ -33,11 +46,14 @@ internal static class QuestCleanUp
             if (OnMount(quest, sequence, step) is { } task)
                 return [task];
 
-            if (OnSocietyMount(alliedSocietyData) || step.Action is not { } action || !action.RequiresMount() ||
-                Issuer(quest, sequence, alliedSocietyData.Mounts.Values.SelectMany(x => x.IssuerDataIds)) is not { DataId: { } issuer } issuerStep)
+            if (OnSocietyMount(alliedSocietyData) || !NeedsMount(quest, step))
                 return [];
 
-            logger.LogInformation("Not on the society mount for {Action}, talking to {Issuer} again", action, issuer);
+            uint[] issuers = [.. alliedSocietyData.Mounts.Values.SelectMany(x => x.IssuerDataIds)];
+            if ((Issuer(quest, sequence, issuers) ?? Giver(quest, sequence, issuers)) is not { DataId: { } issuer } issuerStep)
+                return [];
+
+            logger.LogInformation("Not on the society mount for {Step}, talking to {Issuer} again", step.Action?.ToString() ?? $"{step.InteractionType}", issuer);
             return
             [
                 new Travel.Task(issuerStep.TerritoryId, issuerStep.Position, issuer),

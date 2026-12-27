@@ -1,5 +1,6 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using Questionable.Controller;
 using Questionable.Controller.Recovery;
 using Questionable.Controller.Steps.Interactions;
 using Questionable.Functions;
@@ -14,12 +15,18 @@ public sealed class AllyCareTests
     private static readonly DateTime Now = new(2026, 1, 1);
 
     [Theory]
-    [InlineData(0.9f, 0.9f, false, false)]
-    [InlineData(0.5f, 0.9f, false, true)]
-    [InlineData(0.9f, 0.9f, true, true)]
-    [InlineData(0.1f, 0.3f, true, false)]
-    public void Help_DependsOnHealth(float ally, float own, bool careful, bool expected) =>
-        Assert.Equal(expected, Allies.NeedHelp(ally, own, careful));
+    [InlineData(0.9f, 0.9f, 0, false)]
+    [InlineData(0.5f, 0.9f, 0, true)]
+    [InlineData(0.9f, 0.9f, 1, true)]
+    [InlineData(0.1f, 0.35f, 1, false)]
+    [InlineData(0.1f, 0.35f, 2, true)]
+    public void Help_DependsOnHealth(float ally, float own, int lost, bool expected) =>
+        Assert.Equal(expected, Allies.NeedHelp(ally, own, new(AllyLosses: lost)));
+
+    [Fact]
+    public void Killers_ComeFirst() =>
+        Assert.Equal([(7u, 90u), (3u, 10u), (3u, 50u)],
+            AllyCare.Order([(3u, 50u), (7u, 90u), (3u, 10u)], [7], x => x.Item1, x => x.Item2));
 
     [Fact]
     public void VanishedEnemy_MeansLost()

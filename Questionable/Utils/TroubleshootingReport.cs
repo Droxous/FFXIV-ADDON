@@ -31,6 +31,7 @@ internal static class TroubleshootingReport
         public string? StepJson { get; init; }
         public IReadOnlyList<string> Settings { get; init; } = [];
         public IReadOnlyList<string> Plan { get; init; } = [];
+        public IReadOnlyList<string> TrackRecord { get; init; } = [];
         public IReadOnlyList<string> RunLog { get; init; } = [];
         public IReadOnlyList<RecentLog.Entry> Log { get; init; } = [];
         public string StuckPlaces { get; init; } = "";
@@ -84,6 +85,7 @@ internal static class TroubleshootingReport
             text.Append("Settings changed: ").Append(Scrub(string.Join(", ", input.Settings), input.PrivateTexts)).Append('\n');
 
         AddList("Plan", input.Plan);
+        AddList("What worked", input.TrackRecord);
         AddList("Run log (oldest first)", input.RunLog);
         void AddList(string title, IReadOnlyList<string> lines)
         {

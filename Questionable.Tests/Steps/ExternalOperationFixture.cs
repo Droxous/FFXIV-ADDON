@@ -56,7 +56,7 @@ internal sealed class ExternalOperationFixture : IDisposable
                 new Configuration(), NullLogger<WallWatch>.Instance), NullLogger<MovementController>.Instance);
         Combat = new(combatModules ?? [], Movement, Substitute.For<ITargetManager>(), Objects,
             Condition, Client, null!, null!, null!, Framework, new Configuration(), Substitute.For<Dalamud.Plugin.IDalamudPluginInterface>(),
-            NullLogger<CombatController>.Instance);
+            new(file: null, NullLogger<Questionable.Controller.Recovery.FightMemory>.Instance), NullLogger<CombatController>.Instance);
         GatheringController = new(Gather, Gathering, Movement, Condition, Substitute.For<IDataManager>());
         _dutyProvider = new(AutoDuty, new Configuration(), null!, NullLogger<AutoDutyProvider>.Instance,
             new(), Client, Condition, Substitute.For<IDutyState>(), MappingTheRealm);

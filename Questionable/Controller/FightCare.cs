@@ -12,6 +12,7 @@ namespace Questionable.Controller;
 internal sealed class FightCare(
     CombatController combat,
     BossModIpc bossMod,
+    FightMemory fightMemory,
     RunLog runLog,
     Configuration configuration,
     IObjectTable objectTable,
@@ -49,7 +50,7 @@ internal sealed class FightCare(
         DateTime now = DateTime.Now;
         bool dead = condition[ConditionFlag.Unconscious];
         if (dead && !_dead && _fight is { } lost && now - _seenAt < JustNow)
-            runLog.Add(ERunEvent.Retry, Describe(lost));
+            runLog.Add(ERunEvent.Retry, $"{Describe(lost)} {fightMemory.Died(lost.Enemies, now)?.Change}".TrimEnd());
         _dead = dead;
 
         if (dead || !condition[ConditionFlag.InCombat] || !combat.IsRunning && !bossMod.HasQuestBattle ||
@@ -75,7 +76,7 @@ internal sealed class FightCare(
 
         _nextHeal = now + HealEvery;
         float health = (float)player.CurrentHp / player.MaxHp;
-        foreach (EHeal heal in Wanted(health, attackers.Count, (Job)player.ClassJob.RowId, player.Level, bossMod.HasQuestBattle))
+        foreach (EHeal heal in Wanted(health, attackers.Count, (Job)player.ClassJob.RowId, player.Level, bossMod.HasQuestBattle, fightMemory.Lesson.HealsEarlier))
             if (Use(heal, player.MaxHp))
             {
                 logger.LogInformation("Used {Heal} at {Health:P0} health with {Count} attackers", heal, health, attackers.Count);
@@ -100,8 +101,10 @@ internal sealed class FightCare(
     }
 
     // The ones that cost nothing first. In quest battles Boss Mod uses the skills itself.
-    internal static List<EHeal> Wanted(float health, int attackers, Job job, int level, bool questBattle)
+    // Earlier: how much earlier than usual, for fights that were lost before.
+    internal static List<EHeal> Wanted(float health, int attackers, Job job, int level, bool questBattle, float earlier = 0)
     {
+        health -= earlier;
         List<EHeal> wanted = [];
         if (!questBattle)
         {

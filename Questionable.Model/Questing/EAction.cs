@@ -42,6 +42,7 @@ public enum EAction
     Fumigate = 5872,
     Roar = 6293,
     Seed = 6294,
+    DoubleBubble = 8623,
     MagitekPulse = 8624,
     MagitekThunder = 8625,
     Inhale = 10013,
@@ -123,6 +124,7 @@ public static class EActionExtensions
         or EAction.BigSneeze
         or EAction.TrickstersTreat
         or EAction.TreatersTrick
+        or EAction.DoubleBubble
         or EAction.MagitekPulse
         or EAction.MagitekThunder
         or EAction.StarlightBell;

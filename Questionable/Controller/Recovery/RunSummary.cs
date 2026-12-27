@@ -25,6 +25,8 @@ internal sealed class RunSummary : IDisposable
     private static readonly TimeSpan SampleEvery = TimeSpan.FromSeconds(1);
     // Slower than walking.
     private const float MovingSpeed = 1.5f;
+    // What comes right after a fight has to wait for the game, so it is counted apart.
+    private static readonly TimeSpan AfterFight = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
 
     private readonly QuestController _questController;
@@ -51,6 +53,7 @@ internal sealed class RunSummary : IDisposable
     private DateTime _nextRead;
     private DateTime _sampledAt;
     private Vector3 _sampledPosition;
+    private DateTime _foughtAt;
     private bool _wasGoing;
     private ulong? _character;
     private short[] _levels = [];
@@ -186,6 +189,8 @@ internal sealed class RunSummary : IDisposable
 
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
         bool casts = _condition[ConditionFlag.Casting] || _condition[ConditionFlag.MountOrOrnamentTransition];
+        if (_condition[ConditionFlag.InCombat])
+            _foughtAt = now;
         _timeUse.Add(now, new(
             Retries: !_clientState.IsLoggedIn || _runKeeper.IsWaiting || _questController.IsRecovering,
             InDuty: _condition[ConditionFlag.BoundByDuty],
@@ -193,7 +198,8 @@ internal sealed class RunSummary : IDisposable
             Fights: _condition[ConditionFlag.InCombat],
             // Mounting and teleporting are a part of the way.
             Moves: moves || casts && task is Steps.Movement.Travel.Task,
-            Busy: _gameFunctions.IsOccupied() || _condition[ConditionFlag.Gathering] || _condition[ConditionFlag.Fishing]), StepName(task));
+            Busy: _gameFunctions.IsOccupied() || _condition[ConditionFlag.Gathering] || _condition[ConditionFlag.Fishing]),
+            now - _foughtAt < AfterFight ? StepName(task) + " after a fight" : StepName(task), task);
     }
 
     // Without what it's about, so the same steps add up.

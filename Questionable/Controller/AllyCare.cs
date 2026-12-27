@@ -3,7 +3,6 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using ECommons.ExcelServices;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using Questionable.Controller.Steps.Interactions;
 
 namespace Questionable.Controller;
 
@@ -12,7 +11,7 @@ namespace Questionable.Controller;
 internal sealed class AllyCare(
     CombatController combat,
     BossModIpc bossMod,
-    QuestBattle.RetryCounter questBattles,
+    FightMemory fightMemory,
     IObjectTable objectTable,
     ITargetManager targetManager,
     ICondition condition,
@@ -22,18 +21,20 @@ internal sealed class AllyCare(
     private const uint Provoke = 7533;
     private const byte ProvokeLevel = 15;
     private const float ProvokeRange = 25;
-    private const float Near = 30;
     // Someone who is gone was defeated if there was no more left than this.
     private const float AlmostDead = 0.15f;
     private static readonly TimeSpan LookEvery = TimeSpan.FromMilliseconds(250);
 
-    private readonly Dictionary<ulong, (string Name, float Health)> _victims = [];
+    private readonly Dictionary<ulong, (string Name, float Health, HashSet<uint> Attackers)> _victims = [];
     private readonly PickWatch _pickWatch = new();
     private DateTime _nextLook;
     private bool _fought;
 
     // Who was defeated in the last fight.
     public string? Fallen { get; private set; }
+
+    // Which kinds of enemies did it.
+    public IReadOnlyList<uint> Killers { get; private set; } = [];
 
     public void Update()
     {
@@ -56,11 +57,11 @@ internal sealed class AllyCare(
         if (!_fought)
         {
             _fought = true;
-            Fallen = null;
+            (Fallen, Killers) = (null, []);
             _victims.Clear();
         }
 
-        List<IBattleNpc> threats = FindThreats(player, questBattle ? questBattles.Failures > 0 : combat.IsCareful);
+        List<IBattleNpc> threats = FindThreats(player, fightMemory.Lesson);
         if (questBattle)
             Help(threats, player, now);
         else
@@ -68,34 +69,41 @@ internal sealed class AllyCare(
     }
 
     // The enemies of everybody who needs help, those that are nearly defeated first.
-    private List<IBattleNpc> FindThreats(IPlayerCharacter player, bool careful)
+    private List<IBattleNpc> FindThreats(IPlayerCharacter player, FightLesson lesson)
     {
         float own = Allies.HealthOf(player);
         List<IBattleNpc> threats = [];
+        Dictionary<ulong, HashSet<uint>> attackers = [];
         foreach (IBattleNpc enemy in objectTable.OfType<IBattleNpc>())
         {
-            if (!enemy.IsTargetable || Vector3.Distance(enemy.Position, player.Position) > Near || Allies.VictimOf(enemy) is not { } ally)
+            if (!enemy.IsTargetable || Vector3.Distance(enemy.Position, player.Position) > lesson.HelpsWithin || Allies.VictimOf(enemy) is not { } ally)
                 continue;
 
             float health = Allies.HealthOf(ally);
-            _victims[ally.GameObjectId] = (ally.Name.ToString(), health);
-            if (Allies.NeedHelp(health, own, careful))
+            if (!attackers.TryGetValue(ally.GameObjectId, out HashSet<uint>? kinds))
+                attackers[ally.GameObjectId] = kinds = [];
+            kinds.Add(enemy.NameId);
+            _victims[ally.GameObjectId] = (ally.Name.ToString(), health, kinds);
+            if (Allies.NeedHelp(health, own, lesson))
                 threats.Add(enemy);
         }
 
-        threats.Sort((x, y) => x.CurrentHp.CompareTo(y.CurrentHp));
-        return threats;
+        return Order(threats, lesson.Killers, x => x.NameId, x => x.CurrentHp);
     }
+
+    // What defeated someone the last time comes first.
+    internal static List<T> Order<T>(IEnumerable<T> threats, IReadOnlyList<uint> killers, Func<T, uint> kind, Func<T, uint> health) =>
+        [.. threats.OrderByDescending(x => killers.Contains(kind(x))).ThenBy(health)];
 
     private void NoteFallen()
     {
-        foreach ((ulong id, (string name, float health)) in _victims)
+        foreach ((ulong id, (string name, float health, HashSet<uint> attackers)) in _victims)
         {
             IGameObject? ally = objectTable.SearchById(id);
             if (ally is not ICharacter { IsDead: false, CurrentHp: > 0 } && (ally != null || health <= AlmostDead) && Fallen == null)
             {
-                Fallen = name;
-                logger.LogInformation("{Ally} was defeated", name);
+                (Fallen, Killers) = (name, [.. attackers]);
+                logger.LogInformation("{Ally} was defeated by {Enemies}", name, string.Join(", ", attackers));
             }
         }
     }
@@ -103,7 +111,12 @@ internal sealed class AllyCare(
     // Boss Mod always fights the nearest enemy.
     private void Help(List<IBattleNpc> threats, IPlayerCharacter player, DateTime now)
     {
-        IBattleNpc? pick = threats.Find(x => x.GameObjectId == targetManager.Target?.GameObjectId) ?? threats.FirstOrDefault();
+        IReadOnlyList<uint> killers = fightMemory.Lesson.Killers;
+        IBattleNpc? pick = threats.FirstOrDefault();
+        // Going back and forth between enemies defeats none of them.
+        if (threats.Find(x => x.GameObjectId == targetManager.Target?.GameObjectId) is { } current &&
+            (killers.Contains(current.NameId) || !killers.Contains(pick!.NameId)))
+            pick = current;
         if (!_pickWatch.MayFight(pick?.GameObjectId, pick?.CurrentHp ?? 0, now) || pick == null)
         {
             bossMod.PickTargets(boss: true);

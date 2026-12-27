@@ -2,6 +2,7 @@
 // Initial version reviewed and owned by @Droxous
 using ECommons.ExcelServices;
 using Questionable.Controller;
+using Questionable.Controller.Recovery;
 using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Shared;
 using Xunit;
@@ -23,6 +24,13 @@ public sealed class FightCareTests
     internal void LowHealth_PicksHeals(Job job, int level, float health, int attackers, bool questBattle, EHeal[] expected) =>
         Assert.Equal(expected, FightCare.Wanted(health, attackers, job, level, questBattle));
 
+    [Fact]
+    public void LostBefore_HealsEarlier()
+    {
+        Assert.Empty(FightCare.Wanted(0.5f, 1, Job.BLM, 41, questBattle: true));
+        Assert.Equal([EHeal.Potion], FightCare.Wanted(0.5f, 1, Job.BLM, 41, questBattle: true, new FightLesson(Deaths: 1).HealsEarlier));
+    }
+
     [Theory]
     [InlineData(0.32f, 160u, 2000u, 160u)]
     [InlineData(0.2f, 8800u, 2000u, 400u)]
@@ -41,7 +49,7 @@ public sealed class FightCareTests
     [InlineData(0.96f, true, 10, false)]
     [InlineData(0.5f, true, 41, false)]
     public void Rest_UntilHealthy(float health, bool resting, int seconds, bool expected) =>
-        Assert.Equal(expected, Rest.IsNeeded(health, resting, TimeSpan.FromSeconds(seconds)));
+        Assert.Equal(expected, Rest.IsNeeded(health, resting, TimeSpan.FromSeconds(seconds), new FightLesson().RestsBelow));
 
     [Theory]
     [InlineData(1, 3)]

@@ -21,6 +21,7 @@ internal sealed class SideQuestGoal(
     ClassJobUtils classJobUtils,
     LeveBook leveBook,
     MateriaBag materiaBag,
+    TrackRecord trackRecord,
     IClientState clientState) : IGoalRunner
 {
     internal const string AnyQuest = "";
@@ -85,6 +86,7 @@ internal sealed class SideQuestGoal(
             IsDone = () => questFunctions.IsQuestComplete(quest.Id),
             Ended = ok => NoteEnd(quest.Id, ok, DateTime.Now),
             Count = () => 1,
+            IsTrial = trackRecord.IsUntried(quest),
         };
     }
 
@@ -164,7 +166,8 @@ internal sealed class SideQuestGoal(
 
     private bool CanDo(Quest quest)
     {
-        if (quest.Root.Disabled || SetAsideQuests.Contains(quest.Id, questFunctions.GetQuestSequence(quest.Id)))
+        if (quest.Root.Disabled || SetAsideQuests.Contains(quest.Id, questFunctions.GetQuestSequence(quest.Id)) ||
+            !trackRecord.MayTry(quest, DateTime.Now))
             return false;
 
         bool accepted = questFunctions.IsQuestAccepted(quest.Id);

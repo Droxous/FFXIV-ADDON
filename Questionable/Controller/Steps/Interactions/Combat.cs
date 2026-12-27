@@ -212,6 +212,7 @@ internal static class Combat
         MovementController movementController,
         GameFunctions gameFunctions,
         LostFights lostFights,
+        FightMemory fightMemory,
         AllyCare allyCare,
         RunLog runLog,
         IObjectTable objectTable,
@@ -230,8 +231,10 @@ internal static class Combat
         protected override bool Start()
         {
             (_quietSince, _stepOut) = (null, null);
-            Task.CombatData.IsCareful = lostFights.Count(Task.CombatData.ElementId, Task.CombatData.Sequence) > 0;
-            return combatController.Start(Task.CombatData);
+            bool starts = combatController.Start(Task.CombatData);
+            if (starts)
+                fightMemory.Enter(Task.CombatData.ElementId, Task.CombatData.Sequence);
+            return starts;
         }
 
         public override ETaskResult Update()
@@ -291,7 +294,8 @@ internal static class Combat
 
             int count = lostFights.Add(quest, sequence);
             logger.LogWarning("The fight ended without progress ({Count}/{Max}), lost: {Lost}, fallen: {Fallen}", count, LostFights.Max, lost, allyCare.Fallen);
-            runLog.Add(ERunEvent.Retry, Describe(lost, allyCare.Fallen));
+            FightLesson? lesson = lost ? fightMemory.Lose(allyCare.Fallen, allyCare.Killers, now) : null;
+            runLog.Add(ERunEvent.Retry, $"{Describe(lost, allyCare.Fallen)} {lesson?.Change}".TrimEnd());
             combatController.Stop("Fight lost");
             if (!byArea || objectTable[0] is not { } player)
                 return ETaskResult.RetryStep;
@@ -327,7 +331,7 @@ internal static class Combat
 
         internal static string Describe(bool lost, string? fallen) =>
             !lost ? _L("The fight was over, but the quest didn't go on. Starting it again.")
-            : fallen != null ? _LF("The fight was lost, probably because {0} was defeated. Trying again, and helping the others first.", fallen)
+            : fallen != null ? _LF("The fight was lost, probably because {0} was defeated. Trying again.", fallen)
             : _L("The fight was lost. Trying again.");
 
         internal static bool CanStartAgain(EEnemySpawnType type) => type is EEnemySpawnType.AutoOnEnterArea or EEnemySpawnType.AfterInteraction

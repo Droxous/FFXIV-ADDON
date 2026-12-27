@@ -14,6 +14,8 @@ internal sealed class AlliedSocietyData
             { 79, new([1017031, 1016837, 1016838]) }, // Vath
             { 88, new([1017470, 1017432]) }, // Moogles
             { 89, new([1017322]) }, // Moogles
+            { 118, new([1019181]) }, // Striped ray (2709)
+            { 129, new([1019181]) }, // Striped ray (2710)
             { 137, new([1024218]) }, // Kojin
             { 147, new([1024777, 1024912]) }, // Ananta (marid)
             { 149, new([1024775, 1024900]) }, // Ananta (griffin)
