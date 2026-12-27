@@ -57,22 +57,24 @@ internal sealed class CraftPick(
     private Dictionary<Job, short> Levels() =>
         classJobUtils.GetJobGearSets(combatOnly: false).GroupBy(x => x.ClassJob).ToDictionary(x => x.Key, x => x.First().Level);
 
+    // Whether the job knows the recipe, and everything it needs can be bought or gathered.
+    public bool CanMake(Job job, uint itemId, int amount)
+    {
+        Dictionary<Job, short> levels = Levels();
+        return Craft.Recipes(dataManager, itemId).Any(x => x.Job == job && levels.GetValueOrDefault(job) >= CraftPlan.UnlockLevel(x.Level) &&
+                   dataManager.GetExcelSheet<Recipe>().GetRowOrDefault(x.RecipeId) is { } recipe && KnowsBook(recipe)) &&
+               IsPayable(job, itemId, amount, SourcesFor(levels), Budget(_startGil, gameState.Gil));
+    }
+
     private List<Item> Find(Job job, int level)
     {
         Dictionary<Job, short> levels = Levels();
-        bool canGather = gatherChill.IsAvailable();
-        CraftPlan.Sources sources = new(
-            x => Inventory.Count(x), x => Craft.Recipes(dataManager, x), x => levels.GetValueOrDefault(x), _ => 0,
-            x => shopData.IsSoldForGil(x, y => questFunctions.IsQuestComplete(QuestId.FromRowId(y))),
-            x => canGather && gatherChill.CanGather(x) && gatheringData.CanReach(x, y => levels.GetValueOrDefault(y)));
+        CraftPlan.Sources sources = SourcesFor(levels);
         long budget = Budget(_startGil, gameState.Gil);
         List<Item> found = [];
         foreach (Item item in RecipesOf(job).Where(x => x.Level <= level && x.Level >= level - LevelsBelow).Take(MaxLooks))
         {
-            CraftPlan.Result plan = CraftPlan.Make([(item.ItemId, Runs * item.Yield)], job, sources);
-            if (plan.Materials.Any(x => x.Source == CraftPlan.ESource.Missing) ||
-                plan.Materials.Count(x => x.Source == CraftPlan.ESource.Gathering) > GatherShare ||
-                plan.Materials.Where(x => x.Source == CraftPlan.ESource.Vendor).Sum(x => (long)PriceOf(x.ItemId) * x.Amount) > budget)
+            if (!IsPayable(job, item.ItemId, Runs * item.Yield, sources, budget))
                 continue;
 
             found.Add(item);
@@ -81,6 +83,23 @@ internal sealed class CraftPick(
         }
 
         return found;
+    }
+
+    private CraftPlan.Sources SourcesFor(Dictionary<Job, short> levels)
+    {
+        bool canGather = gatherChill.IsAvailable();
+        return new(
+            x => Inventory.Count(x), x => Craft.Recipes(dataManager, x), x => levels.GetValueOrDefault(x), _ => 0,
+            x => shopData.IsSoldForGil(x, y => questFunctions.IsQuestComplete(QuestId.FromRowId(y))),
+            x => canGather && gatherChill.CanGather(x) && gatheringData.CanReach(x, y => levels.GetValueOrDefault(y)));
+    }
+
+    private bool IsPayable(Job job, uint itemId, int amount, CraftPlan.Sources sources, long budget)
+    {
+        CraftPlan.Result plan = CraftPlan.Make([(itemId, amount)], job, sources);
+        return plan.Materials.All(x => x.Source != CraftPlan.ESource.Missing) &&
+               plan.Materials.Count(x => x.Source == CraftPlan.ESource.Gathering) <= GatherShare &&
+               plan.Materials.Where(x => x.Source == CraftPlan.ESource.Vendor).Sum(x => (long)PriceOf(x.ItemId) * x.Amount) <= budget;
     }
 
     // A tenth of the gil at the start, for the whole plan, so leveling never eats up the rest.

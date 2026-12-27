@@ -18,4 +18,5 @@ internal enum EGoal
     SideQuests = 10,
     Tomestones = 11,
     Fish = 12,
+    Leves = 13,
 }

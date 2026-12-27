@@ -19,6 +19,7 @@ internal static class GoalNames
         EGoal.Gather => _L("Gather items"),
         EGoal.Fish => _L("Catch fish"),
         EGoal.Craft => _L("Craft items"),
+        EGoal.Leves => _L("Levequests"),
         EGoal.SideQuests => _L("Side quests"),
         EGoal.Tomestones => _L("Weekly tomestones"),
         _ => _L("Command"),
@@ -35,6 +36,7 @@ internal static class GoalNames
         EGoal.Gather => _L("Gathers an item with Gather & Chill until you have as many as you want."),
         EGoal.Fish => _L("Catches a fish with Feesh until you have as many as you want."),
         EGoal.Craft => _L("Crafts an item with Artisan until you have as many as you want. Buys and gathers what is missing, and crafts the parts."),
+        EGoal.Leves => _L("Takes levequests for a crafter or gatherer, crafts, gathers or fishes what they want and hands them in, until your allowances run out."),
         EGoal.SideQuests => _L("Unlocks dungeons, flying, jobs and more, or does any side quest for your level. Does what is needed first as well."),
         EGoal.Tomestones => _L("Runs the best dungeon at the highest level with NPCs until you have this week's tomestones."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
@@ -48,6 +50,7 @@ internal static class GoalNames
         EGoal.Gather when goal.ItemId != 0 => _LF("Gather {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
         EGoal.Fish when goal.ItemId != 0 => _LF("Catch {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
         EGoal.Craft when goal.ItemId != 0 => _LF("Craft {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
+        EGoal.Leves => _LF("Levequests for {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
         EGoal.Command when goal.Command.Length > 0 => goal.Command.Split('\n')[0].Trim(),
         _ => Of(goal.Kind),
     };
