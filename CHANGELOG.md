@@ -1,1 +1,8 @@
 - Feature: A plan can go on where it stopped, with everything it had already counted. After an update, a reload, a crash or a lost connection, a chat message tells you about it. Press "Continue" in the Plan window or type "/tireless plan continue" within 24 hours.
+- Bug fix: The run no longer stops over and over with "Carrying on by itself in 15 s" when the next class quest needs the White Wolf Gate in Gridania, for example "Proof of Might" for lancers. It attunes to the missing aethernet shards first, and goes on with the story if that doesn't work.
+- Change: The next story quest shows as "Not picked up yet" under "In your journal" until you have accepted it.
+- Bug fix: Unfinished relic weapons are no longer put on from the bags or saved into the gear set.
+- Bug fix: The gear set isn't updated when a piece with materia would drop out of it.
+- Bug fix: A repeating plan no longer gives up when everything is simply done for today.
+- Bug fix: Two later spots of the sightseeing log are only visited at their time of day.
+- Bug fix: Better gear in the bags is no longer skipped because the game was busy, and Stylist isn't started before every step.

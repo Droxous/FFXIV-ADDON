@@ -38,11 +38,20 @@ public sealed class SightseeingTests
     [Fact]
     public void Weather_IsKnownForTheFirstLog()
     {
-        Assert.Equal(SightseeingLog.FirstWithoutTime, SightseeingLog.Weathers.Length);
+        Assert.Equal(SightseeingLog.FirstWithoutWeather, SightseeingLog.Weathers.Length);
         Assert.DoesNotContain((byte)0, SightseeingLog.Weathers);
         Assert.True(SightseeingLog.Suits(SightseeingLog.ClearOrFair, 1));
         Assert.False(SightseeingLog.Suits(SightseeingLog.ClearOrFair, 3));
         Assert.True(SightseeingLog.Suits(7, 7));
+    }
+
+    [Fact]
+    public void LaterSpot_KeepsItsTime()
+    {
+        SightseeingLog.Vista spot = new(189, "The Yawn", 622, Vector3.Zero, 0, EEmote.None, 1080, 300);
+        Assert.True(spot.IsTimed);
+        Assert.False(spot.NeedsWeather);
+        Assert.False((spot with { From = 0, To = 0 }).IsTimed);
     }
 
     [Fact]
