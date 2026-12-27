@@ -147,7 +147,7 @@ internal sealed class PlanWindow : LWindow
         _nightCheck.Refresh();
     }
 
-    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries);
+    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot);
 
     private void DrawState(PlanGoal goal)
     {
