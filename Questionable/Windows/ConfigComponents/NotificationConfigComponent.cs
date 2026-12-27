@@ -6,13 +6,16 @@ internal sealed class NotificationConfigComponent
 (
     IDalamudPluginInterface pluginInterface,
     Configuration configuration,
-    NotificationMasterIpc notificationMasterIpc) : ConfigComponent(pluginInterface, configuration)
+    NotificationMasterIpc notificationMasterIpc,
+    PhoneAlert phoneAlert) : ConfigComponent(pluginInterface, configuration)
 {
 
     public void Draw()
     {
         using (QstWidgets.Section(_L("Alerts")))
             DrawAlerts();
+        using (QstWidgets.Section(_L("On your phone")))
+            DrawPhone();
         using (QstWidgets.Section("NotificationMaster"))
             DrawNotificationMaster();
     }
@@ -48,6 +51,35 @@ internal sealed class NotificationConfigComponent
             () => Configuration.Notifications.ChatType,
             v => Configuration.Notifications.ChatType = v,
             _L("Only for steps that need you. Stop and problem messages always show in Questionable's own chat line."));
+    }
+
+    private void DrawPhone()
+    {
+        Vector2 size = ControlSize;
+        using (ImRaii.Disabled(!Configuration.Notifications.Enabled))
+            Genesis.Widgets.SettingRow(_L("Send alerts to"), size, () =>
+            {
+                string address = Configuration.Notifications.PhoneAddress;
+                ImGui.SetNextItemWidth(size.X);
+                if (ImGui.InputTextWithHint("##PhoneAddress", "https://", ref address, 300, ImGuiInputTextFlags.Password))
+                    Configuration.Notifications.PhoneAddress = address.Trim();
+                if (ImGui.IsItemDeactivatedAfterEdit())
+                    Save();
+            }, _L("The address of your own Discord webhook, or of a topic in the free app ntfy (https://ntfy.sh/ and a name nobody guesses). The alerts ticked above go there, with what the session got done. Leave it empty to send nothing."));
+
+        string current = Configuration.Notifications.PhoneAddress;
+        if (current.Length == 0)
+            return;
+        if (!PhoneAlert.TryGetAddress(current, out _))
+        {
+            ImGui.TextColored(QstTheme.Amber, _L("The address has to start with https://"));
+            return;
+        }
+
+        if (ImGuiComponentsLocal.IconButtonWithText(Dalamud.Interface.FontAwesomeIcon.Bell, _L("Send a test")))
+            _ = phoneAlert.Send(_L("Test message"), test: true);
+        if (phoneAlert.LastProblem is { } problem)
+            ImGui.TextColored(QstTheme.Amber, problem);
     }
 
     private void DrawNotificationMaster()

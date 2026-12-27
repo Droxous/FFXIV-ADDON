@@ -41,6 +41,8 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
 - `/tireless log` shows what went wrong during the night and what was done about it.
 
+**Alerts on your phone** (Settings > Notifications): give it the address of your own Discord webhook or [ntfy](https://ntfy.sh/) topic, and it tells you when a run ends or gives up, and what it got done.
+
 ## Installation
 
 You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud turned on. **Turn the original Questionable off first**: Tireless won't start while it is loaded. Your Questionable settings are taken over the first time.

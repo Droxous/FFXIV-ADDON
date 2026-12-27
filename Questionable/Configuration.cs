@@ -567,6 +567,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool NotifyOnRequestedStop { get; set; }
         public string Sound { get; set; } = string.Empty;
         public bool OnlyWhenUnfocused { get; set; }
+        public string PhoneAddress { get; set; } = string.Empty;
     }
 
     internal sealed class AdvancedConfiguration
