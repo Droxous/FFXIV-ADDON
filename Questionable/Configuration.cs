@@ -451,6 +451,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool LevelForStory { get; set; } = true;
         public bool LevelInFates { get; set; } = true;
         public bool Repair { get; set; } = true;
+        public bool ExtractMateria { get; set; }
         // Hand in gear for seals below this many free bag slots. 0: never.
         public int DeliverGearBelow { get; set; }
         // 0: don't eat.

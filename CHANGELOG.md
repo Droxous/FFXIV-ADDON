@@ -5,7 +5,7 @@
 - Feature: The weekly tomestone goal runs dungeons until the week's limit is reached.
 - Feature: Ready-made plans for a night of story, a daily routine, leveling and unlocks.
 - Feature: The plan window lists what would stop the plan overnight, such as missing plugins, full bags or goals that can't run.
-- Feature: Between rounds, a plan repairs, eats food, sends out retainers and hands in dungeon gear for seals when the bags fill up. Quest runs hand in gear too.
+- Feature: Between rounds, a plan repairs, eats food, extracts materia, sends out retainers and hands in dungeon gear for seals when the bags fill up. Quest runs hand in gear too.
 - Feature: A run gets out of standing still by itself: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in and quest battles that never start.
 - Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
 - Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
