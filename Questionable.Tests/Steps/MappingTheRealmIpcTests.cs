@@ -1,3 +1,5 @@
+using Dalamud.Plugin;
+using NSubstitute;
 using Questionable.External;
 using Xunit;
 using Options = Questionable.External.MappingTheRealmIpc.MovementOptions;
@@ -23,6 +25,33 @@ public sealed class MappingTheRealmIpcTests
     [InlineData(null, null)]
     public void RouteStatus_IsPlainText(string? status, string? expected) =>
         Assert.Equal(expected, MappingTheRealmIpc.StatusText(status));
+
+    [Theory]
+    [InlineData(null, "Waiting for another MappingTheRealm route to finish")]
+    [InlineData("", "Waiting for another MappingTheRealm route to finish")]
+    [InlineData("MappingTheRealm.UI", "Waiting for the route you started in MappingTheRealm to finish")]
+    [InlineData("GatherBuddy", "Waiting for GatherBuddy to finish its MappingTheRealm route")]
+    public void WaitText_NamesTheBlocker(string? blocker, string expected) =>
+        Assert.Equal(expected, MappingTheRealmIpc.WaitText(blocker));
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void Fork_OnlyWithoutTheOriginal(bool fork, bool original, bool expected)
+    {
+        IExposedPlugin[] plugins = [CreatePlugin("TirelessNavigation", fork), CreatePlugin("MappingTheRealm", original)];
+        Assert.Equal(expected, MappingTheRealmIpc.IsFork(plugins));
+    }
+
+    private static IExposedPlugin CreatePlugin(string name, bool loaded)
+    {
+        IExposedPlugin plugin = Substitute.For<IExposedPlugin>();
+        plugin.InternalName.Returns(name);
+        plugin.IsLoaded.Returns(loaded);
+        return plugin;
+    }
 
     [Fact]
     public void QueuedRoute_KeepsItsOptions()

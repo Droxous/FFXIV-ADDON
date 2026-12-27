@@ -7,12 +7,12 @@ namespace Questionable.Controller.Steps.Movement;
 // The ways to reach a place, tried in order after MappingTheRealm gives up on one.
 internal sealed class TravelLadder(ETravelTry? remembered)
 {
-    internal sealed record Limits(bool HasId, bool HasPosition, bool InZone, bool MayTeleport, bool MayFly);
+    internal sealed record Limits(bool HasId, bool HasPosition, bool InZone, bool MayTeleport, bool MayFly, bool AtTeleport = false);
 
     private static readonly ETravelTry[] Order =
     [
-        ETravelTry.Normal, ETravelTry.NoJumps, ETravelTry.Again, ETravelTry.OnGround, ETravelTry.OtherTarget,
-        ETravelTry.NoShortcuts, ETravelTry.Nearby, ETravelTry.FromAetheryte,
+        ETravelTry.Normal, ETravelTry.NoJumps, ETravelTry.Again, ETravelTry.NoTeleport, ETravelTry.OnGround,
+        ETravelTry.OtherTarget, ETravelTry.NoShortcuts, ETravelTry.Nearby, ETravelTry.FromAetheryte,
     ];
 
     private readonly HashSet<ETravelTry> _tried = [remembered ?? ETravelTry.Normal];
@@ -36,6 +36,8 @@ internal sealed class TravelLadder(ETravelTry? remembered)
 
     internal static bool Fits(ETravelTry way, Limits limits) => way switch
     {
+        // Without one the way can be long, so only when the teleport itself failed.
+        ETravelTry.NoTeleport => limits is { MayTeleport: true, AtTeleport: true },
         ETravelTry.OnGround => limits.MayFly,
         ETravelTry.OtherTarget => limits.HasId && limits.HasPosition,
         ETravelTry.NoShortcuts => limits.MayTeleport,
@@ -53,6 +55,7 @@ internal sealed class TravelLadder(ETravelTry? remembered)
     internal static MovementOptions? Apply(ETravelTry way, MovementOptions? options) => way switch
     {
         ETravelTry.NoJumps => (options ?? new()) with { UseJumps = false },
+        ETravelTry.NoTeleport => (options ?? new()) with { UseAetherytes = false },
         ETravelTry.OnGround => (options ?? new()) with { UseFlight = false },
         ETravelTry.NoShortcuts => (options ?? new()) with { UseAethernet = false, UseWarps = false, UseChocoboPorter = false },
         _ => options,

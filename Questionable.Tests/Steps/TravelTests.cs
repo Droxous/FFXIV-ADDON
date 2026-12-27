@@ -113,6 +113,24 @@ public sealed class TravelTests
     public void TriesAgain_OnlyBrokenInZone(string? failure, bool inStepZone, bool expected) =>
         Assert.Equal(expected, Travel.Executor.TriesAgain(failure, inStepZone));
 
+    [Theory]
+    [InlineData(true, 0, 90, true)]
+    [InlineData(true, 0, 20, false)]
+    [InlineData(false, 1, 20, true)]
+    [InlineData(false, 5, 90, false)]
+    public void Cancel_EndsOnlyByPlayer(bool byPlayer, int cancels, int secondsAgo, bool expected) =>
+        Assert.Equal(expected, Travel.Executor.GoesOnAfterCancel(byPlayer, TimeSpan.FromSeconds(secondsAgo), cancels));
+
+    [Theory]
+    [InlineData(false, "Teleporting", true)]
+    [InlineData(true, "Planning", true)]
+    [InlineData(true, null, true)]
+    [InlineData(false, "Planning", false)]
+    [InlineData(true, "WaitingForTerritory", false)]
+    [InlineData(true, "Move", false)]
+    public void FailedTeleport_IsKnown(bool before, string? status, bool expected) =>
+        Assert.Equal(expected, Travel.Executor.FailsAtTeleport(before, status));
+
     [Fact]
     public void Stands_NeedsPosition() =>
         Assert.False(Travel.Executor.Stands(new Travel.Task(153, null, 1006751)));

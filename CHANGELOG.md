@@ -1,6 +1,4 @@
-- Feature: FATEs that want items brought to somebody are now done properly. The plan picks up what lies around, fights for what enemies drop, hands in ten at a time and brings the rest before the time runs out. Until now it only fought there and gave up after a few minutes without a reward.
-- Change: Every FATE for crafters and gatherers is now left out, as in the Firmament or Cosmic Exploration. Some of them weren't recognised before.
-- Feature: When full bags stop a quest, gear from the bags goes into the Armoury Chest and the step is tried again. Gear you could sell and possible relic weapons stay where they are. A plan also makes room this way when the bags are nearly full, unless you let it hand in gear for seals.
-- Change: "Carrying on by itself" in the chat now also says where it stopped and why.
-- Change: With no quest left, the window shows why the story can't go on, for example that its next quest is set aside or has no route yet.
-- Bug fix: An error while choosing the next quest no longer leaves the run standing still for minutes without a word. After 5 seconds it stops with the reason and carries on by itself.
+- Change: With Tireless Navigation, it waits 20 seconds instead of 8 before it goes around an obstacle itself, because that plugin first frees the character on its own. When that didn't work, it takes over at once.
+- Change: When another plugin's route is in the way, the window says whose it is. After 5 minutes the step fails and is tried again, instead of waiting for ever.
+- Bug fix: A route that was cancelled by a loading screen or a reload of MappingTheRealm no longer ends the run the second time. Pressing Stop twice within a minute still does.
+- Bug fix: When a teleport fails, it also tries to get there without one.

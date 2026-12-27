@@ -8,6 +8,7 @@ internal enum ETravelTry
     Normal,
     NoJumps,
     Again,
+    NoTeleport,
     OnGround,
     OtherTarget,
     NoShortcuts,

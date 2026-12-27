@@ -29,6 +29,8 @@ internal sealed class WallWatch(
     // Even walking slowly gets farther than this. Sliding along a wall doesn't.
     internal const float PinnedRadius = 4;
     internal static readonly TimeSpan PinnedLimit = TimeSpan.FromSeconds(8);
+    // Tireless Navigation first walks back three times by itself, which takes 14 to 21 seconds.
+    internal static readonly TimeSpan PatientLimit = TimeSpan.FromSeconds(20);
     // Caught on a corner: running, but not moving at all.
     internal const float CaughtRadius = 0.75f;
     internal static readonly TimeSpan CaughtLimit = TimeSpan.FromSeconds(4);
@@ -41,6 +43,8 @@ internal sealed class WallWatch(
     internal static readonly TimeSpan PlanningPause = TimeSpan.FromSeconds(5);
     // MappingTheRealm gives up by itself after a few tries at the same place.
     internal static readonly TimeSpan GivenUpAfter = TimeSpan.FromSeconds(3);
+    // Tireless Navigation has walked back just before, so it doesn't stand still as long.
+    internal static readonly TimeSpan GivenUpBySelf = TimeSpan.FromSeconds(1.5);
 
     // Walking a few yalms back.
     internal static readonly TimeSpan BackLimit = TimeSpan.FromSeconds(6);
@@ -115,13 +119,20 @@ internal sealed class WallWatch(
                     gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat, ConditionFlag.Unconscious, ConditionFlag.Casting,
                         ConditionFlag.Casting87, ConditionFlag.Mounting, ConditionFlag.Mounting71, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
         bool caught = _caught.Update(this, player.Position, busy || now - _movedAt > CaughtPause, CaughtLimit);
-        bool pinned = _pinned.Update(this, player.Position, busy, PinnedLimit);
+        bool pinned = _pinned.Update(this, player.Position, busy, Limit(WalksBack()));
         bool circling = _circling.Update(this, player.Position, busy, CirclingLimit);
         if (!caught && !pinned && !circling)
             return EResult.None;
 
         return GoAround(player, caught ? "caught" : pinned ? "pinned" : "circling");
     }
+
+    // It doesn't do that at the surface of the water.
+    private bool WalksBack() => mappingTheRealm.WalksBack() && (!condition[ConditionFlag.Swimming] || IsAfloat());
+
+    internal static TimeSpan Limit(bool walksBack) => walksBack ? PatientLimit : PinnedLimit;
+
+    internal static bool StoodStill(TimeSpan idle, bool walksBack) => idle >= (walksBack ? GivenUpBySelf : GivenUpAfter);
 
     private bool IsAfloat() => condition.Any(ConditionFlag.InFlight, ConditionFlag.Diving);
 
@@ -162,7 +173,7 @@ internal sealed class WallWatch(
     // MappingTheRealm couldn't finish the route. True: it was stuck, and a new route goes around that.
     public bool GaveUp(string? failure)
     {
-        if (failure != MappingTheRealmIpc.RouteBroke || !configuration.Recovery.Enabled || _pinned.Idle < GivenUpAfter ||
+        if (failure != MappingTheRealmIpc.RouteBroke || !configuration.Recovery.Enabled || !StoodStill(_pinned.Idle, WalksBack()) ||
             objectTable[0] is not { } player || condition[ConditionFlag.InCombat])
             return false;
 

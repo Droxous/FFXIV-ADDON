@@ -1,3 +1,5 @@
+using Questionable.Windows.ConfigComponents;
+
 namespace Questionable.External;
 
 [RegisterSingleton]
@@ -27,6 +29,8 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     [EzIPC("FollowObject")] private readonly Func<ulong, float, float, bool, MovementOptions?, Task> _followObject = null!;
     [EzIPC("GetObjectLocations")] private readonly Func<uint, CancellationToken, Task<(uint TerritoryId, Vector3 Position)[]>> _getObjectLocations = null!;
     [EzIPC("GetLastRouteFailure")] private readonly Func<(string Code, string Message, string Report)> _getLastRouteFailure = null!;
+    // Only Tireless Navigation answers this one.
+    [EzIPC("GetRouteOwner")] private readonly Func<string> _getRouteOwner = null!;
     [EzIPC("GetNavigationStatus")] private readonly Func<string> _getNavigationStatus = null!;
     [EzIPC("GetTravelSettings")] private readonly Func<string> _getTravelSettings = null!;
     [EzIPC("Stop")] private readonly Action _stop = null!;
@@ -44,11 +48,20 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     internal const string TargetNotLoaded = "TargetNotLoaded";
     internal const string RouteBroke = "Failed";
 
-    private readonly Configuration _configuration;
-    private CancellationTokenSource _beside = new();
+    internal const string AtTeleport = "Teleporting";
+    private const string OwnWindow = "MappingTheRealm.UI";
+    private static readonly TimeSpan PluginCheck = TimeSpan.FromSeconds(5);
 
-    public MappingTheRealmIpc(ILogger<MappingTheRealmIpc> logger, Configuration configuration)
+    private readonly Configuration _configuration;
+    private readonly IDalamudPluginInterface _pluginInterface;
+    private CancellationTokenSource _beside = new();
+    private DateTime _stoppedAt;
+    private DateTime _pluginsSeen;
+    private bool _walksBack;
+
+    public MappingTheRealmIpc(IDalamudPluginInterface pluginInterface, ILogger<MappingTheRealmIpc> logger, Configuration configuration)
     {
+        _pluginInterface = pluginInterface;
         _logger = logger;
         _configuration = configuration;
         _disposalTokens = EzIPC.Init(this, InternalName, SafeWrapper.None);
@@ -70,8 +83,40 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     public bool? GetMoving() => IpcInvoke.SafeFunc<bool?>(() => _isMoving(), null);
     public bool WaitsForOthers() => GetPathing() == true && !IsOwnRouteRunning();
     public string? GetStatus() => IpcInvoke.SafeFunc<string?>(() => _getNavigationStatus(), null);
-    public string? RouteText() => WaitsForOthers() ? WaitingText : StatusText(GetStatus());
-    public static string WaitingText => _L("Waiting for another MappingTheRealm route to finish");
+    public string? RouteText() => WaitsForOthers() ? WaitingText() : StatusText(GetStatus());
+
+    // The plugin's name as the player knows it from the installer.
+    public string WaitingText()
+    {
+        string? blocker = IpcInvoke.SafeFunc<string?>(() => _getRouteOwner(), null);
+        return WaitText(_pluginInterface.InstalledPlugins.FirstOrDefault(x => x.InternalName == blocker)?.Name ?? blocker);
+    }
+
+    internal static string WaitText(string? blocker) => blocker switch
+    {
+        null or "" => _L("Waiting for another MappingTheRealm route to finish"),
+        OwnWindow => _L("Waiting for the route you started in MappingTheRealm to finish"),
+        _ => _LF("Waiting for {0} to finish its MappingTheRealm route", blocker),
+    };
+
+    // Tireless Navigation walks back and around by itself when it gets stuck. The original doesn't.
+    public bool WalksBack()
+    {
+        if (DateTime.Now - _pluginsSeen < PluginCheck)
+            return _walksBack;
+
+        _pluginsSeen = DateTime.Now;
+        return _walksBack = IsFork(_pluginInterface.InstalledPlugins);
+    }
+
+    internal static bool IsFork(IEnumerable<IExposedPlugin> plugins)
+    {
+        string[] loaded = [.. plugins.Where(x => x.IsLoaded).Select(x => x.InternalName)];
+        return loaded.Contains(PluginConfigComponent.NavigationFork) && !loaded.Contains("MappingTheRealm");
+    }
+
+    // A cancelled route right after this was cancelled from here, not by the player.
+    public bool StoppedWithin(TimeSpan time) => DateTime.Now - _stoppedAt < time;
 
     internal static string? StatusText(string? status) => status switch
     {
@@ -79,7 +124,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
         "Flying" => _L("Flying"),
         "Pathfinding" or "Planning" => _L("Finding a route"),
         "WaitingForMesh" => _L("Waiting for the zone map"),
-        "Teleporting" => _L("Teleporting"),
+        AtTeleport => _L("Teleporting"),
         "WaitingForTerritory" => _L("Changing zones"),
         "UseAethernet" => _L("Using the aethernet"),
         "UseChocoboPorter" => _L("Taking a chocobo porter"),
@@ -248,6 +293,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
 
     public void Stop()
     {
+        _stoppedAt = DateTime.Now;
         _beside.Cancel();
         IpcInvoke.SafeAction(() => _stop(), _logger, "Could not stop MappingTheRealm");
     }
