@@ -27,17 +27,17 @@ internal sealed class Planner : IDisposable
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(6);
     private static readonly TimeSpan FinishQuestTime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LogoutLimit = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan RepairWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan RepeatWait = TimeSpan.FromMinutes(1);
 
     private readonly Dictionary<EGoal, IGoalRunner> _runners;
     private readonly JobLeveling _leveling;
-    private readonly Repair.Factory _repair;
+    private readonly Upkeep _upkeep;
     private readonly ClassJobUtils _classJobUtils;
     private readonly QuestController _questController;
     private readonly QuestStopPolicy _stopPolicy;
     private readonly RunKeeper _runKeeper;
     private readonly RunLog _runLog;
+    private readonly RunSummary _summary;
     private readonly GameFunctions _gameFunctions;
     private readonly Configuration _configuration;
     private readonly IClientState _clientState;
@@ -58,17 +58,17 @@ internal sealed class Planner : IDisposable
     private DateTime _startedAt;
     private DateTime _lastUpdate;
     private DateTime _nextTry;
-    private DateTime _nextRepair;
     private DateTime? _loggedOutSince;
     private string? _announced;
 
-    public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Repair.Factory repair, ClassJobUtils classJobUtils, QuestController questController,
-        QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, GameFunctions gameFunctions, Configuration configuration,
+    public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, ClassJobUtils classJobUtils,
+        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
         _leveling = leveling;
-        _repair = repair;
+        _upkeep = upkeep;
+        _summary = summary;
         _classJobUtils = classJobUtils;
         _questController = questController;
         _stopPolicy = stopPolicy;
@@ -88,6 +88,7 @@ internal sealed class Planner : IDisposable
         _questController.StopWaiting += Cancel;
         _runKeeper.HasOtherWork = () => IsQuestRun && Progress?.HasOther(_entry!, DateTime.Now) == true;
         _stopPolicy.HoldsEnd = () => IsRunning;
+        _summary.HasPlan = () => IsRunning;
         _framework.Update += Update;
     }
 
@@ -132,6 +133,7 @@ internal sealed class Planner : IDisposable
         _announced = null;
         _storyLevel = 0;
         _loggedOutSince = null;
+        _upkeep.Reset();
         _startedAt = _lastUpdate = DateTime.Now;
         _nextTry = DateTime.MinValue;
         _phase = EPhase.Choosing;
@@ -176,6 +178,7 @@ internal sealed class Planner : IDisposable
         _questController.StopWaiting -= Cancel;
         _runKeeper.HasOtherWork = null;
         _stopPolicy.HoldsEnd = null;
+        _summary.HasPlan = null;
     }
 
     private void OnStopped(object? sender, StopEventArgs e)
@@ -309,12 +312,11 @@ internal sealed class Planner : IDisposable
                 return;
         }
 
-        // Quest runs repair on their own, between quests.
+        // Quest runs do this on their own, between quests.
         if (entry.Goal.Kind is not (EGoal.Story or EGoal.Dailies or EGoal.Command) || _levelingForStory)
-            if (_configuration.Plan.Repair && now >= _nextRepair && _repair.CreateTasks() is { Count: > 0 } tasks)
+            if (_upkeep.Next(now) is { } extra)
             {
-                _nextRepair = now + RepairWait;
-                StartRound(entry, new(_L("Repairing gear")) { Tasks = tasks, IsExtra = true });
+                StartRound(entry, extra);
                 return;
             }
 

@@ -6,18 +6,23 @@ namespace Questionable.Windows;
 internal sealed class RunLogWindow : LWindow
 {
     private readonly RunLog _log;
+    private readonly RunSummary _summary;
     private bool _problemsOnly;
 
-    public RunLogWindow(RunLog log)
+    public RunLogWindow(RunLog log, RunSummary summary)
         : base(_L("Run Log") + "###QuestionableRunLog")
     {
         _log = log;
+        _summary = summary;
         Size = new Vector2(620, 380);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void DrawContent()
     {
+        if (_summary.Text is { } summary)
+            Genesis.Widgets.TextWrapped(_LF("This session: {0}", summary), QstTheme.Accent);
+
         Genesis.Widgets.Check(_L("Problems only"), ref _problemsOnly);
         ImGui.SameLine();
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Copy, _L("Copy")))

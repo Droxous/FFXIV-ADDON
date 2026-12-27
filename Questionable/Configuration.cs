@@ -449,6 +449,8 @@ internal sealed class Configuration : IPluginConfiguration
         public bool LevelForStory { get; set; } = true;
         public bool LevelInFates { get; set; } = true;
         public bool Repair { get; set; } = true;
+        // 0: don't eat.
+        public uint FoodId { get; set; }
     }
 
     internal sealed class PlanGoal

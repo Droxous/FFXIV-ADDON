@@ -131,6 +131,11 @@ internal sealed class RetainerPass : IDisposable
         return false;
     }
 
+    // For a plan, which sends them from a bell itself.
+    public bool HasReadyRetainers =>
+        !IsActive && _configuration.General.SendVentures && _autoRetainer.IsReady() && FreeBagSlots() >= 2 &&
+        ECommons.GameHelpers.Player.IsInHomeWorld && CharacterRun.CurrentId is { } id && _autoRetainer.RetainersReady(id);
+
     public bool Begin()
     {
         if (_autoRetainer.GetCharacters().FirstOrDefault(x => x.ContentId == CharacterRun.CurrentId) is not { } home)

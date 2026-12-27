@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using ECommons.ExcelServices;
+using Questionable.Controller.Steps.Activities;
 using PlanGoal = Questionable.Configuration.PlanGoal;
 
 namespace Questionable.Windows;
@@ -17,6 +18,7 @@ internal sealed class PlanWindow : LWindow
     private readonly GatheringData _gatheringData;
     private PlanGoal? _open;
     private string _search = string.Empty;
+    private List<uint> _food = [];
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
@@ -317,6 +319,17 @@ internal sealed class PlanWindow : LWindow
         if (Genesis.Widgets.SwitchRow(_L("Repair gear between dungeons and FATEs"), ref repair,
                 _L("Uses the condition and method set for repairs in the settings.")))
             Set(() => plan.Repair = repair);
+
+        Genesis.Widgets.ComboRow(_L("Food"), plan.FoodId == 0 ? _L("Don't eat") : Svc.Data.ItemName(plan.FoodId), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _food = Food.InBags(Svc.Data);
+            if (ImGui.Selectable(_L("Don't eat"), plan.FoodId == 0))
+                Set(() => plan.FoodId = 0);
+            foreach (uint food in _food)
+                if (ImGui.Selectable($"{Svc.Data.ItemName(food)}##{food}", plan.FoodId == food))
+                    Set(() => plan.FoodId = food);
+        }, _L("Eaten between dungeons, FATEs, hunts and gathering, for the extra EXP. Lists the food in your bags."));
     }
 
     private void Set(Action change)

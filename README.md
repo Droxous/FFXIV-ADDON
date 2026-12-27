@@ -29,7 +29,8 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - Each goal can have a limit: a number of times, minutes, or a level.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.
 - When the story needs a higher level, it levels up first and then goes back to the story.
-- It equips better gear and repairs between rounds.
+- It equips better gear, repairs, eats food for the extra EXP and sends out your retainers between rounds.
+- At the end, `/tireless log` sums up the session: quests, FATEs, duties, levels and gil.
 - The plan can run on each of your characters in turn.
 
 **Runs that keep going overnight** (Settings > Overnight):
