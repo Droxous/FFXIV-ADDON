@@ -15,4 +15,5 @@ internal enum EGoal
     Command = 7,
     Gather = 8,
     Craft = 9,
+    SideQuests = 10,
 }

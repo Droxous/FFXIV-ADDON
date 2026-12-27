@@ -16,6 +16,7 @@ internal sealed class PlanWindow : LWindow
     private readonly AutoDutyProvider _autoDuty;
     private readonly RunLogWindow _runLogWindow;
     private readonly GatheringData _gatheringData;
+    private readonly PriorityPresets _presets;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private List<uint> _food = [];
@@ -23,7 +24,7 @@ internal sealed class PlanWindow : LWindow
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData)
+        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
@@ -33,6 +34,7 @@ internal sealed class PlanWindow : LWindow
         _autoDuty = autoDuty;
         _runLogWindow = runLogWindow;
         _gatheringData = gatheringData;
+        _presets = presets;
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -169,6 +171,10 @@ internal sealed class PlanWindow : LWindow
                 DrawCraft(goal);
                 break;
 
+            case EGoal.SideQuests:
+                DrawSideQuests(goal);
+                break;
+
             case EGoal.Command:
                 DrawCommand(goal);
                 return;
@@ -252,6 +258,31 @@ internal sealed class PlanWindow : LWindow
                     Set(() => goal.ItemId = item);
         }, _L("Parts, vendor materials and gathered materials are taken care of. For others, bring them yourself."));
         DrawAmount(goal);
+    }
+
+    private void DrawSideQuests(PlanGoal goal)
+    {
+        string any = _L("Any for your level");
+        Genesis.Widgets.ComboRow(_L("Which quests"), goal.Preset.Length == 0 ? any : _presets.GetName(goal.Preset) ?? _L("Pick one"), () =>
+        {
+            if (ImGui.Selectable(any, goal.Preset.Length == 0))
+                Set(() => goal.Preset = string.Empty);
+            foreach (string name in _configuration.Priority.Presets.Keys)
+                DrawPreset(goal, PriorityPresets.CustomPrefix + name, name);
+            foreach (IGrouping<PriorityPresets.EGroup, PriorityPresets.Preset> group in _presets.Grouped(_configuration.Advanced.Debug))
+            {
+                ImGui.TextDisabled(PriorityPresets.GroupName(group.Key));
+                using var indent = ImRaii.PushIndent();
+                foreach (PriorityPresets.Preset preset in group)
+                    DrawPreset(goal, PriorityPresets.BuiltInPrefix + preset.Key, preset.Short ?? preset.Name);
+            }
+        }, _L("The lists are the presets from Priority Quests, your own included. Quests that need you, the main story or a higher level are left out."));
+    }
+
+    private void DrawPreset(PlanGoal goal, string presetId, string name)
+    {
+        if (ImGui.Selectable($"{name}##{presetId}", goal.Preset == presetId))
+            Set(() => goal.Preset = presetId);
     }
 
     private void DrawAmount(PlanGoal goal)

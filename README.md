@@ -21,6 +21,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Dungeon | One dungeon with Duty Support, as often as you like |
 | FATEs | Travels between the zones for your level and joins FATEs |
 | Hunt bills | Takes the bills at the hunt boards and hunts the marks |
+| Side quests | Unlocks dungeons, flying, jobs and more, with the quests needed first. Or any side quest for your level. |
 | Society dailies | Today's quests of the allied societies you ticked |
 | Custom Deliveries | This week's deliveries, through Satisfy |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
@@ -30,7 +31,8 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - Each goal can have a limit: a number of times, minutes, or a level.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.
 - When the story needs a higher level, it levels up first and then goes back to the story.
-- It equips better gear, repairs, eats food for the extra EXP and sends out your retainers between rounds.
+- Between rounds it equips better gear, repairs, eats food for the extra EXP and sends out your retainers.
+- When your bags fill up, it can hand in dungeon gear at your Grand Company for seals. This is off at first: AutoRetainer decides what is handed in, so check its list of protected items before you turn it on.
 - At the end, `/tireless log` sums up the session: quests, FATEs, duties, levels and gil.
 - The plan can run on each of your characters in turn.
 
@@ -40,9 +42,11 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - It remembers which way worked for a spot and uses that one next time.
 - A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
+- It gets out of standing still: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in.
+- After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
 - `/tireless log` shows what went wrong during the night and what was done about it.
 
-**Alerts on your phone** (Settings > Notifications): give it the address of your own Discord webhook or [ntfy](https://ntfy.sh/) topic, and it tells you when a run ends or gives up, and what it got done.
+**Alerts on your phone** (Settings > Notifications): give it the address of your own Discord webhook or [ntfy](https://ntfy.sh/) topic, and it tells you when a run ends or gives up, and what it got done. It can also send its progress every few hours.
 
 ## Installation
 
@@ -84,9 +88,9 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing quests, through its Feesh module |
 | [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items. Allow Questionable in its IPC settings. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
-| [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, and sending out retainers |
+| [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
 | [MogVault](https://github.com/Knightmore/MogVault) | Finding craft materials on your retainers, together with AutoRetainer |
-| [Lifestream](https://github.com/NightmareXIV/Lifestream) | Going home after a run, and switching characters |
+| [Lifestream](https://github.com/NightmareXIV/Lifestream) | Going home after a run, switching characters, and logging in again |
 | [Mogmail](https://github.com/Nexaii/Mogmail) | Claiming Mog Station and reward mail |
 | [Stylist](https://github.com/NightmareXIV/Stylist) | Equipping gear upgrades |
 | [NotificationMaster](https://github.com/NightmareXIV/NotificationMaster) | Notifications outside the game |
@@ -114,6 +118,9 @@ These parts depend on things that can only be checked in the game:
 
 - **FATEs:** picking enemies, level sync, and FATEs with a turn-in, which are skipped.
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
+- **Side quests:** picking quests from a preset one at a time.
+- **Handing in gear:** starting it at the Grand Company through AutoRetainer.
+- **Logging in again** after a lost connection.
 - **Recovery:** the thresholds for "stuck" may need tuning.
 
 Levequests, treasure maps and the Gold Saucer aren't included.

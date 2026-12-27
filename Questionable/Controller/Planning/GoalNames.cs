@@ -18,6 +18,7 @@ internal static class GoalNames
         EGoal.Deliveries => _L("Custom Deliveries"),
         EGoal.Gather => _L("Gather items"),
         EGoal.Craft => _L("Craft items"),
+        EGoal.SideQuests => _L("Side quests"),
         _ => _L("Command"),
     };
 
@@ -31,6 +32,7 @@ internal static class GoalNames
         EGoal.Dailies => _L("Today's quests of the allied societies ticked in Journal Progress."),
         EGoal.Gather => _L("Gathers an item with Gather & Chill until you have as many as you want."),
         EGoal.Craft => _L("Crafts an item with Artisan until you have as many as you want. Buys and gathers what is missing, and crafts the parts."),
+        EGoal.SideQuests => _L("Unlocks dungeons, flying, jobs and more, or does any side quest for your level. Does what is needed first as well."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };

@@ -17,6 +17,7 @@ internal sealed class PriorityPresets(
     // Saved ids use these keys; the names shown change with the UI language.
     internal const string BuiltInPrefix = "builtin:";
     internal const string CustomPrefix = "custom:";
+    internal const string DutyUnlocksKey = "DutyUnlocks";
     private const string JobQuestsKey = "JobQuests";
 
     internal enum EGroup
@@ -254,6 +255,9 @@ internal sealed class PriorityPresets(
         var aetherCurrents = _T<Addon>(2445);
         var roleQuests = _T<JournalCategory>(95);
         var gilSackQuests = questData.GetQuestsWithItemReward(onlyAvailable: true, 5825, 5826, 27994);
+        List<ElementId> dutyUnlocks = [.. questData.GetQuestsMatching(q => q.InstanceContentUnlock != 0 && Planning.SideQuestGoal.IsPlainSideQuest(q), onlyAvailable: false)
+            .Where(x => questRegistry.TryGetQuest(x, out var quest) && !quest.Root.Disabled)
+            .OrderBy(x => questData.GetQuestInfo(x).Level)];
         var healthPercentQuests = questData.GetQuestsMatching(q =>
             questRegistry.TryGetQuest(q.QuestId, out var quest) &&
             quest.AllSteps().Any(a => a.Step.CombatItemUse?.Condition is ECombatItemUseCondition.HealthPercent), onlyAvailable: false);
@@ -261,6 +265,7 @@ internal sealed class PriorityPresets(
         [
             new(JobQuestsKey, JobQuestsName, []),
             new("LevelCapDungeons", _T<ContentRoulette>(8), ((ushort[])[4959, 5013, 5014]).FromNumericListOfQuests()),
+            new(DutyUnlocksKey, _L("Dungeon, trial and raid unlocks"), dutyUnlocks),
             new("Gil", _L("Gil"), gilQuests, Hint: _L("Tick 'Allagan pieces' under Quest reward choice.")),
             new("JobUnlocks", _L("Unlock all jobs"), jobUnlocks),
             new("CrafterGathererUnlocks", _L("DoH/DoL unlocks"), dohDolUnlocks),

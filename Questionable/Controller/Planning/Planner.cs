@@ -455,6 +455,20 @@ internal sealed class Planner : IDisposable
             return;
 
         StopEventArgs? stop = _stop;
+        if (_round?.IsDone is { } isDone)
+        {
+            bool ok = isDone();
+            _round.Ended?.Invoke(ok);
+            if (ok)
+            {
+                Progress!.Succeeded(entry, _round.Count());
+                Next(now + Settle);
+            }
+            else
+                Fail(entry, _LF("{0}: {1}", _round.Label, stop?.Detail ?? stop?.Reason ?? _L("It stopped")));
+            return;
+        }
+
         if (entry.IsLimitReached)
             Done(entry, _L("Done"), until: null);
         else if (stop == null || stop.Kind != QuestController.FinishedReason)
