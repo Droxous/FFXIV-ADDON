@@ -19,6 +19,7 @@ internal static class GoalNames
         EGoal.Gather => _L("Gather items"),
         EGoal.Craft => _L("Craft items"),
         EGoal.SideQuests => _L("Side quests"),
+        EGoal.Tomestones => _L("Weekly tomestones"),
         _ => _L("Command"),
     };
 
@@ -33,6 +34,7 @@ internal static class GoalNames
         EGoal.Gather => _L("Gathers an item with Gather & Chill until you have as many as you want."),
         EGoal.Craft => _L("Crafts an item with Artisan until you have as many as you want. Buys and gathers what is missing, and crafts the parts."),
         EGoal.SideQuests => _L("Unlocks dungeons, flying, jobs and more, or does any side quest for your level. Does what is needed first as well."),
+        EGoal.Tomestones => _L("Runs the best dungeon at the highest level with NPCs until you have this week's tomestones."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };

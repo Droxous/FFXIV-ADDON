@@ -19,6 +19,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Quests | Your priority quests, then the story, like the Start button |
 | Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft. |
 | Dungeon | One dungeon with Duty Support, as often as you like |
+| Weekly tomestones | The best dungeon at the highest level, until you have the week's limited tomestones |
 | FATEs | Travels between the zones for your level and joins FATEs |
 | Hunt bills | Takes the bills at the hunt boards and hunts the marks |
 | Side quests | Unlocks dungeons, flying, jobs and more, with the quests needed first. Or any side quest for your level. |
@@ -28,6 +29,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
+- **Ready-made plans** gives you lists to start from, such as a night of story or a daily routine.
 - Each goal can have a limit: a number of times, minutes, or a level.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.
 - When the story needs a higher level, it levels up first and then goes back to the story.
@@ -118,6 +120,7 @@ These parts depend on things that can only be checked in the game:
 
 - **FATEs:** picking enemies, level sync, and FATEs with a turn-in, which are skipped.
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
+- **Weekly tomestones:** whether each dungeon with NPCs gives them. After two runs without any, the goal is put on hold.
 - **Side quests:** picking quests from a preset one at a time.
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.

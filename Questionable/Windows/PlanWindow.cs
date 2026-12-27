@@ -175,6 +175,10 @@ internal sealed class PlanWindow : LWindow
                 DrawSideQuests(goal);
                 break;
 
+            case EGoal.Tomestones:
+                DrawJob(goal, fightersOnly: true);
+                break;
+
             case EGoal.Command:
                 DrawCommand(goal);
                 return;
@@ -194,7 +198,7 @@ internal sealed class PlanWindow : LWindow
             _configuration.Save();
     }
 
-    private void DrawJob(PlanGoal goal)
+    private void DrawJob(PlanGoal goal, bool fightersOnly = false)
     {
         string preview = goal.JobId == 0 ? _L("Current job") : ((Job)goal.JobId).ToString();
         Genesis.Widgets.ComboRow(_L("Job"), preview, () =>
@@ -202,10 +206,10 @@ internal sealed class PlanWindow : LWindow
             if (ImGui.Selectable(_L("Current job"), goal.JobId == 0))
                 Set(() => goal.JobId = 0);
             foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: false)
-                         .Where(x => !CombatController.CantFight(x.ClassJob) || JobLeveling.IsGatherer(x.ClassJob) || x.ClassJob.IsCrafter()).DistinctBy(x => x.ClassJob))
+                         .Where(x => !CombatController.CantFight(x.ClassJob) || !fightersOnly && (JobLeveling.IsGatherer(x.ClassJob) || x.ClassJob.IsCrafter())).DistinctBy(x => x.ClassJob))
                 if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
                     Set(() => goal.JobId = (uint)job);
-        }, _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill."));
+        }, fightersOnly ? _L("Jobs are listed when they have a gearset.") : _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill."));
     }
 
     private void DrawDungeon(PlanGoal goal) =>
@@ -330,6 +334,10 @@ internal sealed class PlanWindow : LWindow
     {
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Plus, _L("Add a goal")))
             ImGui.OpenPopup("AddGoal");
+        ImGui.SameLine();
+        if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Magic, _L("Ready-made plans")))
+            ImGui.OpenPopup("PlanTemplates");
+        DrawTemplates();
 
         using ImRaii.PopupDisposable popup = ImRaii.Popup("AddGoal");
         if (!popup)
@@ -347,6 +355,22 @@ internal sealed class PlanWindow : LWindow
                 });
             if (ImGui.IsItemHovered())
                 QstWidgets.Tooltip(GoalNames.Explain(kind));
+        }
+    }
+
+    private void DrawTemplates()
+    {
+        using ImRaii.PopupDisposable popup = ImRaii.Popup("PlanTemplates");
+        if (!popup)
+            return;
+
+        ImGui.TextDisabled(_L("Added below your goals"));
+        foreach (PlanTemplates.Template template in PlanTemplates.All)
+        {
+            if (ImGui.Selectable(template.Name))
+                Set(() => _configuration.Plan.Goals.AddRange(template.Goals()));
+            if (ImGui.IsItemHovered())
+                QstWidgets.Tooltip(template.Explanation);
         }
     }
 
