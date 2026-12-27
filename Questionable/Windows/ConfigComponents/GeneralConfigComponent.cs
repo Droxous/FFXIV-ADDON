@@ -353,6 +353,11 @@ internal sealed class GeneralConfigComponent : ConfigComponent
             value => Configuration.General.SummonChocobo = value,
             _L("Summons your chocobo companion in the field with Gysahl Greens when it isn't summoned or has under 5 minutes left (needs 'My Feisty Little Chocobo'). Knightshopper buys 99 more when you run out. Pandora's Box auto-summon pauses while Questionable runs."));
 
+        DrawSwitch(_L("Drink potions in an emergency"),
+            () => Configuration.General.UsePotions,
+            value => Configuration.General.UsePotions = value,
+            _L("Uses the best healing potion in your bags when your health falls to about a third in a fight. None are bought."));
+
         DrawSwitch(_L("Skip sniping"),
             () => Configuration.General.SkipSniping,
             value => Configuration.General.SkipSniping = value,

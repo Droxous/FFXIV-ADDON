@@ -42,6 +42,8 @@ internal sealed class BossModIpc : Ipc, IDisposable
     [EzIPC("Presets.Get")] private readonly Func<string, string?> _getPreset = null!;
     [EzIPC("Presets.SetActive")] private readonly Func<string, bool> _setPreset = null!;
     [EzIPC("Presets.Delete")] private readonly Func<string, bool> _deletePreset = null!;
+    [EzIPC("Presets.AddTransientStrategy")] private readonly Func<string, string, string, string, bool> _addStrategy = null!;
+    [EzIPC("Presets.ClearTransientStrategy")] private readonly Func<string, string, string, bool> _clearStrategy = null!;
     [EzIPC("Configuration")] private readonly Func<IReadOnlyList<string>, bool, IReadOnlyList<string>> _configurationCommand = null!;
 
     public BossModIpc(Configuration configuration, TerritoryData territoryData, ICommandManager commandManager,
@@ -168,7 +170,29 @@ internal sealed class BossModIpc : Ipc, IDisposable
 
     public void SetActivePreset(EPreset preset) => ActivatePreset(preset, questBattle: false);
 
-    public void StartQuestBattle() => ActivatePreset(EPreset.QuestBattle, questBattle: true);
+    public void StartQuestBattle()
+    {
+        ActivatePreset(EPreset.QuestBattle, questBattle: true);
+        // It stays in the preset after a battle that ended while helping someone.
+        _bossPicks = false;
+        PickTargets(boss: true);
+    }
+
+    private const string AutoTarget = "BossMod.Autorotation.MiscAI.AutoTarget";
+    private bool _bossPicks = true;
+
+    // In quest battles: whether Boss Mod chooses the enemy, or fights the one that is targeted.
+    public bool PickTargets(bool boss)
+    {
+        if (boss == _bossPicks)
+            return true;
+
+        string preset = PresetDefinitions[EPreset.QuestBattle].Name;
+        // Clearing says no when there is nothing to clear.
+        if (IpcInvoke.SafeFunc(() => boss ? _clearStrategy(preset, AutoTarget, "Retarget") || true : _addStrategy(preset, AutoTarget, "Retarget", "Never"), fallback: false))
+            _bossPicks = boss;
+        return boss == _bossPicks;
+    }
 
     private void ActivatePreset(EPreset preset, bool questBattle)
     {

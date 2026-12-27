@@ -1,2 +1,17 @@
-- Feature: Nine society quests that need a FATE, like "Pulling Fangs", are no longer left out. The plugin waits up to 20 minutes for the FATE, does others nearby meanwhile, and keeps these quests for last. If the FATE doesn't come up, dailies carry on without it.
-- Feature: Routes for 65 more side quests, from the Ruby Sea to Kholusia, among them Heaven-on-High's first quest and the two market quizzes in Reunion. They are made from the game's own data and not tried in the game yet.
+- Bug fix: Melee jobs and tanks no longer stay at a distance and only throw things. When the combat plugin doesn't walk up to the enemy, the plugin does it after 1.5 seconds.
+- New feature: In fights outside of duties it uses Second Wind, Bloodbath and Rampart when your health gets low. In an emergency it also drinks the best healing potion in your bags, in quest battles too. You can turn the potions off in the settings.
+- New feature: It keeps allies alive in story fights. Enemies that attack an ally come before those that only stand nearby, and go first of all once the ally is below 60% health, as long as you are healthy enough yourself. Tanks also use Provoke. This works in quest battles too.
+- Bug fix: When a story fight fails with "Duty failed", the plugin notices after 10 seconds, steps out of the area, starts the fight again and helps the others from the beginning. Before, it stood there for minutes.
+- Improvement: It rests until your health is back before it starts a quest's fight.
+- Improvement: When you are defeated, the run log says by which enemies, how long the fight took and how long you were too far away to attack.
+- Improvement: All the fixes from Questionable 16.1.0.5 are in, fitted to the route recovery of this plugin:
+- Bug fix: No more stops with "There is no free spot near the NPC", and no more standing too far away from NPCs on steps, ledges, balconies or in the water.
+- Bug fix: On the way to a quest NPC, the plugin no longer goes to the wrong side of a wall or the floor below first.
+- Bug fix: When the only way somewhere needs a jump, the plugin waits up to 3 minutes until the navigation plugin knows the jumps in that zone. This needs "Jumps and drops" on there.
+- Bug fix: The plugin no longer jumps off a ledge while it follows or escorts someone, or carries something.
+- Bug fix: Crafting right after gathering no longer fails when "Auto Interact" is on in Gather & Chill. It is paused while a quest or a plan runs, and turned back on afterwards.
+- Bug fix: Class quests that start with putting on a soul crystal switch to the right job first, and going back to the story on another job no longer stops with "Unable to equip gear".
+- Bug fix: When a quest item is used from too far away, the plugin really steps closer each time.
+- Bug fix: Changing job during a fight no longer stops the run when Wrath Combo is the combat plugin.
+- Improvement: Aether currents on the way are left for later when the walk there is long.
+- Improvement: On a trip to another zone, the navigation plugin starts on that zone's map before you get there.

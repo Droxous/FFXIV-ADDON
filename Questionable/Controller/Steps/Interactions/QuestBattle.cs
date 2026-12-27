@@ -15,6 +15,8 @@ internal static class QuestBattle
         private (string ContentId, ElementId QuestId, uint CfcId, byte Sequence)? _lastKey;
         private int _count;
 
+        public int Failures => _count;
+
         public int Record(string? contentId, ElementId questId, uint cfcId, byte sequence)
         {
             if (contentId == null)
@@ -216,7 +218,9 @@ internal static class QuestBattle
         Configuration configuration,
         ILogger<WaitForOutcomeExecutor> logger,
         IQuestGameState gameState,
-        QuestReporter reporter)
+        QuestReporter reporter,
+        AllyCare allyCare,
+        RunLog runLog)
         : TaskExecutor<WaitForOutcome>, IDebugStateProvider
     {
         private static readonly TimeSpan GracePeriod = TimeSpan.FromSeconds(15);
@@ -273,6 +277,9 @@ internal static class QuestBattle
                 return ETaskResult.End;
             }
 
+            runLog.Add(ERunEvent.Retry, allyCare.Fallen is { } ally
+                ? _LF("The quest battle was lost, probably because {0} was defeated. Trying again, and helping the others first.", ally)
+                : _L("The quest battle was lost. Trying again."));
             logger.LogWarning(
                 "SinglePlayerDuty {Cfc} appears to have failed (attempt {Failures}/{Max}, no quest progress {Seconds}s after leaving instance) — retrying step",
                 Task.CfcId, failures, limit, GracePeriod.TotalSeconds);

@@ -1,3 +1,5 @@
+- Bug fix: "Gnome Ore Heroes" also goes after the second kind of enemy.
+- Bug fix: "A Visit to the Nu Mou" stays off the mount so the fae cloak doesn't break, and asks Urianger for a new one when you were sent back.
 - Feature: Routes for 65 more side quests, made from the game's own data and not tried in the game yet.
 - Feature: Nine society quests that need a FATE are no longer disabled.
 - Improvement: The notes of 13 crafter class quests say that the materia is attached for you.

@@ -22,6 +22,7 @@ internal sealed class MovementController
     private Task? _route;
     private Func<Task>? _again;
     private bool _steppingBack;
+    private bool _optional;
 
     // True until Update has seen how the route ended, so a failed route can't pass as arrival.
     public bool IsPathRunning => _route != null;
@@ -84,7 +85,8 @@ internal sealed class MovementController
             var failure = CreateFailure(_route.IsCanceled ? PathfindingFailureReason.Cancelled : PathfindingFailureReason.ProviderFault,
                 "MappingTheRealm could not finish the route", _route.Exception?.GetBaseException());
             ClearLocalState();
-            throw failure;
+            GiveUp(failure);
+            return;
         }
 
         if (_route.IsCompleted)
@@ -112,8 +114,17 @@ internal sealed class MovementController
             case WallWatch.EResult.Enough:
                 var failure = CreateFailure(PathfindingFailureReason.ProviderFault, "The way is blocked by something invisible");
                 Stop();
-                throw failure;
+                GiveUp(failure);
+                break;
         }
+    }
+
+    // A fight goes on without the few steps that weren't possible.
+    private void GiveUp(PathfindingException failure)
+    {
+        if (!_optional)
+            throw failure;
+        logger.LogInformation("Didn't get there, going on without it: {Reason}", failure.InnerException?.Message ?? failure.Message);
     }
 
     private bool HasArrived(DestinationData destination)
@@ -169,6 +180,7 @@ internal sealed class MovementController
         bool elsewhere = territory != clientState.TerritoryType;
         MappingTheRealmIpc.MovementOptions? travel = OptionsFor(type, options.MayRide, options.MayLand);
         StartedAt = DateTime.Now;
+        _optional = options.Optional;
         DestinationData destination = Destination;
         if (dataId is { } id && (elsewhere || ById(gameFunctions.FindObjectByDataId(id)?.ObjectKind)))
             _again = () => mappingTheRealm.Travel(territory, to, id, range, Jumps(travel));
@@ -298,6 +310,8 @@ internal sealed class MovementController
         public float? StopDistance { get; init; }
         public float? VerticalStopDistance { get; init; }
         public bool MayRide { get; init; }
+        // Not getting there is no reason to stop.
+        public bool Optional { get; init; }
         public bool MayLand { get; init; }
         public ulong? TargetId { get; init; }
     }
