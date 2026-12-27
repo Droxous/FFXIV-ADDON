@@ -294,6 +294,10 @@ internal static class Craft
         private IReadOnlyList<CraftingItem> _itemTargets = [];
         private int[] _previousCounts = [];
         private Progress _progress = null!;
+        // One craft takes a minute or two.
+        private static readonly TimeSpan NothingMadeLimit = TimeSpan.FromMinutes(20);
+        private TimeSpan _madeAt;
+        private int _made;
         private readonly Stopwatch _elapsed = new();
         private Guid? _operationId;
         private byte? _startSequence;
@@ -397,6 +401,8 @@ internal static class Craft
             _startSequence = QuestSequence;
             // Artisan has no cancel for just our work.
             _elapsed.Restart();
+            _madeAt = TimeSpan.Zero;
+            _made = MadeOfAnyQuality();
             _operationId = state.Id ??
                 throw new TaskException(_LE("Crafting work was not tracked; check Artisan before restarting"));
             ArtisanStatus status = artisanIpc.GetStatus();
@@ -428,6 +434,14 @@ internal static class Craft
                 }
             }
 
+            if (MadeOfAnyQuality() is var made && made != _made)
+                (_made, _madeAt) = (made, _elapsed.Elapsed);
+            if (status == ArtisanStatus.Busy && _elapsed.Elapsed - _madeAt > NothingMadeLimit)
+            {
+                artisanIpc.StopCrafting();
+                throw new TaskException(_LE("Artisan made nothing for {0} minutes", (int)NothingMadeLimit.TotalMinutes));
+            }
+
             bool finished;
             try
             {
@@ -457,6 +471,9 @@ internal static class Craft
 
             return ETaskResult.StillRunning;
         }
+
+        // A low quality one counts too: it shows that Artisan works.
+        private int MadeOfAnyQuality() => _itemTargets.Sum(x => Inventory.Count(x.ItemId));
 
         public void StopNow() => state.Abandon(_operationId);
 
@@ -526,7 +543,7 @@ internal static class Craft
                     itemId => gatherChill.CanGather(itemId) && gatheringData.CanReach(itemId, level)));
             List<CraftPlan.Material> plan = result.Materials;
             if (plan.Count == 0)
-                return CraftParts(targets, result.Crafts, craftedHere);
+                return CraftParts(targets, result.Crafts, craftedHere, job);
 
             string goal = Names(targets.Select(x => (x.ItemId, x.ItemCount)));
             List<CraftPlan.Material> missing = [.. plan.Where(x => x.Source == CraftPlan.ESource.Missing)];
@@ -565,7 +582,7 @@ internal static class Craft
             return tasks;
         }
 
-        private List<ITask>? CraftParts(IReadOnlyList<CraftingItem> targets, List<CraftPlan.Step> crafts, uint? craftedHere)
+        private List<ITask>? CraftParts(IReadOnlyList<CraftingItem> targets, List<CraftPlan.Step> crafts, uint? craftedHere, Job job)
         {
             List<CraftPlan.Step> parts = [.. crafts.Where(x => x.ItemId != craftedHere)];
             if (parts.Count == 0)
@@ -575,7 +592,8 @@ internal static class Craft
 
             logger.LogInformation("Crafting parts one at a time: {Parts}",
                 string.Join(", ", parts.Select(x => string.Create(CultureInfo.InvariantCulture, $"{x.Runs}x recipe {x.RecipeId} ({x.ItemId})"))));
-            _next = Task with { Prepared = true, Crafted = true };
+            // Artisan switches jobs for the parts.
+            _next = Task with { Prepared = true, Crafted = true, Crafter = job };
             List<ITask> tasks = [];
             foreach (CraftPlan.Step step in parts)
             {

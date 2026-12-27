@@ -157,6 +157,7 @@ internal sealed class Planner : IDisposable
         }
 
         _stopPolicy.CancelEnding();
+        _runKeeper.Forget();
         _leveling.Begin();
         foreach (IGoalRunner runner in _runners.Values)
             runner.Begin();
@@ -301,7 +302,7 @@ internal sealed class Planner : IDisposable
             return;
 
         _nextTry = now + Settle;
-        if (_configuration.Plan.StopAfterHours > 0 && now - _startedAt > TimeSpan.FromHours(_configuration.Plan.StopAfterHours))
+        if (PlanOvertime(now) > TimeSpan.Zero)
         {
             Finish(_LF("Plan ended after {0} hours", _configuration.Plan.StopAfterHours), finished: true);
             return;
@@ -480,6 +481,11 @@ internal sealed class Planner : IDisposable
         Next(now + Settle);
     }
 
+    // How long ago the whole plan should have ended.
+    private TimeSpan PlanOvertime(DateTime now) => _configuration.Plan.StopAfterHours is > 0 and var hours
+        ? now - _startedAt - TimeSpan.FromHours(hours)
+        : TimeSpan.Zero;
+
     private void WatchQuests(DateTime now)
     {
         Entry entry = _entry!;
@@ -492,10 +498,15 @@ internal sealed class Planner : IDisposable
                 return;
             }
 
-            if (entry.Goal.Kind != EGoal.Story || entry.Goal.Minutes == 0 || !entry.IsLimitReached)
+            if (entry.Goal.Kind != EGoal.Story)
+                return;
+            TimeSpan over = PlanOvertime(now);
+            if (entry.Goal.Minutes > 0 && entry.Worked - TimeSpan.FromMinutes(entry.Goal.Minutes) is var goalOver && goalOver > over)
+                over = goalOver;
+            if (over <= TimeSpan.Zero)
                 return;
             _questController.StopAfterCurrentQuest = true;
-            if (entry.Worked > TimeSpan.FromMinutes(entry.Goal.Minutes) + FinishQuestTime)
+            if (over > FinishQuestTime)
                 _questController.StopForPass("Plan time limit");
             return;
         }
@@ -524,7 +535,7 @@ internal sealed class Planner : IDisposable
             return;
         }
 
-        if (entry.IsLimitReached)
+        if (entry.IsLimitReached || PlanOvertime(now) > TimeSpan.Zero)
             Done(entry, _L("Done"), until: null);
         else if (stop == null || stop.Kind != QuestController.FinishedReason)
             Fail(entry, stop?.Detail ?? stop?.Reason ?? _L("It stopped"));

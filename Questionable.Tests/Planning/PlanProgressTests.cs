@@ -90,6 +90,20 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void BlockedGoal_DoesNotStopTheRepeat()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Cactpot }, new() { Kind = EGoal.Dungeon, Count = 1 });
+        PlanProgress.Finish(plan.Entries[1], "Done");
+        for (int i = 0; i < PlanProgress.MaxBlocks; i++)
+        {
+            Assert.False(plan.CanRestart);
+            PlanProgress.Block(plan.Entries[0], Now.AddMinutes(20), "x");
+        }
+
+        Assert.True(plan.CanRestart);
+    }
+
+    [Fact]
     public void DoneToday_DoesNotStopTheRepeat()
     {
         PlanProgress plan = Create(new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Dungeon, Count = 1 });

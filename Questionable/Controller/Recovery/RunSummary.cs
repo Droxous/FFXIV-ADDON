@@ -44,6 +44,7 @@ internal sealed class RunSummary : IDisposable
     private DateTime _activeAt;
     private DateTime _toldAt;
     private DateTime _nextRead;
+    private bool _wasGoing;
     private ulong? _character;
     private short[] _levels = [];
     private long _gil;
@@ -115,6 +116,14 @@ internal sealed class RunSummary : IDisposable
 
         _nextRead = now + ReadEvery;
         ulong? character = _clientState.IsLoggedIn ? CharacterRun.CurrentId : null;
+        // Logging in again can take hours when the servers are down.
+        if (character == null && _startedAt != null && (HasPlan?.Invoke() == true || _runKeeper.IsWaiting))
+        {
+            _activeAt = now;
+            _lost += ReadEvery;
+            return;
+        }
+
         // Each character gets its own totals. A lost connection doesn't end them.
         if (_startedAt != null && (character is { } id && id != _character || now - _activeAt > SessionEnd))
             End();
@@ -135,7 +144,11 @@ internal sealed class RunSummary : IDisposable
         // Reads are this far apart.
         if (_runKeeper.IsWaiting || _questController.IsRecovering)
             _lost += ReadEvery;
-        if (!active && !_runKeeper.IsWaiting)
+        // One more read after the end, for what came with the last quest.
+        bool goesOn = active || _runKeeper.IsWaiting;
+        bool wasGoing = _wasGoing;
+        _wasGoing = goesOn;
+        if (!goesOn && !wasGoing)
             return;
 
         _totals = Read();
@@ -165,6 +178,7 @@ internal sealed class RunSummary : IDisposable
         _fates = _fateHunt.Finished;
         _quests = _duties = _deaths = 0;
         _lost = TimeSpan.Zero;
+        _wasGoing = true;
         _savedAt = now;
         _totals = null;
     }

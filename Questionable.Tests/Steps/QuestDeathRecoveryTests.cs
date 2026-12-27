@@ -41,6 +41,16 @@ public sealed class QuestDeathRecoveryTests
         Assert.Empty(host.Effects);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void EmptyQueue_RecoversInARun(bool manual, bool expected)
+    {
+        var host = new RecoveryHost { IsManual = manual, IsUnconscious = true };
+        Assert.Equal(expected, host.Recovery.Update(host));
+        Assert.Equal(expected, host.Recovery.IsRecovering);
+    }
+
     [Fact]
     public void ClosedWindow_KeepsManualRecovery()
     {

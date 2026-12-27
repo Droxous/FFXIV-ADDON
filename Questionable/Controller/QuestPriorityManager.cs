@@ -141,6 +141,7 @@ internal sealed class QuestPriorityManager(
 
         _acceptOnly.Remove(elementId);
         _times.Remove(elementId);
+        _redoing.Remove(elementId);
     }
 
     public void Move(int oldIndex, int newIndex)
@@ -152,6 +153,9 @@ internal sealed class QuestPriorityManager(
         _quests.RemoveAt(oldIndex);
         _quests.Insert(newIndex, quest);
     }
+
+    // The journal of the next character, or an empty one during a login, says nothing about these.
+    public void ForgetRedoing() => _redoing.Clear();
 
     // A repeatable stays complete in the game, so a redone one is dropped once it leaves the journal.
     public void DropRedone(Func<ElementId, bool> isAccepted)
@@ -184,6 +188,7 @@ internal sealed class QuestPriorityManager(
         _quests.Clear();
         _acceptOnly.Clear();
         _times.Clear();
+        _redoing.Clear();
     }
 
     public void Import(IEnumerable<ElementId> questIds)

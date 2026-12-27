@@ -713,6 +713,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             if (!_clientState.IsLoggedIn)
             {
                 ResetState();
+                _priorityManager.ForgetRedoing();
                 DebugState = _L("Not logged in");
                 return;
             }

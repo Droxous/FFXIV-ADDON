@@ -116,6 +116,25 @@ internal sealed class QuestFunctions
         return internalQuest;
     }
 
+    // The quest that is done in place of this story quest. GetCurrentQuest swaps them.
+    private QuestId? StandIn(ElementId story)
+    {
+        ushort quest = 0;
+        if (story.Value == 681 && !IsQuestAccepted(story) && !IsQuestComplete(story))
+            quest = configuration.General.GrandCompany switch
+            {
+                GrandCompany.None => _randomCompanyQuest ?? 0,
+                GrandCompany.TwinAdder => 680,
+                GrandCompany.ImmortalFlames => 682,
+                _ => 0,
+            };
+        else if (story.Value == 3856 && !state.IsMountUnlocked(1) && ChocoboQuest() is var chocobo && !state.IsQuestComplete(chocobo))
+            quest = chocobo;
+        else if (WhiteWolfGateQuests.Contains(story.Value) && !state.IsAetheryteUnlocked(EAetheryteLocation.GridaniaWhiteWolfGate))
+            quest = 802;
+        return quest == 0 ? null : new(quest);
+    }
+
     // Set on start, not on pick: the carrying status comes a moment after the next pick (1344).
     internal ElementId? RunningQuest { get; set; }
 
@@ -132,7 +151,7 @@ internal sealed class QuestFunctions
     {
         ushort quest = ChocoboQuest();
         return quest != 0 && !state.IsMountUnlocked(1) && state.CompanySeals >= 200 &&
-               catalog.IsKnownQuest(new QuestId(quest)) && IsReadyToAcceptQuest(new QuestId(quest))
+               catalog.IsKnownQuest(new QuestId(quest)) && !IsSetAside(new QuestId(quest)) && IsReadyToAcceptQuest(new QuestId(quest))
             ? new QuestId(quest)
             : null;
     }
@@ -145,7 +164,8 @@ internal sealed class QuestFunctions
         // A turn-in would otherwise send the run off on side quests.
         (QuestReference msqQuest, string? _) = GetMainScenarioQuest();
         if (msqQuest.CurrentQuest != null && !catalog.IsKnownQuest(msqQuest.CurrentQuest) ||
-            SetAsideQuests.Contains(msqQuest.CurrentQuest, msqQuest.Sequence))
+            SetAsideQuests.Contains(msqQuest.CurrentQuest, msqQuest.Sequence) ||
+            msqQuest.CurrentQuest is { } story && StandIn(story) is { } standIn && IsSetAside(standIn))
             msqQuest = QuestReference.NoQuest(msqQuest.State);
 
         if (msqQuest.CurrentQuest != null && !IsQuestAccepted(msqQuest.CurrentQuest))
@@ -187,6 +207,7 @@ internal sealed class QuestFunctions
                     .Concat(state.NormalQuests.Where(x => !x.IsHidden)
                         .Select(x => (Quest: (ElementId)new QuestId(x.QuestId), x.Sequence)))
                     .Where(quest => quest.Quest != firstTrackedQuest && catalog.IsKnownQuest(quest.Quest) &&
+                                    !SetAsideQuests.Contains(quest.Quest, quest.Sequence) &&
                                     CommonTurnIn(quest.Quest) == firstTrackedAlliedSociety)
                     .DistinctBy(x => x.Quest)];
                 if (sameSocietyQuests.Count > 0)
@@ -572,6 +593,7 @@ internal sealed class QuestFunctions
     }
 
     private (ElementId Msq, ElementId Quest)? _classQuestFirst;
+    private CachedValue<List<ElementId>> _classQuests = new(ttlSeconds: 2);
 
     private ElementId? GetClassQuestFirst(ElementId msq)
     {
@@ -584,7 +606,7 @@ internal sealed class QuestFunctions
         if (!CanReturnTo(msqStart?.TerritoryId))
             return null;
 
-        List<ElementId> classQuests = GetPriorityQuests(onlyClassAndRoleQuests: true);
+        List<ElementId> classQuests = _classQuests.Get(() => GetPriorityQuests(onlyClassAndRoleQuests: true));
         ElementId? pick = classQuests.FirstOrDefault(CanContinue) ?? NextPriorityQuests
             .Where(x => x.IsAvailable && classQuests.Contains(x.QuestId) && !IsSetAside(x.QuestId))
             .Select(x => x.QuestId)

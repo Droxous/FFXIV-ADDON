@@ -1,3 +1,23 @@
+- Bug fix: Quests that were skipped after failing are no longer picked again at once. This held up the story at the chocobo quest and the Grand Company choice, and society dailies.
+- Bug fix: A character that dies while a quest waits for its next part returns home and carries on.
+- Bug fix: A mark that defeats you in a hunt is left out for 2 hours instead of being tried all night.
+- Bug fix: A repeating plan starts over even when one of its goals can't be done.
+- Bug fix: 'End the plan after hours' also ends a long story run. The quest that is going gets time to finish.
+- Bug fix: The daily start waits for a running character list, gives its warning again after a delay, and an older waiting run no longer gets in the way of a plan.
+- Bug fix: Crafting and buying that get nowhere are stopped and tried again, after 20 and 15 minutes.
+- Bug fix: Crafting keeps the job you picked when another job has to make a part first.
+- Bug fix: The fight goes on after using a quest item when another enemy attacks.
+- Bug fix: The last way out of a bad spot, a teleport, waits until the character stands still.
+- Bug fix: Getting off a mount over a place where it can't land is given up after 20 seconds.
+- Bug fix: A purchase below the minimum balance set in Knightshopper says so instead of blocking the run.
+- Bug fix: Levequests stop at the number you set, and look again shortly after the allowances come back.
+- Bug fix: The summary of the last run survives a long disconnect and includes the last quest.
+- Bug fix: The character list goes on after a failed return from AutoRetainer, and starts with fresh dungeon tries for each character.
+- Bug fix: A repeatable quest in Priority Quests is no longer counted as done after a login or character switch.
+- Bug fix: One broken file in your own Quests folder no longer keeps the others from loading.
+- Change: Green and better gear stays in a full Armoury Chest while a plan hands in gear for seals, so nothing you kept gets handed in.
+- Change: AutoRetainer's pass over all characters doesn't start during a plan. The plan still sends out the retainers of the character it plays.
+- Change: Picking the next quest takes less work on every frame.
 - Change: Tireless stands at a random free spot near a quest NPC, instead of the same place every time. From Questionable 16.1.0.4.
 - Bug fix: A skill is used on a quest target right away when you're already close enough, also when the target hangs high up. From Questionable 16.1.0.4.
 - Bug fix: Buying gear, repairing, returning after a knock-out and the activities of a plan no longer say yes to a party invite or another player's request that happens to be open. Partly from Questionable 16.1.0.4.

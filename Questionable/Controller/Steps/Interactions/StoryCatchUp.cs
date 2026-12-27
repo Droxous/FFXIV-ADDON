@@ -20,8 +20,8 @@ internal sealed class StoryCatchUp(
 {
     private const int MaxRunsWithoutGain = 5;
     private const int EarSlot = 8, NeckSlot = 9, WristSlot = 10, RingSlot = 11, OtherRingSlot = 12;
-    private readonly Dictionary<uint, int> _boughtAt = [];
-    private readonly Dictionary<uint, (int Runs, int ItemLevel, int Tomestones)> _gearRuns = [];
+    private readonly Dictionary<(ulong Character, Job Job, uint Duty), int> _boughtAt = [];
+    private readonly Dictionary<(ulong Character, Job Job, uint Duty), (int Runs, int ItemLevel, int Tomestones)> _gearRuns = [];
 
     public bool Enabled => configuration.Duties.CatchUpForStory && configuration.Duties.RunInstancedContentWithAutoDuty;
 
@@ -82,16 +82,18 @@ internal sealed class StoryCatchUp(
     {
         string reason = _LF("'{0}' needs item level {1} (you have {2})", duty.Name, duty.RequiredItemLevel, itemLevel);
         int tomestones = Tomestones();
+        // Another character or job starts with its own gear.
+        var key = (CharacterRun.CurrentId ?? 0, CurrentJob, duty.Id);
         List<ITask> buys = AccessoryBuys(playerLevel);
-        if (buys.Count > 0 && _boughtAt.GetValueOrDefault(duty.Id, -1) != tomestones)
+        if (buys.Count > 0 && _boughtAt.GetValueOrDefault(key, -1) != tomestones)
         {
-            _boughtAt[duty.Id] = tomestones;
+            _boughtAt[key] = tomestones;
             chatGui.Print(_LF("{0}: buying {1} accessories with tomestones.", reason, buys.Count),
                 CommandHandler.MessageTag, CommandHandler.TagColor);
             return [.. buys, new EquipRecommended.EquipTask(), new Replan()];
         }
 
-        (int runs, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(duty.Id, (0, itemLevel, tomestones));
+        (int runs, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(key, (0, itemLevel, tomestones));
         if (Gained(itemLevel, lastItemLevel, buys.Count > 0, tomestones, lastTomestones))
             runs = 0;
         if (runs >= MaxRunsWithoutGain)
@@ -100,11 +102,13 @@ internal sealed class StoryCatchUp(
         if (LevelRun(reason, playerLevel) is not { } run)
             return null;
 
-        _gearRuns[duty.Id] = (runs + 1, itemLevel, tomestones);
+        _gearRuns[key] = (runs + 1, itemLevel, tomestones);
         return [.. run, new Replan()];
     }
 
     public short? ItemLevel() => Duty.StartAutoDutyExecutor.GetItemLevel(gearStats);
+
+    private static unsafe Job CurrentJob => (Job)PlayerState.Instance()->CurrentClassJobId;
 
     private unsafe int Tomestones()
     {
@@ -118,7 +122,7 @@ internal sealed class StoryCatchUp(
 
     private unsafe List<ITask> AccessoryBuys(int playerLevel)
     {
-        Job job = (Job)PlayerState.Instance()->CurrentClassJobId;
+        Job job = CurrentJob;
         InventoryContainer* equipped = InventoryManager.Instance()->GetInventoryContainer(InventoryType.EquippedItems);
         if (equipped == null)
             return [];
