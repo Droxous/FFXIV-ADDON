@@ -21,6 +21,7 @@ internal sealed class MovementController
 
     private Task? _route;
     private Func<Task>? _again;
+    private bool _steppingBack;
 
     // True until Update has seen how the route ended, so a failed route can't pass as arrival.
     public bool IsPathRunning => _route != null;
@@ -41,9 +42,18 @@ internal sealed class MovementController
             return;
         }
 
+        if (_steppingBack)
+        {
+            if (walls.StepsBack())
+                return;
+            _steppingBack = false;
+            _route = _again!();
+            return;
+        }
+
         if (_route.IsFaulted && MappingTheRealmIpc.FailureCode(_route.Exception) is var code && (walls.GaveUp(code) || walls.AllowJumps(code)))
         {
-            _route = _again!();
+            _steppingBack = true;
             return;
         }
 
@@ -96,7 +106,7 @@ internal sealed class MovementController
         switch (walls.Update())
         {
             case WallWatch.EResult.Avoided:
-                _route = _again!();
+                _steppingBack = true;
                 break;
 
             case WallWatch.EResult.Enough:
@@ -169,6 +179,7 @@ internal sealed class MovementController
         else
             _again = () => GoNear(destination, travel);
         walls.Begin();
+        _steppingBack = false;
         _route = _again();
     }
 
@@ -269,6 +280,7 @@ internal sealed class MovementController
     {
         Destination = null;
         _route = null;
+        _steppingBack = false;
     }
 
     public sealed record DestinationData(
