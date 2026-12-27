@@ -29,8 +29,9 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     [EzIPC("FollowObject")] private readonly Func<ulong, float, float, bool, MovementOptions?, Task> _followObject = null!;
     [EzIPC("GetObjectLocations")] private readonly Func<uint, CancellationToken, Task<(uint TerritoryId, Vector3 Position)[]>> _getObjectLocations = null!;
     [EzIPC("GetLastRouteFailure")] private readonly Func<(string Code, string Message, string Report)> _getLastRouteFailure = null!;
-    // Only Tireless Navigation answers this one.
+    // Only Tireless Navigation answers these two.
     [EzIPC("GetRouteOwner")] private readonly Func<string> _getRouteOwner = null!;
+    [EzIPC("GetProblemReport")] private readonly Func<string> _getProblemReport = null!;
     [EzIPC("GetNavigationStatus")] private readonly Func<string> _getNavigationStatus = null!;
     [EzIPC("GetTravelSettings")] private readonly Func<string> _getTravelSettings = null!;
     [EzIPC("Stop")] private readonly Action _stop = null!;
@@ -271,6 +272,9 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
         IpcInvoke.SafeFunc(() => _getObjectLocations(dataId, CancellationToken.None), Task.FromResult<(uint, Vector3)[]>([]));
 
     public (string Code, string Message, string Report) GetLastFailure() => IpcInvoke.SafeFunc(() => _getLastRouteFailure(), ("", "", ""));
+
+    // Where the character got stuck and what was tried there. Has no names in it.
+    public string GetStuckPlaces() => IpcInvoke.SafeFunc(() => _getProblemReport(), "");
 
     public string? GetTravelSettings() => IpcInvoke.SafeFunc<string?>(() => _getTravelSettings(), null);
 

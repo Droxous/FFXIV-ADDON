@@ -33,6 +33,7 @@ internal static class TroubleshootingReport
         public IReadOnlyList<string> Plan { get; init; } = [];
         public IReadOnlyList<string> RunLog { get; init; } = [];
         public IReadOnlyList<RecentLog.Entry> Log { get; init; } = [];
+        public string StuckPlaces { get; init; } = "";
         public IReadOnlyList<string> PrivateTexts { get; init; } = [];
         public DateTime NowUtc { get; init; }
     }
@@ -101,6 +102,10 @@ internal static class TroubleshootingReport
                 text.Append(CultureInfo.InvariantCulture, $"-{Age(input.NowUtc - entry.Time)} {LevelTag(entry.Level)} {Clean(entry.Message)}\n");
         }
 
+        // Last, because it can be long.
+        if (input.StuckPlaces.Length > 0)
+            text.Append("\nStuck places:\n").Append(Block(input.StuckPlaces)).Append('\n');
+
         return text.ToString().TrimEnd() + "\n";
     }
 
@@ -135,7 +140,7 @@ internal static class TroubleshootingReport
 
     internal static string? FailedRoutes(IEnumerable<string> newestFirst, IReadOnlyList<string> privateTexts)
     {
-        string text = LogText(newestFirst.Where(x => x.Contains("\nCaller: Questionable", StringComparison.Ordinal))
+        string text = LogText(newestFirst.Where(x => x.Contains("\nCaller: " + Brand.Name, StringComparison.Ordinal))
             .Take(FailedRoutesKept), privateTexts);
         return text.Length == 0 ? null : text;
     }

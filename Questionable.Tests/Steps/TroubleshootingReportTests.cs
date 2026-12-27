@@ -122,6 +122,20 @@ public sealed class TroubleshootingReportTests
     }
 
     [Fact]
+    public void StuckPlaces_ComeLast()
+    {
+        string report = TroubleshootingReport.Build(new()
+        {
+            Log = [Line(1, "last line")],
+            StuckPlaces = "2 records\r\n\nPLACES\n2x Central Thanalan (141)\n",
+            NowUtc = Now,
+        });
+
+        Assert.EndsWith("last line\n\nStuck places:\n  2 records\n  \n  PLACES\n  2x Central Thanalan (141)\n", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stuck places", TroubleshootingReport.Build(new() { NowUtc = Now }), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ShortUserName_KeepsReportReadable()
     {
         string report = TroubleshootingReport.Build(new()
@@ -300,7 +314,7 @@ public sealed class TroubleshootingReportTests
     public void FailedRoutes_NewestOwnTen()
     {
         IEnumerable<string> reports = Enumerable.Range(1, 12)
-            .Select(x => string.Create(CultureInfo.InvariantCulture, $"route report\nCaller: Questionable\nFrom: Alt Name {x};"))
+            .Select(x => string.Create(CultureInfo.InvariantCulture, $"route report\nCaller: Tireless\nFrom: Alt Name {x};"))
             .Prepend("route report\nCaller: AutoDuty\n");
 
         string text = TroubleshootingReport.FailedRoutes(reports, ["Alt Name"])!;

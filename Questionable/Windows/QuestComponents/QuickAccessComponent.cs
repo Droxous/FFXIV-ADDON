@@ -356,6 +356,7 @@ internal sealed class QuickAccessComponent
             Plan = DescribePlan(),
             RunLog = [.. runLog.Entries.TakeLast(RunLogLines).Select(x => x.Line)],
             Log = recentLog.GetEntries(),
+            StuckPlaces = mappingTheRealm.GetStuckPlaces(),
             // Log lines can name alts.
             PrivateTexts = [player?.Name.TextValue ?? string.Empty, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName,
                 .. autoRetainer.GetCharacters().Select(x => x.Name)],

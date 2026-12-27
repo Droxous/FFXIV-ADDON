@@ -1,1 +1,3 @@
-- Feature: Fishing works with Tireless Navigation. WahTools only walks with MappingTheRealm, so the plugin switches to that one before fishing and back afterwards. Install both, and leave MappingTheRealm turned off.
+- Feature: The report now ends with the places where your character got stuck and what was tried there. This needs Tireless Navigation 2.2.1.0.
+- Bug fix: The settings of Tireless Navigation are now checked too, not only those of MappingTheRealm. You are warned before a run when its help against getting stuck is off.
+- Bug fix: Failed routes are in the report file again.
