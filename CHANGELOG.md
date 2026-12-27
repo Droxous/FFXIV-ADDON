@@ -1,3 +1,3 @@
-- Bug fix: A shortcut that doesn't work, such as a jump over a rope or onto planks, is no longer tried again and again. After a few seconds the route goes on without jumps, and Tireless remembers that for this place.
-- Bug fix: Hopping at the same place counts as being stuck.
-- Bug fix: A blocked spot is still avoided when the next try starts, also if the last one never arrived.
+- Bug fix: New gear is put on before the next step of a quest, also when it came from a quest reward, a coffer or a level-up. Before, that only happened ahead of fights and duties.
+- Bug fix: A high quality version of a worn piece and the second of two equal rings are put on, too.
+- Bug fix: Putting on recommended gear waits for conversations and casts to end, and is tried again when the game refuses it.

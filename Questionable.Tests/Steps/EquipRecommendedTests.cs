@@ -25,7 +25,7 @@ public sealed class EquipRecommendedTests
     public EquipRecommendedTests()
     {
         _configuration.General.GearsetUpdateSource = EGearsetUpdateSource.Stylist;
-        _executor = new(Substitute.For<IChatGui>(), _condition, Substitute.For<IDataManager>(), _configuration, null!,
+        _executor = new(Substitute.For<IChatGui>(), _condition, Substitute.For<IDataManager>(), _configuration, null!, new GearCheck(),
             NullLogger<EquipRecommended.EquipExecutor>.Instance, _clock);
         _condition[ConditionFlag.InCombat].Returns(true);
         Assert.False(_executor.Start(new EquipRecommended.EquipTask()));
@@ -47,6 +47,37 @@ public sealed class EquipRecommendedTests
 
         Assert.Equal(submitted ? 1 : 0, _requests);
         Assert.Equal(EGearsetUpdateSource.Stylist, _configuration.General.GearsetUpdateSource);
+    }
+
+    [Fact]
+    public void SecondRing_IsMissing()
+    {
+        Assert.Equal([7u], EquipRecommended.NotWorn([5, 7, 7], [7, 5, 0]));
+        Assert.Empty(EquipRecommended.NotWorn([7, 7], [7, 0, 7]));
+        // High quality.
+        Assert.Equal([1_000_005u], EquipRecommended.NotWorn([1_000_005], [5]));
+    }
+
+    [Fact]
+    public void PuttingOn_IsNoChange()
+    {
+        Assert.Equal(GearCheck.Sum([1, 2, 1_000_003]), GearCheck.Sum([1_000_003, 1, 2]));
+        Assert.NotEqual(GearCheck.Sum([1, 4]), GearCheck.Sum([2, 3]));
+    }
+
+    [Theory]
+    [InlineData(EInteractionType.AcceptQuest, EInteractionType.Interact, true)]
+    [InlineData(EInteractionType.AcceptQuest, EInteractionType.EquipItem, false)]
+    [InlineData(EInteractionType.AcceptQuest, EInteractionType.UnequipItem, false)]
+    [InlineData(EInteractionType.AcceptQuest, EInteractionType.Craft, false)]
+    [InlineData(EInteractionType.Combat, EInteractionType.Interact, false)]
+    public void NewGear_LeavesQuestGearAlone(EInteractionType type, EInteractionType later, bool expected)
+    {
+        QuestStep step = new() { InteractionType = type };
+        var quest = QuestTestData.CreateQuest(new QuestId(1122),
+            new QuestSequence { Sequence = 0, Steps = [step] }, new QuestSequence { Sequence = 1, Steps = [new QuestStep { InteractionType = later }] });
+
+        Assert.Equal(expected, EquipRecommended.WhenNew.Fits(quest, step));
     }
 
     [Theory]
