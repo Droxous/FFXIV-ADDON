@@ -322,7 +322,7 @@ public sealed class TravelTests
         Assert.Equal(expected, Travel.Executor.KeepsGuise(inStepZone, guised, walk));
 
     [Theory]
-    [InlineData(true, 4, false)]
+    [InlineData(true, 2, false)]
     [InlineData(true, 6, true)]
     [InlineData(false, 6, false)]
     [InlineData(false, 13, true)]

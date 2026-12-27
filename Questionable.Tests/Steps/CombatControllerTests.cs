@@ -40,4 +40,13 @@ public sealed class CombatControllerTests
     [InlineData(Job.BLU, false)]
     public void HandOrLandJob_CantFight(Job job, bool expected) =>
         Assert.Equal(expected, CombatController.CantFight(job));
+
+    [Theory]
+    [InlineData(true, false, 0, CombatController.EKill.Last)]
+    [InlineData(false, false, 0.5, CombatController.EKill.NotCounted)]
+    [InlineData(false, true, 0.5, CombatController.EKill.None)]
+    // The corpse of an enemy that doesn't count held up the fight until it was gone.
+    [InlineData(false, false, 2, CombatController.EKill.None)]
+    internal void Corpse_HoldsUpNothing(bool needsNoMore, bool counted, double seconds, CombatController.EKill expected) =>
+        Assert.Equal(expected, CombatController.JudgeKill(needsNoMore, counted, TimeSpan.FromSeconds(seconds)));
 }

@@ -20,7 +20,7 @@ internal static class WaitAtEnd
                 QuestWorkUtils.HasCompletionFlags(step.CompletionQuestVariablesFlags))
             {
                 CompletionFlags task = new((QuestId)quest.Id, step);
-                WaitDelay delay = new();
+                WaitDelay delay = step.InteractionType == EInteractionType.Combat ? AfterFight() : new();
                 return [task, delay, Next(quest, sequence)];
             }
 
@@ -33,9 +33,8 @@ internal static class WaitAtEnd
                     WaitCondition.Task notInCombat = new(() => !condition[ConditionFlag.InCombat], "Wait(not in combat)");
                     return
                     [
-                        new WaitDelay(TimeSpan.FromSeconds(1)),
+                        AfterFight(),
                         notInCombat,
-                        new WaitDelay(TimeSpan.FromSeconds(1)),
                         Next(quest, sequence)
                     ];
 
@@ -122,6 +121,9 @@ internal static class WaitAtEnd
                 return (lastPosition - currentPosition.Value).Length() > 2;
             }, $"Wait(tp away from {lastPosition.ToString("G5", CultureInfo.InvariantCulture)})");
         }
+
+        // More enemies may join. Longer isn't needed: the next step fights them too.
+        private static WaitDelay AfterFight() => new(TimeSpan.FromSeconds(0.3)) { InterruptOnDamage = true };
 
         private static NextStep Next(Quest quest, QuestSequence sequence) => new(quest.Id, sequence.Sequence);
     }
