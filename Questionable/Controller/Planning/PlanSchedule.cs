@@ -13,6 +13,7 @@ internal sealed class PlanSchedule : IDisposable
 
     private readonly Planner _planner;
     private readonly RunKeeper _runKeeper;
+    private readonly CharacterRun _characterRun;
     private readonly RunLog _runLog;
     private readonly Configuration _configuration;
     private readonly IChatGui _chatGui;
@@ -22,10 +23,11 @@ internal sealed class PlanSchedule : IDisposable
     private DateTime _nextCheck;
     private bool _told;
 
-    public PlanSchedule(Planner planner, RunKeeper runKeeper, RunLog runLog, Configuration configuration, IChatGui chatGui, IFramework framework)
+    public PlanSchedule(Planner planner, RunKeeper runKeeper, CharacterRun characterRun, RunLog runLog, Configuration configuration, IChatGui chatGui, IFramework framework)
     {
         _planner = planner;
         _runKeeper = runKeeper;
+        _characterRun = characterRun;
         _runLog = runLog;
         _configuration = configuration;
         _chatGui = chatGui;
@@ -103,7 +105,14 @@ internal sealed class PlanSchedule : IDisposable
         if (next - now > TellBefore)
             return;
 
-        if (!_planner.CanStart || !_runKeeper.CanResume)
+        // Between two characters of a list, nothing seems to run.
+        if (!_planner.CanStart || _characterRun.IsActive)
+        {
+            _told = false;
+            return;
+        }
+
+        if (!_runKeeper.CanResume)
             return;
 
         if (!_told)

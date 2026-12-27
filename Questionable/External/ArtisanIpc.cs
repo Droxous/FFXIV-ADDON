@@ -17,6 +17,7 @@ internal sealed class ArtisanIpc : Ipc, IDisposable
     [EzIPC("IsListPaused")] private readonly Func<bool> _isListPaused = null!;
     [EzIPC("IsListRunning")] private readonly Func<bool> _isListRunning = null!;
     [EzIPC("GetEnduranceStatus")] private readonly Func<bool> _getEnduranceStatus = null!;
+    [EzIPC("SetEnduranceStatus")] private readonly Action<bool> _setEnduranceStatus = null!;
     [EzIPC("IsBusy")] private readonly Func<bool> _isBusy = null!;
 
     public ArtisanIpc(ILogger<ArtisanIpc> logger, CraftingState operation, ICondition condition)
@@ -87,6 +88,10 @@ internal sealed class ArtisanIpc : Ipc, IDisposable
             return ArtisanStartResult.Failed;
         }
     }
+
+    // Only for work that Tireless started.
+    public void StopCrafting() =>
+        IpcInvoke.SafeAction(() => _setEnduranceStatus(false), _logger, "Could not stop Artisan");
 
     private ArtisanStartResult? CheckReady() => _operation.HasOperation ? ArtisanStartResult.Busy : GetStatus() switch
     {

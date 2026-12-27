@@ -35,4 +35,12 @@ public sealed class LeveGoalTests
     [InlineData(Job.FSH, true)]
     [InlineData(Job.WAR, false)]
     public void Leves_OnlyForWorkers(Job job, bool expected) => Assert.Equal(expected, LeveGoal.HasLeves(job));
+
+    [Theory]
+    [InlineData(0, 7, 3)]
+    [InlineData(4, 0, 3)]
+    [InlineData(4, 3, 1)]
+    [InlineData(4, 4, 3)]
+    [InlineData(1, 0, 1)]
+    public void Trip_TakesWhatIsLeft(int wanted, int done, int expected) => Assert.Equal(expected, LeveGoal.TripSize(wanted, done));
 }

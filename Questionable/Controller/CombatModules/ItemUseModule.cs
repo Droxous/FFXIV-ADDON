@@ -192,6 +192,9 @@ internal sealed class ItemUseModule(IServiceProvider serviceProvider, ICondition
         }
         else if (_rotationRunning)
             _delegate.Update(nextTarget);
+        // Another attacker after the item was used still has to be fought.
+        else if (!condition[ConditionFlag.Casting])
+            StartRotation();
     }
 
     public bool CanAttack(IBattleNpc target) => _delegate!.CanAttack(target);

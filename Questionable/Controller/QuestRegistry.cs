@@ -417,6 +417,10 @@ internal sealed class QuestRegistry : IDisposable
                 LoadQuestFromStream(fileInfo.Name, stream, source);
                 count += 1;
             }
+            catch (Exception e) when (source == Quest.ESource.UserDirectory)
+            {
+                _logger.LogError(e, "Skipping your quest path {FileName}, because it can't be read", fileInfo.FullName);
+            }
             catch (Exception e)
             {
                 throw new InvalidDataException($"Unable to load file {fileInfo.FullName}", e);

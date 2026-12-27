@@ -64,6 +64,12 @@ internal sealed class HuntGoal(
         {
             Tasks = [new HuntStep.Task(mark, CreateRoute(mark)), new Combat.Recheck()],
             Count = () => left - hunt.KillsLeft(mark),
+            // One that kills the player would otherwise be tried all night.
+            Ended = ok =>
+            {
+                if (!ok)
+                    sightings.NoteMissing(mark.TerritoryId, mark.NameId);
+            },
         };
     }
 

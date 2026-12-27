@@ -34,7 +34,7 @@ internal sealed class YesNoChoiceHandler : IDisposable
     private readonly Regex _ticketRegex;
     private bool _ticketHintShown;
     private readonly Regex _hqTradeRegex;
-    private readonly Regex _fcInviteRegex;
+    private readonly Regex[] _inviteRegexes;
     private readonly Regex[] _overCapRegexes;
     private QuestBattleConfirmation? _questBattleConfirmation;
 
@@ -79,7 +79,13 @@ internal sealed class YesNoChoiceHandler : IDisposable
 
         _ticketRegex = dataManager.GetRegex<Addon>(102686, addon => addon.Text, pluginLog)!;
         _hqTradeRegex = dataManager.GetRegex<Addon>(102434, addon => addon.Text, pluginLog)!;
-        _fcInviteRegex = dataManager.GetRegex<Addon>(2873, addon => addon.Text, pluginLog)!;
+        // Party, friend, linkshell, teleport, free company, alliance, custom match, PvP team, cross-world linkshell and fellowship.
+        _inviteRegexes = new uint[] { 120, 126, 134, 1800, 2873, 8538, 10717, 11787, 12134, 12945, 12973 }
+            .Select(row => dataManager.GetRegex<Addon>(row, addon => addon.Text, pluginLog))
+            .OfType<Regex>()
+            // A text of nothing but game values would fit every question.
+            .Where(x => !x.IsMatch(""))
+            .ToArray();
         _overCapRegexes = new uint[] { 4474, 4605, 4606, 4607, 4609, 5451, 5452, 5648, 5841, 12579, 13481 }
             .Select(row => dataManager.GetRegex<Addon>(row, addon => addon.Text, pluginLog))
             .OfType<Regex>()
@@ -139,6 +145,13 @@ internal sealed class YesNoChoiceHandler : IDisposable
         string? actualPrompt = AtkValueAdapter.ReadString(addonSelectYesno->AtkUnitBase.AtkValues[0]);
         if (actualPrompt == null)
             return;
+
+        // Some steps say yes to whatever is asked.
+        if (_inviteRegexes.Any(x => x.IsMatch(actualPrompt)))
+        {
+            _logger.LogInformation("Leaving another player's invite alone: {Prompt}", actualPrompt);
+            return;
+        }
 
         if (_chocoboNamingController.IsAwaitingYesNo)
         {

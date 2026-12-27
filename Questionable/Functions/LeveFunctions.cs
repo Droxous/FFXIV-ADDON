@@ -56,7 +56,7 @@ internal sealed unsafe class LeveFunctions(IDataManager dataManager)
     }
 
     // What the levemete in front of the player offers. Null while the list loads.
-    public static IReadOnlySet<uint>? Offered()
+    public static IReadOnlySet<uint>? Offered(IReadOnlyCollection<uint> known)
     {
         EventFramework* framework = EventFramework.Instance();
         if (framework == null)
@@ -70,7 +70,7 @@ internal sealed unsafe class LeveFunctions(IDataManager dataManager)
 
             GuildleveAssignmentEventHandler* levemete = (GuildleveAssignmentEventHandler*)handler;
             if (levemete->SheetWaiter != null)
-                return null;
+                continue;
 
             HashSet<uint> offered = [];
             foreach (var list in levemete->AssignmentLists)
@@ -78,7 +78,8 @@ internal sealed unsafe class LeveFunctions(IDataManager dataManager)
                     foreach (var part in group.SubLists)
                         foreach (var leve in part.Leves)
                             offered.Add(leve.LeveId);
-            if (offered.Count > 0)
+            // The list of another levemete in the zone can still be there.
+            if (offered.Overlaps(known))
                 return offered;
         }
 
