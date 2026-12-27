@@ -1,1 +1,2 @@
 - Feature: Nine society quests that need a FATE, like "Pulling Fangs", are no longer left out. The plugin waits up to 20 minutes for the FATE, does others nearby meanwhile, and keeps these quests for last. If the FATE doesn't come up, dailies carry on without it.
+- Feature: Routes for 65 more side quests, from the Ruby Sea to Kholusia, among them Heaven-on-High's first quest and the two market quizzes in Reunion. They are made from the game's own data and not tried in the game yet.

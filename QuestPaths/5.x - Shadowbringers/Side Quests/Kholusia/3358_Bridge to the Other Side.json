@@ -1,0 +1,48 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1027428,
+          "Position": [-295.766, 17.7462, 448.752],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 2010256,
+          "Position": [403.667, 45.2903, 62.1099],
+          "InteractionType": "Say",
+          "ChatMessage": {"Key": "TEXT_LUCKZA016_03358_SAYTODO_000_010"}
+        },
+        {
+          "Position": [403.667, 45.2903, 62.1099],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [11095, 11096],
+          "CombatDelaySecondsAtStart": 0
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1027428,
+          "Position": [-295.766, 17.7462, 448.752],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

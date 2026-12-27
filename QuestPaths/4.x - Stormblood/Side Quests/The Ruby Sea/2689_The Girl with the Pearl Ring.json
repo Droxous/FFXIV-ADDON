@@ -1,0 +1,63 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022106,
+          "Position": [30.1172, 16.8973, -625.861],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023488,
+          "Position": [573.327, 0.6962, 804.379],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022110,
+          "Position": [603.583, 0.9354, 867.984],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 2008379,
+          "Position": [494.591, 30.1703, 764.248],
+          "InteractionType": "Say",
+          "ChatMessage": {"Key": "TEXT_STMBDZ217_02689_SYSTEM_000_040"}
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022110,
+          "Position": [603.583, 0.9354, 867.984],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

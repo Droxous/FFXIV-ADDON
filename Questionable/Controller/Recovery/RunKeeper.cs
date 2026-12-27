@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using Dalamud.Utility;
+using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Shared;
 using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
 
@@ -439,7 +440,7 @@ internal sealed class RunKeeper : IDisposable
     {
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
         bool busy = _questController.HasExternalOperation || _questController.IsWaitingOnPlayer || !IsQuiet() ||
-                    _questController.SimulatedQuest != null || _objectTable[0] == null || task is WaitAtEnd.WaitDelay;
+                    _questController.SimulatedQuest != null || _objectTable[0] == null || task is WaitAtEnd.WaitDelay or SocietyFate.Task;
         // A fight can stand still for a while.
         TimeSpan limit = _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit;
         if (!_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, limit))

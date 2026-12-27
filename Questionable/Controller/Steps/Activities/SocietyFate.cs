@@ -41,11 +41,8 @@ internal static class SocietyFate
     {
         private const float KeepNear = 30;
         private static readonly FateClock Clock = new(TimeSpan.FromMinutes(LimitMinutes));
-        // A run that stands still in the same task for minutes counts as stuck.
-        private static readonly TimeSpan LookAgain = TimeSpan.FromMinutes(1);
         private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
 
-        private DateTime _lookAgainAt;
         private DateTime _nextCheck;
         private DateTime _nextWalk;
         private (ushort Id, string Name)? _next;
@@ -54,7 +51,6 @@ internal static class SocietyFate
 
         protected override bool Start()
         {
-            _lookAgainAt = DateTime.Now + LookAgain;
             _nextCheck = _nextWalk = DateTime.MinValue;
             _next = null;
             if (!HasItem)
@@ -100,7 +96,7 @@ internal static class SocietyFate
                 movement.NavigateTo(EMovementType.Quest, dataId: null, Task.Spot, new() { StopDistance = KeepNear / 3, VerticalStopDistance = float.MaxValue });
             }
 
-            return now >= _lookAgainAt && movement.Destination == null ? ETaskResult.CreateNewTasks : ETaskResult.StillRunning;
+            return ETaskResult.StillRunning;
         }
 
         private List<(FatePick.Option, float)> Running(IGameObject player) =>
@@ -111,7 +107,7 @@ internal static class SocietyFate
 
         public IEnumerable<ITask> CreateExtraTasks() => _next is { } fate
             ? [new FateStep.Task(fate.Id, fate.Name), new Combat.Recheck(), Task with { }]
-            : [Task with { }];
+            : [];
 
         public void StopNow()
         {
