@@ -1,5 +1,7 @@
 # Contributing
 
+> **Tireless is a fork.** Post problems and ideas for it on [this repository's issues page](https://github.com/Droxous/FFXIV-ADDON/issues). The Discord channels below belong to the original Questionable; use them only for problems that also happen there. The rules on AI usage apply here too.
+
 ## Discussion, questions and bug reports
 Our support community mainly resides in the [Punish discord server](https://discord.gg/Zzrcc8kmvy). One-off questions and brief discussion goes in [#questionable-general](https://discord.com/channels/1001823907193552978/1408201462722596945), while in-depth discussion and bug reports go in [#questionable-issues](https://discord.com/channels/1001823907193552978/1432814065226612787). Issues posted to GitHub or other places may not get a timely response, apologies.
 
