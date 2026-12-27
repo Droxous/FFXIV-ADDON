@@ -27,13 +27,20 @@
         {
           "Position": [12.30949, 4.2688856, 298.0603],
           "InteractionType": "Instruction",
-          "Comment": "Complete the Trial Levequest\nComplete manually or can use Battlevest"
+          "Comment": "Complete the Trial Levequest"
         }
       ]
     },
     {
       "Sequence": 255,
-      "Steps": []
+      "TerritoryId": 147,
+      "Steps": [
+        {
+          "DataId": 1002398,
+          "Position": [34.8973, 4.92865, 396.719],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
     }
   ]
 }

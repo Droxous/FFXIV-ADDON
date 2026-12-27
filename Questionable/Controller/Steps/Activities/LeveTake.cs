@@ -18,6 +18,9 @@ internal static class LeveTake
         public override string ToString() => $"TakeLeves({Job}, {Count})";
     }
 
+    internal static EMenu MenuOf(Job job) =>
+        !CombatController.CantFight(job) ? EMenu.Battlecraft : job <= Job.CUL ? EMenu.Tradecraft : EMenu.Fieldcraft;
+
     internal sealed unsafe class Executor(
         LeveFunctions leves,
         GameFunctions gameFunctions,
@@ -88,7 +91,7 @@ internal static class LeveTake
 
             if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectString>(out var menu) && menu.IsAddonReady)
             {
-                EMenu wanted = _finished ? EMenu.Leave : Task.Job.IsCrafter() ? EMenu.Tradecraft : EMenu.Fieldcraft;
+                EMenu wanted = _finished ? EMenu.Leave : MenuOf(Task.Job);
                 string text = leves.TextOf(wanted);
                 int entry = Array.FindIndex(menu.Entries, x => IsSame(x.Text, text));
                 if (entry < 0 && !_finished)
@@ -115,9 +118,12 @@ internal static class LeveTake
             return ETaskResult.StillRunning;
         }
 
-        // The kind of work first, then the job.
+        // The kind of work first, then the job. Leves for fighters are all in one list.
         private bool OpenTab(AtkUnitBase* window)
         {
+            if (MenuOf(Task.Job) == EMenu.Battlecraft)
+                return true;
+
             bool crafts = Task.Job.IsCrafter();
             uint kind = (Task.Level < 60, crafts) switch
             {

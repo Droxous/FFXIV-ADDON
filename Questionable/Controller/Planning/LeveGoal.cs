@@ -11,7 +11,7 @@ using PlanGoal = Questionable.Configuration.PlanGoal;
 
 namespace Questionable.Controller.Planning;
 
-// Takes levequests for a crafter or gatherer, does them and hands them in, until the allowances run out.
+// Takes levequests for a job, does them and hands them in, until the allowances run out.
 [RegisterSingleton<IGoalRunner, LeveGoal>(Duplicate = DuplicateStrategy.Append)]
 internal sealed class LeveGoal(
     LeveBook book,
@@ -29,6 +29,7 @@ internal sealed class LeveGoal(
     private const int PerTrip = 3;
     private const int MaxTries = 2;
     private const int MaxLooks = 40;
+    private const int MaxFighterLevel = 60;
     private const float TalkRange = 3;
     private static readonly TimeSpan LookAgain = TimeSpan.FromHours(1);
 
@@ -41,7 +42,7 @@ internal sealed class LeveGoal(
 
     public EGoal Kind => EGoal.Leves;
 
-    internal static bool HasLeves(Job job) => job is >= Job.CRP and <= Job.FSH;
+    internal static bool HasLeves(Job job) => job != Job.ADV;
 
     public void Begin()
     {
@@ -59,7 +60,7 @@ internal sealed class LeveGoal(
     {
         Job job = JobOf(goal);
         if (!HasLeves(job))
-            return GoalCheck.Blocked(_L("Pick a crafter or gatherer for levequests."));
+            return GoalCheck.Blocked(_L("Pick a job for levequests."));
         if (job.IsCrafter() && CraftGoal.CheckArtisan(artisan) is { } blocked)
             return blocked;
         if (job == Job.FSH && !feesh.IsAvailable())
@@ -70,6 +71,8 @@ internal sealed class LeveGoal(
         int level = JobLeveling.LevelOf(job);
         if (level == 0)
             return GoalCheck.Blocked(_LF("{0} isn't unlocked yet.", job));
+        if (!CombatController.CantFight(job) && level > MaxFighterLevel)
+            return GoalCheck.Blocked(_LF("Levequests for fighters end at level 58, so {0} gets next to nothing from them.", job));
         if (job != JobLeveling.CurrentJob && classJobUtils.GetJobGearSets(combatOnly: false).All(x => x.ClassJob != job))
             return GoalCheck.Blocked(_LF("No gearset found for {0}", job));
         if (Open(job, level).Any())
@@ -126,27 +129,28 @@ internal sealed class LeveGoal(
 
     // In the journal, for the job, and not given up on.
     private IEnumerable<Leve> Open(Job job, int level) => LeveFunctions.Accepted.Select(book.Find).OfType<Leve>()
-        .Where(x => x.Job == job && x.Level <= level && _fails.GetValueOrDefault(x.Id) < MaxTries && CanReach(x.Client.TerritoryId));
+        .Where(x => x.IsFor(job) && x.Level <= level && !x.IsTooWeakFor(level) && _fails.GetValueOrDefault(x.Id) < MaxTries && CanReach(x.Client.TerritoryId));
 
     // Where to take leves, best level first, with what could be offered there.
     private IEnumerable<(Levemete Levemete, List<Leve> Leves)> Offers(Job job, int level) => book.Levemetes
         .Where(x => DateTime.Now - _nothingAt.GetValueOrDefault((x.DataId, job)) > LookAgain && CanReach(x.TerritoryId) &&
                     questFunctions.IsQuestComplete(new QuestId(x.QuestId)))
         .Select(x => (x, Sort(x.Leves.Select(book.Find).OfType<Leve>()
-            .Where(y => y.Job == job && y.Level <= level && _fails.GetValueOrDefault(y.Id) < MaxTries && !LeveFunctions.IsAccepted(y.Id)),
+            .Where(y => y.IsFor(job) && y.Level <= level && !y.IsTooWeakFor(level) && _fails.GetValueOrDefault(y.Id) < MaxTries && !LeveFunctions.IsAccepted(y.Id)),
             y => y.ItemId != 0 && Inventory.Count(y.ItemId) >= y.Amount)))
         .Where(x => x.Item2.Count > 0)
         .OrderByDescending(x => x.Item2.Max(y => y.Level)).ThenByDescending(x => x.x.TerritoryId == clientState.TerritoryType);
 
-    // The highest level gives the most, then what's in the bags already, then the ones that can be handed in several times.
+    // The highest level gives the most, then what goes wrong least, then what's in the bags already, then the ones that can be handed in several times.
     internal static List<Leve> Sort(IEnumerable<Leve> leves, Func<Leve, bool> isInBags) =>
-        [.. leves.OrderByDescending(x => x.Level).ThenByDescending(isInBags).ThenByDescending(x => x.Exp * x.HandIns).ThenBy(x => x.Id)];
+        [.. leves.OrderByDescending(x => x.Level).ThenBy(x => x.IsDelicate).ThenByDescending(isInBags).ThenByDescending(x => x.Exp * x.HandIns).ThenBy(x => x.Id)];
 
     private bool CanReach(uint territoryId) =>
         territoryId == clientState.TerritoryType || zoneEntry.CanEnter(Gates.GetValueOrDefault(territoryId, territoryId));
 
     private bool CanDo(Leve leve, HashSet<uint> worn) => leve.Job switch
     {
+        Job.ADV => leve.Fight is { } fight && CanReach(fight.TerritoryId),
         Job.MIN or Job.BTN => book.RouteOf(leve.Id) is { } route && CanReach(route.TerritoryId),
         Job.FSH => true,
         // Clients would take the gear off someone's gearset.
@@ -157,7 +161,14 @@ internal sealed class LeveGoal(
     private GoalRound CreateWork(PlanGoal goal, Job job, List<Leve> leves)
     {
         List<ITask> tasks = [];
-        if (JobLeveling.IsGatherer(job))
+        if (!CombatController.CantFight(job))
+        {
+            List<Leve> toDo = [.. leves.Where(x => !LeveFunctions.IsDone(x.Id))];
+            foreach (Leve leve in toDo)
+                if (leve.Fight is { } fight)
+                    tasks.AddRange([new Travel.Task(fight.TerritoryId, fight.Start, null, TalkRange), new LeveFight.Task(leve, Return: leve == toDo[^1])]);
+        }
+        else if (JobLeveling.IsGatherer(job))
         {
             foreach (Leve leve in leves.Where(x => !LeveFunctions.IsDone(x.Id)))
                 if (book.RouteOf(leve.Id) is { } route)

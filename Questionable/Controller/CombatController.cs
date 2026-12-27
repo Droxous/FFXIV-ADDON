@@ -509,6 +509,13 @@ internal sealed class CombatController : IDisposable
                     : gameObject.TargetObjectId == _objectTable[0]?.GameObjectId ? (80, "Attacks the player")
                     : (null, "Not in the FATE");
 
+            if (_currentFight.Data.Leve is { } leve)
+                return !CanBeAttacked(gameObjectStruct) ? (null, "Not an enemy")
+                    : gameObject.TargetObjectId == _objectTable[0]?.GameObjectId ? (80, "Attacks the player")
+                    : leve.LeftOut.Contains(gameObject.GameObjectId) ? (null, "Left out")
+                    : LeveFunctions.IsEnemy(gameObject, leve.Entry) ? (90, "Leve")
+                    : (null, "Not in the leve");
+
             // The same enemy also roams outside the FATE, where kills don't count.
             if (_currentFight.Data.SpawnType == EEnemySpawnType.FateEnemies && gameObjectStruct->FateId == 0)
                 return (0, "Not in FATE");
@@ -569,7 +576,7 @@ internal sealed class CombatController : IDisposable
     }
 
     // Also false for the people a FATE wants protected.
-    private static unsafe bool CanBeAttacked(GameObject* gameObject)
+    internal static unsafe bool CanBeAttacked(GameObject* gameObject)
     {
         const uint anyAttack = 142;
         return ActionManager.CanUseActionOnTarget(anyAttack, gameObject);
@@ -798,6 +805,9 @@ internal sealed class CombatController : IDisposable
         public Dictionary<int, int> KillCounts { get; } = [];
     }
 
+    // LeftOut: nobody gets to them.
+    public sealed record LeveEnemies(ushort Entry, IReadOnlySet<ulong> LeftOut);
+
     public sealed class CombatData
     {
         public required ElementId? ElementId { get; init; }
@@ -809,6 +819,8 @@ internal sealed class CombatController : IDisposable
         public required CombatItemUse? CombatItemUse { get; init; }
         // Any enemy of this FATE.
         public ushort FateId { get; init; }
+        // Any enemy of this leve.
+        public LeveEnemies? Leve { get; init; }
         // Where to look around when nobody is there.
         public Vector3? SearchFrom { get; init; }
         // Fights back, but starts nothing new.

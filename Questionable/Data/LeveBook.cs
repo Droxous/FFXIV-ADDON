@@ -6,12 +6,27 @@ using Lumina.Excel.Sheets;
 
 namespace Questionable.Data;
 
-// Levequests of crafters and gatherers: who offers them, what they want and who takes it.
+// Levequests: who offers them, what they want and who takes it.
 [RegisterSingleton]
 internal sealed class LeveBook(IDataManager dataManager)
 {
     // Amount: for one hand-in. HandIns: how often one allowance can be used.
-    internal sealed record Leve(uint Id, string Name, Job Job, int Level, long Exp, uint ItemId, int Amount, int HandIns, Client Client);
+    internal sealed record Leve(uint Id, string Name, Job Job, int Level, long Exp, uint ItemId, int Amount, int HandIns, Client Client,
+        Fight? Fight = null)
+    {
+        // The game doesn't tell fighters apart.
+        public bool IsFor(Job job) => Fight == null ? Job == job : !CombatController.CantFight(job);
+
+        // They go wrong more easily than a plain fight.
+        public bool IsDelicate => Fight is { Friend: not 0 } or { Calm.Count: > 0 };
+
+        // Whoever is much stronger kills the ones that are only to be weakened.
+        public bool IsTooWeakFor(int level) => Fight is { Calm.Count: > 0 } && level > Level + CalmGap;
+    }
+
+    // What to do in a leve for fighters. Entry: tells its enemies from others.
+    // Things: to pick up, look at or stand by. Calm: whom to calm down, and from how many percent of their health. Friend: whom to lead somewhere.
+    internal sealed record Fight(uint TerritoryId, Vector3 Start, ushort Entry, IReadOnlySet<uint> Things, IReadOnlyDictionary<uint, int> Calm, uint Friend);
 
     // Takes the goods, or gives the reward for gathering.
     internal sealed record Client(uint DataId, uint TerritoryId, Vector3 Position);
@@ -26,6 +41,14 @@ internal sealed class LeveBook(IDataManager dataManager)
     internal sealed record Contents(IReadOnlyList<Levemete> Levemetes, IReadOnlyDictionary<uint, Route> Routes);
 
     private const uint FirstCrafter = 5;
+    private const int CalmGap = 10;
+    // Things have ids of their own, above those of any enemy.
+    internal const uint FirstThing = 2000000;
+    // Where a patrol has to stand, and where the last enemy of a Necrologos leve is called.
+    internal const uint PatrolSpot = 2001104;
+    private const uint CallingSpot = 2000707;
+    private const uint CalmRule = 5;
+    private const uint LeadRule = 9;
 
     private readonly Lazy<Contents> _contents = new(Read);
 
@@ -39,6 +62,14 @@ internal sealed class LeveBook(IDataManager dataManager)
             if (JobOf(row.LeveAssignmentType.RowId) is not { } job || row.AllowanceCost != 1 || row.ClassJobLevel == 0 ||
                 row.LevelLevemete.ValueNullable is not { } client)
                 continue;
+
+            if (job == Job.ADV)
+            {
+                if (FightOf(row) is { } fight)
+                    leves[row.RowId] = new(row.RowId, row.Name.ExtractText(), job, row.ClassJobLevel, row.ExpReward, 0, 0, 1,
+                        new(client.Object.RowId, client.Territory.RowId, new(client.X, client.Y, client.Z)), fight);
+                continue;
+            }
 
             CraftLeve? craft = job is Job.MIN or Job.BTN ? null : crafts.GetRowOrDefault(row.DataId.RowId);
             if (craft == null && job is not (Job.MIN or Job.BTN))
@@ -58,9 +89,26 @@ internal sealed class LeveBook(IDataManager dataManager)
 
     public Route? RouteOf(uint id) => _contents.Value.Routes.GetValueOrDefault(id);
 
+    private static Fight? FightOf(Lumina.Excel.Sheets.Leve row)
+    {
+        if (!row.DataId.TryGetValue(out BattleLeve battle) || row.LevelStart.ValueNullable is not { } start)
+            return null;
+
+        List<(uint Id, int Wanted, int Percent)> parts =
+            [.. battle.LeveData.Select(x => (x.BaseID.RowId, (int)x.ToDoNumberInvolved, (int)x.ToDoParam[3])).Where(x => x.RowId != 0)];
+        return new(start.Territory.RowId, new(start.X, start.Y, start.Z), (ushort)battle.RowId,
+            ThingsOf(parts.Select(x => x.Id)), CalmOf(battle.Rule.RowId, parts), battle.Rule.RowId == LeadRule ? parts[0].Id : 0);
+    }
+
+    internal static HashSet<uint> ThingsOf(IEnumerable<uint> parts) => [.. parts.Where(x => x >= FirstThing), PatrolSpot, CallingSpot];
+
+    internal static Dictionary<uint, int> CalmOf(uint rule, IEnumerable<(uint Id, int Wanted, int Percent)> parts) =>
+        rule != CalmRule ? [] : parts.Where(x => x is { Wanted: > 0, Percent: > 0 }).DistinctBy(x => x.Id).ToDictionary(x => x.Id, x => x.Percent);
+
     // The rows are battle, Miner, Botanist, Fisher and then the crafters in the order of their jobs.
     internal static Job? JobOf(uint assignmentType) => assignmentType switch
     {
+        1 => Job.ADV,
         2 => Job.MIN,
         3 => Job.BTN,
         4 => Job.FSH,

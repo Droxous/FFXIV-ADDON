@@ -15,17 +15,33 @@ public sealed class LeveBookTests
     {
         LeveBook.Contents contents = LeveBook.Read();
         HashSet<uint> offered = [.. contents.Levemetes.SelectMany(x => x.Leves)];
-        Assert.Equal(22, contents.Levemetes.Count);
+        Assert.Equal(27, contents.Levemetes.Count);
         Assert.All(contents.Levemetes, x => Assert.True(x is { TerritoryId: > 0, QuestId: > 0, Leves.Count: > 0 }));
         Assert.NotEmpty(contents.Routes);
         Assert.All(contents.Routes, x => Assert.True(offered.Contains(x.Key) && x.Value.Spots.Count > 0));
     }
 
+    // No list has them, so taking one would wait for nothing.
+    [Fact]
+    public void TrialLeves_AreNotOffered() =>
+        Assert.DoesNotContain(LeveBook.Read().Levemetes, x => x.Leves.Overlaps(TrialLeves.All));
+
+    [Fact]
+    public void Things_LeaveOutEnemies() =>
+        Assert.Equal([2000707u, 2001092u, 2001104u], LeveBook.ThingsOf([47, 2001092, 49]).Order());
+
+    [Theory]
+    [InlineData(5, 1)]
+    [InlineData(1, 0)]
+    public void Calm_OnlyWhereItIsWanted(uint rule, int expected) =>
+        Assert.Equal(expected, LeveBook.CalmOf(rule, [(867, 3, 60), (338, 0, 0), (867, 1, 60)]).Count);
+
     [Fact]
     public void Ids_ReadsRanges() => Assert.Equal([3u, 7u, 8u, 9u], LeveBook.Ids("3,7-9").Order());
 
     [Theory]
-    [InlineData(1, null)]
+    [InlineData(0, null)]
+    [InlineData(1, Job.ADV)]
     [InlineData(2, Job.MIN)]
     [InlineData(4, Job.FSH)]
     [InlineData(5, Job.CRP)]

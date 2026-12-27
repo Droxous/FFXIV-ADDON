@@ -65,6 +65,7 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskExecutor<MiniCactpot.Task, MiniCactpot.Executor>();
         serviceCollection.AddTaskExecutor<JumboCactpot.Task, JumboCactpot.Executor>();
         serviceCollection.AddTaskExecutor<LeveGather.Task, LeveGather.Executor>();
+        serviceCollection.AddTaskExecutor<LeveFight.Task, LeveFight.Executor>();
         serviceCollection.AddTaskExecutor<LeveHandIn.Task, LeveHandIn.Executor>();
         serviceCollection.AddTaskExecutor<QuestCleanUp.WaitForMount, QuestCleanUp.WaitForMountExecutor>();
         serviceCollection.AddTaskFactoryAndExecutor<QuestCleanUp.CloseAddonTask, QuestCleanUp.CloseAddonFactory, QuestCleanUp.CloseAddonExecutor>();
@@ -135,6 +136,7 @@ internal static class ServiceCollectionExtensions
                 AetheryteFreeOrFavored.RegisterExecutor>();
         serviceCollection.AddTaskFactoryAndExecutor<Combat.Task, Combat.Factory, Combat.Executor>();
         serviceCollection.AddTaskExecutor<Combat.Recheck, Combat.RecheckExecutor>();
+        serviceCollection.AddTaskFactoryAndExecutor<TrialLeve.Accept, TrialLeve.Factory, TrialLeve.AcceptExecutor>();
         serviceCollection
             .AddTaskFactoryAndExecutor<Duty.OpenDutyFinderTask, Duty.Factory, Duty.OpenDutyFinderExecutor>();
         serviceCollection.AddTaskExecutor<Duty.StartAutoDutyTask, Duty.StartAutoDutyExecutor>();

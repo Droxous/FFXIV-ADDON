@@ -19,6 +19,7 @@ internal sealed class SideQuestGoal(
     AutoDutyProvider autoDuty,
     BossModIpc bossMod,
     ClassJobUtils classJobUtils,
+    LeveBook leveBook,
     IClientState clientState) : IGoalRunner
 {
     internal const string AnyQuest = "";
@@ -175,9 +176,14 @@ internal sealed class SideQuestGoal(
         return quest.AllSteps().Where(x => !accepted || x.Sequence.Sequence >= sequence).All(x => CanDo(quest, x.Step));
     }
 
+    // An accepted quest is done with the job the player is on.
+    private bool CanDoLeve(Quest quest) => TrialLeves.Of(quest.Id) is { } id && leveBook.Find(id) is { } leve &&
+        !leve.IsTooWeakFor(JobLeveling.LevelOf(JobFor(quest) ?? JobLeveling.CurrentJob));
+
     private bool CanDo(Quest quest, QuestStep step) => step.InteractionType switch
     {
-        EInteractionType.Instruction or EInteractionType.WaitForManualProgress => false,
+        EInteractionType.Instruction => TrialLeves.IsStep(quest.Id, step) && CanDoLeve(quest),
+        EInteractionType.WaitForManualProgress => false,
         EInteractionType.Snipe => questFunctions.CanSnipe,
         EInteractionType.Duty => autoDuty.CanRunDuty(step.DutyOptions),
         EInteractionType.SinglePlayerDuty => bossMod.CanRunQuestBattle(quest.Id, step.SinglePlayerDutyOptions),

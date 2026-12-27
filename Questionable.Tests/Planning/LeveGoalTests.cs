@@ -19,6 +19,28 @@ public sealed class LeveGoalTests
         Assert.Equal([4u, 3u, 2u, 1u], LeveGoal.Sort(leves, x => x.Id is 1 or 4).Select(x => x.Id));
     }
 
+    private static LeveBook.Leve FightLeve(uint id, int level, uint friend = 0, int calm = 0) => new(id, "", Job.ADV, level, 0, 0, 0, 1, new(1, 1, default),
+        new(1, default, 1, new HashSet<uint>(), calm > 0 ? new Dictionary<uint, int> { [5] = calm } : [], friend));
+
+    [Fact]
+    public void Offers_DelicateOnesLast() =>
+        Assert.Equal([3u, 4u, 1u, 2u], LeveGoal.Sort([FightLeve(1, 20, friend: 9), FightLeve(2, 20, calm: 50), FightLeve(3, 25, friend: 9), FightLeve(4, 20)],
+            _ => false).Select(x => x.Id));
+
+    [Theory]
+    [InlineData(Job.WAR, true)]
+    [InlineData(Job.CRP, false)]
+    [InlineData(Job.MIN, false)]
+    public void FightLeve_OnlyForFighters(Job job, bool expected) => Assert.Equal(expected, FightLeve(1, 20).IsFor(job));
+
+    [Theory]
+    [InlineData(20, 50, false)]
+    [InlineData(30, 50, false)]
+    [InlineData(31, 50, true)]
+    [InlineData(100, 0, false)]
+    public void CalmLeve_NotForStrongJobs(int level, int calm, bool expected) =>
+        Assert.Equal(expected, FightLeve(1, 20, calm: calm).IsTooWeakFor(level));
+
     [Fact]
     public void Needs_AddsUpSameItem()
     {
@@ -33,8 +55,9 @@ public sealed class LeveGoalTests
     [InlineData(Job.CUL, true)]
     [InlineData(Job.MIN, true)]
     [InlineData(Job.FSH, true)]
-    [InlineData(Job.WAR, false)]
-    public void Leves_OnlyForWorkers(Job job, bool expected) => Assert.Equal(expected, LeveGoal.HasLeves(job));
+    [InlineData(Job.WAR, true)]
+    [InlineData(Job.ADV, false)]
+    public void Leves_ForEveryJob(Job job, bool expected) => Assert.Equal(expected, LeveGoal.HasLeves(job));
 
     [Theory]
     [InlineData(0, 7, 3)]

@@ -39,7 +39,7 @@ internal static class WaitAtEnd
                     ];
 
                 case EInteractionType.WaitForManualProgress:
-                case EInteractionType.Instruction:
+                case EInteractionType.Instruction when !TrialLeves.IsStep(quest.Id, step):
                 case EInteractionType.Snipe:
                     return [new StepOrSequence(), Next(quest, sequence)];
 
