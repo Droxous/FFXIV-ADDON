@@ -13,4 +13,5 @@ internal enum EGoal
     Dailies = 5,
     Deliveries = 6,
     Command = 7,
+    Gather = 8,
 }

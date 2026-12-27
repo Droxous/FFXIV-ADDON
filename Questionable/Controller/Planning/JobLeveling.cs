@@ -7,12 +7,16 @@ using Questionable.Controller.Steps.Shared;
 
 namespace Questionable.Controller.Planning;
 
-// Levels a job in the best dungeon it can run with NPCs, and in FATEs when there is none.
+// Levels a job in the best dungeon it can run with NPCs, and in FATEs when there is none. Gatherers gather.
 [RegisterSingleton]
 internal sealed class JobLeveling(
     StoryCatchUp storyCatchUp,
     ClassJobUtils classJobUtils,
     FateHunt fates,
+    GatheringData gatheringData,
+    GatherChillIpc gatherChill,
+    ZoneEntry zoneEntry,
+    IDataManager dataManager,
     Configuration configuration,
     ILogger<JobLeveling> logger)
 {
@@ -21,13 +25,14 @@ internal sealed class JobLeveling(
         None,
         Dungeon,
         Fates,
+        Gather,
     }
 
     // Below this a dungeon gives next to nothing.
     internal const int WorthwhileGap = 9;
     private const int MaxTries = 2;
     private static readonly TimeSpan AvoidFor = TimeSpan.FromHours(2);
-    private readonly Dictionary<uint, (int Fails, DateTime At)> _failed = [];
+    private readonly Dictionary<(EWay Way, uint Id), (int Fails, DateTime At)> _failed = [];
 
     internal static EWay Choose(int level, int? dungeonLevel, bool canDoFates) =>
         dungeonLevel is { } dungeon && (level - dungeon <= WorthwhileGap || !canDoFates) ? EWay.Dungeon
@@ -37,6 +42,9 @@ internal sealed class JobLeveling(
     // Duty Support doesn't let them in.
     internal static bool IsLimited(Job job) => job is Job.BLU or Job.BST;
 
+    // "Current job" in a goal means the one at the start, not what another goal switched to.
+    public Job? StartJob { get; set; }
+
     public static unsafe Job CurrentJob => (Job)PlayerState.Instance()->CurrentClassJobId;
 
     public static unsafe int LevelOf(Job job) => PlayerState.Instance()->GetClassJobLevel((int)job, shouldGetSynced: false);
@@ -45,23 +53,28 @@ internal sealed class JobLeveling(
 
     public GoalCheck Check(Job wanted, int target)
     {
-        Job job = wanted == Job.ADV ? CurrentJob : wanted;
-        if (CombatController.CantFight(job))
-            return GoalCheck.Blocked(_LF("{0} is a crafter or gatherer. Only combat jobs can be leveled here.", job));
+        Job job = wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
+        bool gathers = IsGatherer(job);
+        if (CombatController.CantFight(job) && !gathers)
+            return GoalCheck.Blocked(_LF("{0} can't be leveled here, only combat jobs, Miner and Botanist.", job));
+        if (gathers && !gatherChill.IsAvailable())
+            return GoalCheck.Blocked(_L("Gathering needs the Gather & Chill plugin."));
+        if (gathers && Inventory.FreeSlots() < GatherGoal.KeepFree)
+            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
 
         int level = LevelOf(job);
         if (level == 0)
             return GoalCheck.Blocked(_LF("{0} isn't unlocked yet.", job));
         if (level >= Math.Min(target, MaxLevel))
             return GoalCheck.Done(_LF("{0} is level {1}", job, level));
-        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: true).Any(x => x.ClassJob == job)
+        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: !gathers).Any(x => x.ClassJob == job)
             ? GoalCheck.Ready
             : GoalCheck.Blocked(_LF("No gearset found for {0}", job));
     }
 
     public GoalRound? CreateRound(Job wanted)
     {
-        Job job = wanted == Job.ADV ? CurrentJob : wanted;
+        Job job = wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
         // The dungeon depends on the job's gear, so it's picked after the switch.
         if (job != CurrentJob)
             return new(_LF("Switching to {0}", job))
@@ -70,9 +83,12 @@ internal sealed class JobLeveling(
             };
 
         int level = LevelOf(job);
+        if (IsGatherer(job))
+            return CreateGathering(job, level);
+
         TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
             ? null
-            : storyCatchUp.FindDungeon(level, ShouldAvoid);
+            : storyCatchUp.FindDungeon(level, x => ShouldAvoid((EWay.Dungeon, x)));
         switch (Choose(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0)))
         {
             case EWay.Dungeon when dungeon != null:
@@ -83,7 +99,7 @@ internal sealed class JobLeveling(
                         new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support),
                         new EquipRecommended.EquipTask(),
                     ],
-                    Ended = ok => Remember(dungeon, ok),
+                    Ended = ok => Remember((EWay.Dungeon, dungeon.Id), dungeon.Name, ok),
                 };
 
             case EWay.Fates:
@@ -95,20 +111,39 @@ internal sealed class JobLeveling(
         }
     }
 
-    private bool ShouldAvoid(uint cfcId) =>
-        _failed.TryGetValue(cfcId, out var failed) && failed.Fails >= MaxTries && DateTime.Now - failed.At < AvoidFor;
+    internal static bool IsGatherer(Job job) => job is Job.MIN or Job.BTN;
 
-    private void Remember(TerritoryData.CfcData dungeon, bool ok)
+    // The highest item the job can gather gives the most.
+    private GoalRound? CreateGathering(Job job, int level)
+    {
+        GatheringData.Spot? spot = gatheringData.SpotsFor(job, level)
+            .FirstOrDefault(x => zoneEntry.CanEnter(x.TerritoryId) && !ShouldAvoid((EWay.Gather, x.ItemId)) && gatherChill.CanGather(x.ItemId));
+        if (spot == null)
+            return null;
+
+        string name = dataManager.ItemName(spot.ItemId);
+        GoalRound round = GatherGoal.CreateRound(spot.ItemId, Inventory.Count(spot.ItemId) + GatherGoal.Batch, name);
+        return round with
+        {
+            Tasks = [new EquipRecommended.EquipTask(), .. round.Tasks],
+            Ended = ok => Remember((EWay.Gather, spot.ItemId), name, ok),
+        };
+    }
+
+    private bool ShouldAvoid((EWay, uint) key) =>
+        _failed.TryGetValue(key, out var failed) && failed.Fails >= MaxTries && DateTime.Now - failed.At < AvoidFor;
+
+    private void Remember((EWay, uint) key, string name, bool ok)
     {
         if (ok)
         {
-            _failed.Remove(dungeon.Id);
+            _failed.Remove(key);
             return;
         }
 
-        int fails = _failed.GetValueOrDefault(dungeon.Id).Fails + 1;
-        _failed[dungeon.Id] = (fails, DateTime.Now);
+        int fails = _failed.GetValueOrDefault(key).Fails + 1;
+        _failed[key] = (fails, DateTime.Now);
         if (fails == MaxTries)
-            logger.LogWarning("'{Dungeon}' failed {Fails} times, leveling elsewhere for a while", dungeon.Name, fails);
+            logger.LogWarning("'{Name}' failed {Fails} times, leveling elsewhere for a while", name, fails);
     }
 }
