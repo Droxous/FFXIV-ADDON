@@ -20,7 +20,7 @@ internal sealed class TaskToastClassifier
             dataManager.GetString<LogMessage>(7728, x => x.Text),
             [.. new uint[] { 562, 565, 566, 648, 1249, 1310, 1316, 1317, 3236, 3237, 9979 }.Select(x => dataManager.GetString<LogMessage>(x, y => y.Text))],
             dataManager.GetString<LogMessage>(1697, x => x.Text),
-            [.. new uint[] { 579, 5410, 7725 }.Select(x => dataManager.GetString<LogMessage>(x, y => y.Text))],
+            [.. new uint[] { 579, 1298, 5410, 7725, 7726 }.Select(x => dataManager.GetString<LogMessage>(x, y => y.Text))],
             [.. new uint[] { 1950, 1951, 1964 }.Select(x => dataManager.GetRegex<LogMessage>(x, y => y.Text))])
     {
     }
