@@ -65,7 +65,7 @@ internal sealed class TreasureGoal(
         Job job = FighterOf(goal);
         int level = JobLeveling.LevelOf(job);
         if (maps.Open == null && Held(goal, level) is { } held)
-            return new(_LF("Deciphering {0}", held.Name)) { Tasks = [new MapDecipher.Task(held)] };
+            return new(_LF("Deciphering {0}", held.Name)) { Tasks = [new MapDecipher.Task(held)], IsStep = true };
 
         if (maps.Open is { } spot)
         {
@@ -74,6 +74,7 @@ internal sealed class TreasureGoal(
             return new(_LF("Digging with {0}", spot.Name))
             {
                 Tasks = [.. tasks, new Travel.Task(spot.TerritoryId, spot.Position, null, DigRange), new TreasureDig.Task(spot)],
+                Proof = GoalRound.Need(() => maps.Open == null, _L("the map is still open, so its treasure wasn't found")),
                 Count = () => maps.Open == null ? 1 : 0,
                 Ended = ok =>
                 {

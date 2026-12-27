@@ -69,7 +69,7 @@ internal sealed class SideQuestGoal(
             }
 
             _switchedFor = (quest.Id, job);
-            return new(_LF("Switching to {0}", job)) { Tasks = [new SwitchClassJob.Task(job), new WaitAtEnd.WaitDelay()] };
+            return new(_LF("Switching to {0}", job)) { Tasks = [new SwitchClassJob.Task(job), new WaitAtEnd.WaitDelay()], IsStep = true };
         }
 
         _switchedFor = null;

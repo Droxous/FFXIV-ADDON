@@ -29,7 +29,7 @@ internal sealed class DeliveriesGoal(SatisfyIpc satisfy, Configuration configura
         {
             Tasks = [.. configuration.General.DeliveryNpcs.Order()
                 .Select(x => new CustomDelivery.Task(x, configuration.General.DeliveryItemFor(x)))],
-            Count = () => 1,
+            Count = () => CustomDeliveries.WeeklyLeft < left ? 1 : 0,
             // Satisfy skips NPCs that are done for the week, while other NPCs still have deliveries left.
             Ended = ok =>
             {

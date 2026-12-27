@@ -31,6 +31,9 @@ internal sealed class Planner : IDisposable
     private static readonly TimeSpan FinishQuestTime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LogoutLimit = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan RepeatWait = TimeSpan.FromMinutes(1);
+    // The game shows rewards and used up items a moment later.
+    private static readonly TimeSpan ProofWait = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan ProofEvery = TimeSpan.FromSeconds(0.5);
 
     private readonly Dictionary<EGoal, IGoalRunner> _runners;
     private readonly JobLeveling _leveling;
@@ -50,6 +53,7 @@ internal sealed class Planner : IDisposable
     private readonly IChatGui _chatGui;
     private readonly ILogger<Planner> _logger;
     private readonly IdleWatch _idle = new();
+    private readonly ScreenNotes _notes = new();
 
     private EPhase _phase;
     private Entry? _entry;
@@ -60,6 +64,8 @@ internal sealed class Planner : IDisposable
     private StopEventArgs? _stop;
     private DateTime _startedAt;
     private DateTime _lastUpdate;
+    private DateTime? _proofBy;
+    private DateTime _nextProof;
     private DateTime _roundSince;
     private DateTime _roundStart;
     private DateTime _nextTry;
@@ -356,7 +362,7 @@ internal sealed class Planner : IDisposable
         if (entry.Goal.Kind is EGoal.Dungeon or EGoal.Fates or EGoal.Hunts && CombatController.CantFight(JobLeveling.CurrentJob) &&
             _classJobUtils.StoryJobToSwitchTo() is { } fighter)
         {
-            StartRound(entry, new(_LF("Switching to {0}", fighter)) { Tasks = [new SwitchClassJob.Task(fighter), new WaitAtEnd.WaitDelay()] });
+            StartRound(entry, new(_LF("Switching to {0}", fighter)) { Tasks = [new SwitchClassJob.Task(fighter), new WaitAtEnd.WaitDelay()], IsStep = true });
             return;
         }
 
@@ -409,6 +415,8 @@ internal sealed class Planner : IDisposable
         _round = round;
         _stop = null;
         _roundReached = false;
+        _proofBy = null;
+        _notes.Clear();
         _roundSince = _roundStart = DateTime.Now;
         _idle.Reset();
         _logger.LogInformation("Plan round for {Goal}: {Label}", entry.Goal.Kind, round.Label);
@@ -453,31 +461,50 @@ internal sealed class Planner : IDisposable
     {
         if (_questController.IsRunning || _questController.IsRecovering)
         {
+            _notes.Look(now);
             WatchStandstill(now);
             return;
         }
 
         bool ok = _roundReached && _stop == null;
         GoalRound round = _round!;
-        if (round.IsExtra)
+        string? missing = null;
+        if (ok && round.Proof is { } proof)
         {
-            round.Ended?.Invoke(ok);
-            if (!ok)
-                _runLog.Add(ERunEvent.Problem, _LF("{0}: {1}", round.Label, _stop?.Detail ?? _stop?.Reason ?? _L("It didn't work, carrying on")));
-            Next(now + Settle);
-            return;
+            _proofBy ??= now + ProofWait;
+            if (now < _nextProof)
+                return;
+
+            _nextProof = now + ProofEvery;
+            missing = proof();
+            if (missing != null && now < _proofBy)
+                return;
+            ok = missing == null;
         }
 
         if (!ok && _stop?.Reason == TooLong && round.GotSome?.Invoke() == true)
             ok = true;
-        round.Ended?.Invoke(ok);
         if (!ok)
+            _logger.LogWarning("Round '{Label}' didn't work: {Reason}; last tasks: {Tasks}; {Notes}", round.Label,
+                missing ?? _stop?.Detail ?? _stop?.Reason ?? "cut short", string.Join(" > ", _questController.RecentTasks), _notes);
+        if (round.IsExtra)
         {
-            Fail(_entry!, _stop?.Detail ?? _stop?.Reason ?? _L("It was cut short, or you were defeated"));
+            round.Ended?.Invoke(ok);
+            if (!ok)
+                _runLog.Add(ERunEvent.Problem, _LF("{0}: {1}", round.Label, missing ?? _stop?.Detail ?? _stop?.Reason ?? _L("It didn't work, carrying on")));
+            Next(now + Settle);
             return;
         }
 
-        Progress!.Succeeded(_entry!, _levelingForStory ? 0 : round.Count());
+        round.Ended?.Invoke(ok);
+        if (!ok)
+        {
+            Fail(_entry!, missing != null ? _LF("{0}: {1}", round.Label, missing) : _stop?.Detail ?? _stop?.Reason ?? _L("It was cut short, or you were defeated"));
+            return;
+        }
+
+        int count = round.Count();
+        Progress!.Succeeded(_entry!, _levelingForStory ? 0 : count, proven: !round.IsStep && (round.Proof != null || count > 0));
         Next(now + Settle);
     }
 

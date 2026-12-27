@@ -1,5 +1,6 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using FFXIVClientStructs.FFXIV.Client.Game;
 using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Movement;
 using PlanGoal = Questionable.Configuration.PlanGoal;
@@ -8,7 +9,7 @@ namespace Questionable.Controller.Planning;
 
 // The Gold Saucer's lotteries: Mini Cactpot every day, and Jumbo Cactpot every week.
 [RegisterSingleton<IGoalRunner, CactpotGoal>(Duplicate = DuplicateStrategy.Append)]
-internal sealed class CactpotGoal(ZoneEntry zoneEntry) : IGoalRunner
+internal sealed class CactpotGoal(ZoneEntry zoneEntry, RunLog runLog) : IGoalRunner
 {
     private const uint GoldSaucer = 144;
     private const int JapanOffset = 9;
@@ -34,14 +35,17 @@ internal sealed class CactpotGoal(ZoneEntry zoneEntry) : IGoalRunner
     public GoalRound CreateRound(PlanGoal goal)
     {
         ulong character = Character;
+        uint mgp = Mgp;
         if (IsDue(_mini))
             return new(_L("Mini Cactpot"))
             {
                 Tasks = [new Travel.Task(GoldSaucer, MiniBroker, MiniCactpot.Broker), new MiniCactpot.Task()],
                 Ended = ok =>
                 {
-                    if (ok)
-                        _mini[character] = GameResets.DailyLocal;
+                    if (!ok)
+                        return;
+                    _mini[character] = GameResets.DailyLocal;
+                    NoteUnplayed(mgp, _L("No Mini Cactpot ticket was played. That's fine if you used up today's yourself; otherwise the broker's windows weren't as expected."));
                 },
                 Count = () => 1,
             };
@@ -57,12 +61,23 @@ internal sealed class CactpotGoal(ZoneEntry zoneEntry) : IGoalRunner
             ],
             Ended = ok =>
             {
-                if (ok)
-                    _jumbo[character] = until;
+                if (!ok)
+                    return;
+                _jumbo[character] = until;
+                NoteUnplayed(mgp, _L("No Jumbo Cactpot ticket was bought. That's fine if you bought this week's yourself; otherwise the broker's windows weren't as expected."));
             },
             Count = () => 1,
         };
     }
+
+    // Tickets cost MGP and every Mini Cactpot pays some, so it always changes.
+    private void NoteUnplayed(uint before, string text)
+    {
+        if (Mgp == before)
+            runLog.Add(ERunEvent.Skipped, text);
+    }
+
+    private static unsafe uint Mgp => InventoryManager.Instance()->GetGoldSaucerCoin();
 
     private static DateTime Earlier(DateTime a, DateTime b) => a < b ? a : b;
 

@@ -22,6 +22,7 @@ internal sealed class Upkeep(
     private static readonly TimeSpan BellWait = TimeSpan.FromMinutes(30);
 
     private static readonly TimeSpan DeliveryWait = TimeSpan.FromMinutes(40);
+    private static readonly TimeSpan FailedWait = TimeSpan.FromHours(1);
     private static readonly TimeSpan UselessWait = TimeSpan.FromHours(3);
 
     private DateTime _nextDelivery;
@@ -48,31 +49,42 @@ internal sealed class Upkeep(
         if (configuration.Plan.Repair && now >= _nextRepair && repair.CreateTasks() is { Count: > 0 } tasks)
         {
             _nextRepair = now + RepairWait;
-            return Extra(_L("Repairing gear"), tasks);
+            return Extra(_L("Repairing gear"), tasks) with { Ended = ok => _nextRepair = Later(ok, _nextRepair) };
         }
 
         if (configuration.General.SendRetainers && now >= _nextBell && retainers.HasReadyRetainers)
         {
             _nextBell = now + BellWait;
             // Without its group end, which would do a quest step again.
-            return Extra(_L("Sending out retainers"), [.. SummoningBell.Tasks(configuration.General.RetainerBell).Where(x => x is not SummoningBell.Done)]);
+            return Extra(_L("Sending out retainers"), [.. SummoningBell.Tasks(configuration.General.RetainerBell).Where(x => x is not SummoningBell.Done)]) with
+            {
+                Proof = GoalRound.Need(() => !retainers.HasReadyRetainers, _L("some retainers are still waiting")),
+                Ended = ok => _nextBell = Later(ok, _nextBell),
+            };
         }
 
         if (configuration.Plan.ExtractMateria && now >= _nextMateria && MateriaExtraction.IsNeeded(questFunctions, dataManager))
         {
             _nextMateria = now + MateriaWait;
-            return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]);
+            return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]) with
+            {
+                Proof = GoalRound.Need(() => !MateriaExtraction.IsNeeded(questFunctions, dataManager), _L("some gear still has its materia")),
+                Ended = ok => _nextMateria = Later(ok, _nextMateria),
+            };
         }
 
         // Last, so that it isn't eaten before a trip to town.
         if (now >= _nextFood && Food.IsNeeded(configuration.Plan.FoodId))
         {
             _nextFood = now + FoodWait;
-            return Extra(_L("Eating"), [new Food.Task(configuration.Plan.FoodId)]);
+            return Extra(_L("Eating"), [new Food.Task(configuration.Plan.FoodId)]) with { Ended = ok => _nextFood = Later(ok, _nextFood) };
         }
 
         return null;
     }
+
+    // What didn't work would only cost time again soon.
+    private static DateTime Later(bool ok, DateTime planned) => ok ? planned : DateTime.Now + FailedWait;
 
     private static GoalRound Extra(string label, IReadOnlyList<ITask> tasks) => new(label) { Tasks = tasks, IsExtra = true };
 }

@@ -43,6 +43,7 @@ internal sealed class AetheryteGoal(
                 new MountStep.UnmountTask(),
                 AetheryteConverter.IsLargeAetheryte(next) ? new Aetheryte.Attune(next, null) : new AethernetShard.Attune(next),
             ],
+            Proof = GoalRound.Need(() => aetheryteFunctions.IsAetheryteUnlocked(next), _L("it still isn't attuned")),
             Count = () => aetheryteFunctions.IsAetheryteUnlocked(next) ? 1 : 0,
             Ended = _ =>
             {

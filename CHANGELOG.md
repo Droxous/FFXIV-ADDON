@@ -1,2 +1,6 @@
-- Bug fix: Quest items that show up a moment after a fight are waited for instead of skipped, so you no longer have to reload the quest data to pick them up.
-- Bug fix: When all steps are done but the quest doesn't move on, what comes after the last fight or item is done again after 10 seconds, also in quest stages with a fight. After three tries without success it counts as a problem instead of going on forever.
+- Feature: Plans check that each round really brought what it was for: a completed duty, items in the bags, scrips, tomestones, marks, a new aetheryte or an opened treasure. A round that ran to the end without a result now counts as failed, says what is missing, and isn't added to the goal's count.
+- Change: When a round of a plan fails, the log notes the last steps, the windows that were open and what the NPC said last. Problem reports include it.
+- Change: Changing zone or job no longer resets a goal's failures, so a goal that never gets anywhere is put on hold and the next one gets its turn.
+- Change: Repairs, food, materia and retainers that didn't work are tried again after an hour instead of every few minutes.
+- Bug fix: A treasure map that stays open after digging is no longer dug for over and over.
+- Bug fix: The Wondrous Tails goal no longer calls the week done when Khloe's window didn't work, and the Cactpot goal says so when no ticket was played.

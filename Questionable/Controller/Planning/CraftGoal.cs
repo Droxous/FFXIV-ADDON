@@ -30,6 +30,7 @@ internal sealed class CraftGoal(ArtisanIpc artisan, CraftPick pick, IDataManager
         return new(_LF("Crafting {0}", name))
         {
             Tasks = CraftOrder.Tasks(job, goal.ItemId, until, name, switchJob: job != JobLeveling.CurrentJob),
+            Proof = GoalRound.Gained(goal.ItemId, Inventory.Count(goal.ItemId)),
             Count = () => 1,
         };
     }

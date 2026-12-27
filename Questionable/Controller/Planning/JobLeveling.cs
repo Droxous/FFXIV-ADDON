@@ -18,6 +18,7 @@ internal sealed class JobLeveling(
     ArtisanIpc artisan,
     CraftPick craftPick,
     ZoneEntry zoneEntry,
+    DutyCounter duties,
     IDataManager dataManager,
     Configuration configuration,
     ILogger<JobLeveling> logger)
@@ -99,6 +100,8 @@ internal sealed class JobLeveling(
     public static GoalRound SwitchRound(Job job) => new(_LF("Switching to {0}", job))
     {
         Tasks = [new SwitchClassJob.Task(job), new EquipRecommended.EquipTask(), new WaitAtEnd.WaitDelay()],
+        IsStep = true,
+        Proof = GoalRound.Need(() => CurrentJob == job, _L("the job didn't change")),
     };
 
     public GoalRound? CreateRound(Job wanted)
@@ -127,6 +130,7 @@ internal sealed class JobLeveling(
                         new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support),
                         new EquipRecommended.EquipTask(),
                     ],
+                    Proof = duties.Proof(),
                     Ended = ok => Remember((EWay.Dungeon, dungeon.Id), dungeon.Name, ok),
                 };
 
@@ -163,10 +167,12 @@ internal sealed class JobLeveling(
         if (craftPick.For(job, level).FirstOrDefault(x => !ShouldAvoid((EWay.Craft, x.ItemId))) is not { } item)
             return null;
 
-        int until = Inventory.Count(item.ItemId) + CraftPick.Runs * item.Yield;
+        int have = Inventory.Count(item.ItemId);
+        int until = have + CraftPick.Runs * item.Yield;
         return new(_LF("Crafting {0}", item.Name))
         {
             Tasks = [new EquipRecommended.EquipTask(), .. CraftOrder.Tasks(job, item.ItemId, until, item.Name, switchJob: false)],
+            Proof = GoalRound.Gained(item.ItemId, have),
             Ended = ok => Remember((EWay.Craft, item.ItemId), item.Name, ok),
         };
     }

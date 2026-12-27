@@ -28,7 +28,7 @@ internal sealed class RunSummary : IDisposable
     private readonly FateHunt _fateHunt;
     private readonly IQuestGameState _gameState;
     private readonly IDataManager _dataManager;
-    private readonly IDutyState _dutyState;
+    private readonly DutyCounter _dutyCounter;
     private readonly IClientState _clientState;
     private readonly ICondition _condition;
     private readonly IFramework _framework;
@@ -38,7 +38,6 @@ internal sealed class RunSummary : IDisposable
     private readonly RunKeeper _runKeeper;
     private readonly string _file;
     private readonly ILogger<RunSummary> _logger;
-    private readonly IDutyState.DutyCompletedDelegate _dutyCompleted;
 
     private DateTime? _startedAt;
     private DateTime _activeAt;
@@ -58,7 +57,7 @@ internal sealed class RunSummary : IDisposable
     private DateTime _savedAt;
 
     public RunSummary(QuestController questController, FateHunt fateHunt, IQuestGameState gameState, IDataManager dataManager,
-        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration,
+        DutyCounter dutyCounter, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration,
         RunKeeper runKeeper, IDalamudPluginInterface pluginInterface, ILogger<RunSummary> logger)
     {
         _runKeeper = runKeeper;
@@ -69,18 +68,16 @@ internal sealed class RunSummary : IDisposable
         _fateHunt = fateHunt;
         _gameState = gameState;
         _dataManager = dataManager;
-        _dutyState = dutyState;
+        _dutyCounter = dutyCounter;
         _clientState = clientState;
         _condition = condition;
         _framework = framework;
         _runLog = runLog;
         _phoneAlert = phoneAlert;
         _configuration = configuration;
-        _dutyCompleted = _ => _duties++;
 
         _phoneAlert.Summary = () => Text;
         _questController.QuestCompleted += OnQuestCompleted;
-        _dutyState.DutyCompleted += _dutyCompleted;
         _framework.Update += Update;
     }
 
@@ -97,7 +94,6 @@ internal sealed class RunSummary : IDisposable
         Save();
         _phoneAlert.Summary = null;
         _questController.QuestCompleted -= OnQuestCompleted;
-        _dutyState.DutyCompleted -= _dutyCompleted;
         _framework.Update -= Update;
     }
 
@@ -176,7 +172,8 @@ internal sealed class RunSummary : IDisposable
         _levels = [.. _gameState.ClassJobLevels];
         _gil = Gil();
         _fates = _fateHunt.Finished;
-        _quests = _duties = _deaths = 0;
+        _duties = _dutyCounter.Finished;
+        _quests = _deaths = 0;
         _lost = TimeSpan.Zero;
         _wasGoing = true;
         _savedAt = now;
@@ -219,7 +216,7 @@ internal sealed class RunSummary : IDisposable
         }
     }
 
-    private Totals Read() => new(_quests, _fateHunt.Finished - _fates, _duties, _deaths, Gil() - _gil, Gained(_levels, _gameState.ClassJobLevels, JobName));
+    private Totals Read() => new(_quests, _fateHunt.Finished - _fates, _dutyCounter.Finished - _duties, _deaths, Gil() - _gil, Gained(_levels, _gameState.ClassJobLevels, JobName));
 
     internal static List<(string Job, int From, int To)> Gained(IReadOnlyList<short> before, IReadOnlyList<short> after, Func<int, string> name)
     {
