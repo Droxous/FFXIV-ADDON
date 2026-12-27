@@ -3,6 +3,8 @@
 using ECommons.ExcelServices;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
+using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using Questionable.Controller.GameUi;
 using Questionable.Controller.Steps.Common;
 using Questionable.Controller.Steps.Interactions;
@@ -120,6 +122,10 @@ internal sealed class SafetyNet : IDisposable
             return;
 
         _nextCheck = now + CheckEvery;
+        if (_configuration.Recovery is { Enabled: true, KeepAwake: true } && _clientState.IsLoggedIn &&
+            (IsInCharge || _questController.AutomationType != EAutomationType.Manual))
+            StayAwake();
+
         if (!_configuration.Recovery.Enabled || !_clientState.IsLoggedIn || _objectTable[0] == null || !IsInCharge ||
             _questController.SimulatedQuest != null)
         {
@@ -147,6 +153,19 @@ internal sealed class SafetyNet : IDisposable
         WatchFight(now);
         WatchWindows(now);
         WatchProgress(now);
+    }
+
+    // Waiting for a FATE, a craft or the next reset looks to the game like nobody is there, and it logs the character out.
+    private static unsafe void StayAwake()
+    {
+        UIModule* ui = UIModule.Instance();
+        InputTimerModule* timers = ui == null ? null : ui->GetInputTimerModule();
+        if (timers == null)
+            return;
+
+        timers->AfkTimer = 0;
+        timers->ContentInputTimer = 0;
+        timers->InputTimer = 0;
     }
 
     // Usually it goes away by itself. If not, the player should know why nothing happens.

@@ -46,11 +46,17 @@ internal sealed class RecoveryConfigComponent(
         }
 
         using (ImRaii.Disabled(!enabled))
-        using (QstWidgets.Section(_L("Lost connection")))
+        using (QstWidgets.Section(_L("Staying logged in")))
+        {
+            DrawCheck(_L("Don't get logged out for being idle"),
+                () => Configuration.Recovery.KeepAwake,
+                value => Configuration.Recovery.KeepAwake = value,
+                _L("The game logs out characters that do nothing for a while, for example while a plan waits for a FATE or the next reset. Only while a run or plan is going."));
             DrawCheck(_L("Log in again and carry on"),
                 () => Configuration.Recovery.LogBackIn,
                 value => Configuration.Recovery.LogBackIn = value,
                 _L("Needs Lifestream. Tries every few minutes for as long as set above. Stop the run before you log out yourself, or it brings you back."));
+        }
 
         using (ImRaii.Disabled(!enabled))
         using (QstWidgets.Section(_L("Other plugins")))

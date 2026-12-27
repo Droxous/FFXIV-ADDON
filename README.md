@@ -42,6 +42,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 
 **Runs that keep going overnight** (Settings > Overnight):
 
+- The game no longer logs you out for being idle while a run or plan waits.
 - When it can't get somewhere, it tries up to several other ways: again, another spot nearby, walking instead of flying, starting over from the aetheryte.
 - It remembers which way worked for a spot and uses that one next time.
 - A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
