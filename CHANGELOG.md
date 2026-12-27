@@ -1,3 +1,5 @@
+- Feature: 30 side quests in Amh Araeng. The routes are by CensoredFFXIV, from Questionable 16.1.0.4.
+- Bug fix: If you leave the Starlight Stalls during "Dashing through the Starlight" or "Sleigh Bells Ring", the run goes back in instead of stopping. From Questionable 16.1.0.4.
 - Bug fix: Quests that were skipped after failing are no longer picked again at once. This held up the story at the chocobo quest and the Grand Company choice, and society dailies.
 - Bug fix: A character that dies while a quest waits for its next part returns home and carries on.
 - Bug fix: A mark that defeats you in a hunt is left out for 2 hours instead of being tried all night.
