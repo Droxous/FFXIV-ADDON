@@ -87,10 +87,7 @@ internal sealed class LeveGoal(
     {
         Job job = JobOf(goal);
         if (job != JobLeveling.CurrentJob)
-            return new(_LF("Switching to {0}", job))
-            {
-                Tasks = [new SwitchClassJob.Task(job), new EquipRecommended.EquipTask(), new WaitAtEnd.WaitDelay()],
-            };
+            return JobLeveling.SwitchRound(job);
 
         int level = JobLeveling.LevelOf(job);
         List<Leve> open = [.. Open(job, level)];
@@ -180,6 +177,7 @@ internal sealed class LeveGoal(
         return new(leves.Count == 1 ? _LF("Levequest: {0}", leves[0].Name) : _LF("{0} levequests, first {1}", leves.Count, leves[0].Name))
         {
             Tasks = [new EquipRecommended.EquipTask(), .. tasks],
+            Proof = GoalRound.Need(() => leves.Any(x => !LeveFunctions.IsAccepted(x.Id)), _L("no levequest was handed in")),
             GotSome = () => leves.Any(x => !LeveFunctions.IsAccepted(x.Id)),
             Count = () => leves.Count(x => !LeveFunctions.IsAccepted(x.Id)),
             Ended = _ =>

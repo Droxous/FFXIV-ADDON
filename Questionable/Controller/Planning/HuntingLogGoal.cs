@@ -107,8 +107,7 @@ internal sealed class HuntingLogGoal(
             };
 
         if (place.TerritoryId != here)
-            return zoneEntry.TravelTo(place.TerritoryId) is not { } travel ? null
-                : new(_LF("Going to {0}", TerritoryData.GetNameAndId(place.TerritoryId))) { Tasks = [travel] };
+            return zoneEntry.RoundTo(place.TerritoryId);
 
         HuntFunctions.Mark mark = new(Bill: 0, entry.Slot, entry.NameId, entry.Name, place.TerritoryId, MapId: 0, PlaceNameId: 0, entry.Kills, IsFate: false);
         return new(_LF("Hunting {0}", entry.Name))

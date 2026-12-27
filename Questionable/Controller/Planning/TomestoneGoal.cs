@@ -15,6 +15,7 @@ internal sealed class TomestoneGoal(
     StoryCatchUp storyCatchUp,
     JobLeveling leveling,
     ClassJobUtils classJobUtils,
+    DutyCounter duties,
     IDataManager dataManager,
     Configuration configuration) : IGoalRunner
 {
@@ -53,22 +54,22 @@ internal sealed class TomestoneGoal(
         Job job = leveling.FighterFor(goal);
         // The dungeon depends on the job's gear, so it's picked after the switch.
         if (job != JobLeveling.CurrentJob)
-            return new(_LF("Switching to {0}", job))
-            {
-                Tasks = [new SwitchClassJob.Task(job), new EquipRecommended.EquipTask(), new WaitAtEnd.WaitDelay()],
-            };
+            return JobLeveling.SwitchRound(job);
 
         if (Find(job) is not { } dungeon)
             return null;
 
         (int earned, int limit) = Week();
+        int finished = duties.Finished;
         return new(_LF("{0} ({1} of {2} tomestones)", dungeon.Name, earned, limit))
         {
             Tasks = [new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support), new EquipRecommended.EquipTask()],
             Count = () => 1,
-            Ended = ok =>
+            Proof = GoalRound.Need(() => Week().Earned > earned, _L("it brought none of these tomestones")),
+            Ended = _ =>
             {
-                if (ok && Week().Earned <= earned)
+                // Finished, so a second time wouldn't bring any either.
+                if (duties.Finished > finished && Week().Earned <= earned)
                     _empty.Add(dungeon.Id);
             },
         };

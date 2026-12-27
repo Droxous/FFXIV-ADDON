@@ -57,6 +57,7 @@ internal sealed class WondrousTailsGoal(
             return new(_L("Getting a Wondrous Tails journal"))
             {
                 Tasks = [.. visit, new BingoNpc.Task(HandsIn: false)],
+                IsStep = true,
                 Ended = ok =>
                 {
                     // Khloe has one for each week.
@@ -74,7 +75,7 @@ internal sealed class WondrousTailsGoal(
 
         int stickers = BingoBook.Stickers;
         if (BingoBook.Claimable.Count > 0)
-            return new(_L("Taking stickers")) { Tasks = [new MountStep.UnmountTask(), new BingoStickers.Task()] };
+            return new(_L("Taking stickers")) { Tasks = [new MountStep.UnmountTask(), new BingoStickers.Task()], Count = () => BingoBook.Stickers > stickers ? 1 : 0 };
 
         if (FindDuty() is not { } duty)
             return null;
@@ -82,6 +83,7 @@ internal sealed class WondrousTailsGoal(
         return new(_LF("{0} ({1} of {2} stickers)", duty.Name, stickers, BingoBook.Full))
         {
             Tasks = dutyRuns.Tasks(duty),
+            Proof = GoalRound.Need(() => BingoBook.Claimable.Count > 0, _L("it brought no sticker")),
             Ended = _ =>
             {
                 if (BingoBook.Claimable.Count == 0)

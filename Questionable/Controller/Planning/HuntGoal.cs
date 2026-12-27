@@ -37,8 +37,11 @@ internal sealed class HuntGoal(
         if (NextBoard(out bool loading) is { } next)
         {
             _triedBoards[(CharacterRun.CurrentId ?? 0, next.Expansion)] = DateTime.Now;
+            int bills = hunt.Bills.Count;
             return new(_L("Taking mark bills"))
             {
+                IsStep = true,
+                Proof = GoalRound.Need(() => hunt.Bills.Count > bills, _L("the board gave no mark bill")),
                 Tasks =
                 [
                     new Travel.Task(next.Board.TerritoryId, next.Board.Position, next.Board.DataId),
@@ -55,8 +58,7 @@ internal sealed class HuntGoal(
             return null;
 
         if (mark.TerritoryId != here)
-            return zoneEntry.TravelTo(mark.TerritoryId) is not { } travel ? null
-                : new(_LF("Going to {0}", TerritoryData.GetNameAndId(mark.TerritoryId))) { Tasks = [travel] };
+            return zoneEntry.RoundTo(mark.TerritoryId);
 
         int left = hunt.KillsLeft(mark);
         return new(_LF("Hunting {0}", mark.Name))

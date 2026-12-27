@@ -55,10 +55,14 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     // Something worked, even when it brought the goal no further.
     public void NoteWork() => FailingSince = null;
 
-    public void Succeeded(Entry entry, int count)
+    // Proven false: it ran, but nothing shows that the goal works, so earlier failures still count.
+    public void Succeeded(Entry entry, int count, bool proven = true)
     {
         entry.Blocks = 0;
         entry.Count += count;
+        if (!proven)
+            return;
+
         entry.Failures = 0;
         entry.Holds = 0;
         entry.NotBefore = null;

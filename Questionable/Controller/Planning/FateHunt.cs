@@ -72,8 +72,7 @@ internal sealed class FateHunt(
 
         _zone = zones.IndexOf(here) is >= 0 and var index ? index + 1 : 0;
         uint next = zones[_zone % zones.Count];
-        return zoneEntry.TravelTo(next) is not { } travel ? null
-            : new(_LF("Going to {0}", TerritoryData.GetNameAndId(next))) { Tasks = [travel] };
+        return zoneEntry.RoundTo(next);
     }
 
     private bool ShouldAvoid(ushort fateId) => _avoid.TryGetValue(fateId, out DateTime until) && DateTime.Now < until;

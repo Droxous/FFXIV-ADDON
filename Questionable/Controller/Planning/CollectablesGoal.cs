@@ -84,6 +84,7 @@ internal sealed class CollectablesGoal(
                 new MountStep.UnmountTask(),
                 new CollectableTrade.Task(appraiser.DataId, pick),
             ],
+            Proof = GoalRound.Need(() => Inventory.Count(pick.ScripId, EItemQuality.NQ) > scrips, _L("no scrips came in")),
             Count = () => Inventory.Count(pick.ScripId, EItemQuality.NQ) > scrips ? 1 : 0,
             GotSome = () => Inventory.Count(pick.ScripId, EItemQuality.NQ) > scrips,
             Ended = _ =>
