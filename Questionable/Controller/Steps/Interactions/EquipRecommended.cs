@@ -138,7 +138,8 @@ internal static class EquipRecommended
     }
 
     // Rewards, coffers and level-ups. Tasks queued after a turn-in are lost once the next quest is picked, so this comes before the next step.
-    internal sealed class WhenNew(IObjectTable objectTable, IDataManager dataManager, ICondition condition, GearCheck gearCheck) : ITaskFactory
+    internal sealed class WhenNew(IObjectTable objectTable, IDataManager dataManager, ICondition condition, GearCheck gearCheck,
+        Configuration configuration) : ITaskFactory
     {
         // A quest that puts something on or takes it off needs it to stay that way, and a piece that was made or bought for one
         // can't be handed in while it's worn.
@@ -151,7 +152,7 @@ internal static class EquipRecommended
 
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
-            if (!Fits(quest, step) || objectTable[0] is not IPlayerCharacter player ||
+            if (!configuration.General.EquipNewGear || !Fits(quest, step) || objectTable[0] is not IPlayerCharacter player ||
                 condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty) ||
                 AnimaWeapon.For(dataManager.GetExcelSheet<AnimaWeaponItem>(), quest.Id, (Job)player.ClassJob.RowId).Count > 0 ||
                 !gearCheck.IsDue)

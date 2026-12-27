@@ -20,10 +20,12 @@ internal sealed class QuestStarter(
     IDataManager dataManager,
     IDalamudPluginInterface pluginInterface,
     IChatGui chatGui,
+    PluginAdvice advice,
     ILogger<QuestStarter> logger)
 {
     private ElementId? _single;
     private bool _warnedJumpsOff;
+    private readonly HashSet<string> _advised = [];
 
     // Another plugin that started the run decides itself what comes after a problem.
     internal bool IsOwnRun { get; private set; } = true;
@@ -87,6 +89,9 @@ internal sealed class QuestStarter(
         }
 
         _warnedJumpsOff = off;
+
+        foreach (PluginAdvice.Advice hint in advice.Find().Where(x => x.Plugin == PluginAdvice.Navigation && _advised.Add(x.Text)))
+            chatGui.Print(hint.Text, CommandHandler.MessageTag, CommandHandler.TagColor);
     }
 
     public void Start(string label)

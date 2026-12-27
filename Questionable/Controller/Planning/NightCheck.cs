@@ -10,6 +10,7 @@ namespace Questionable.Controller.Planning;
 internal sealed class NightCheck(
     Planner planner,
     PluginConfigComponent plugins,
+    PluginAdvice advice,
     IQuestGameState gameState,
     IClientState clientState,
     Configuration configuration)
@@ -21,7 +22,8 @@ internal sealed class NightCheck(
     private List<string> _warnings = [];
 
     internal sealed record Facts(string MissingPlugins, bool KeepsRunning, bool SkipsQuests, bool LogsBackIn, bool NeedsDungeons,
-        bool HasAutoDuty, int FreeSlots, bool DeliversGear, long Gil, IReadOnlyList<(string Goal, string Problem)> Blocked);
+        bool HasAutoDuty, int FreeSlots, bool DeliversGear, long Gil, IReadOnlyList<(string Goal, string Problem)> Blocked,
+        IReadOnlyList<string> Advice);
 
     // Null: not logged in, so nothing can be told.
     public IReadOnlyList<string>? Warnings
@@ -55,7 +57,8 @@ internal sealed class NightCheck(
             Ipc.IsPluginLoaded("AutoDuty") && configuration.Duties.RunInstancedContentWithAutoDuty,
             Inventory.FreeSlots(), configuration.Plan.DeliverGearBelow > 0, gameState.Gil,
             [.. goals.Select(x => (Goal: GoalNames.Of(x), Check: planner.Check(x)))
-                .Where(x => x.Check.State == GoalCheck.EState.Blocked).Select(x => (x.Goal, x.Check.Note ?? _L("can't run now")))]);
+                .Where(x => x.Check.State == GoalCheck.EState.Blocked).Select(x => (x.Goal, x.Check.Note ?? _L("can't run now")))],
+            [.. advice.Find().Select(x => x.Text)]);
     }
 
     internal static List<string> Find(Facts facts)
@@ -63,6 +66,7 @@ internal sealed class NightCheck(
         List<string> found = [];
         if (facts.MissingPlugins.Length > 0)
             found.Add(_LF("Nothing runs without these plugins: {0}", facts.MissingPlugins));
+        found.AddRange(facts.Advice);
         if (facts.NeedsDungeons && !facts.HasAutoDuty)
             found.Add(_L("AutoDuty isn't loaded or is turned off in the settings, so dungeons, and quests with one, are left for you."));
         foreach ((string goal, string problem) in facts.Blocked)
