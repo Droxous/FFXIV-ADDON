@@ -1628,6 +1628,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not JobGear.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Mail.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Repair.TakeExecutor &&
+            _taskQueue.CurrentTaskExecutor is not Meld.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.HuntBoard.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveTake.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.MapDecipher.Executor &&

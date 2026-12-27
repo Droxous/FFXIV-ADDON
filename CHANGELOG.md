@@ -1,2 +1,1 @@
-- Feature: Levequests for fighters. The "Levequests" goal now also takes them for combat jobs up to level 60: fights, things to collect, patrols, leading someone and calming enemies down.
-- Feature: The 16 quests that unlock levemetes, like "Leves of Hawthorne", now take and do their levequest by themselves instead of waiting for you.
+- Feature: The 13 crafter class quests that want materia in a crafted piece, like "The Lance's Lesson", now attach it by themselves. The materia has to be in your bags and "Waking the Spirit" done; otherwise it stops and says what is missing.

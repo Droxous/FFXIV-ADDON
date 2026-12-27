@@ -1,7 +1,7 @@
 {
   "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
   "Author": "Gezah",
-  "Comment": "!!Requires Manual Melding!!\nCrafts: 1x Iron Lance\nRequires: 1x * Materia I (not II+)\nAutocraft requires:\n 1x Elm Lumber,\n 2x Iron Ingot,\n 1x Hard Leather",
+  "Comment": "Have the materia in your bags; it is attached for you.\nCrafts: 1x Iron Lance\nRequires: 1x * Materia I (not II+)\nAutocraft requires:\n 1x Elm Lumber,\n 2x Iron Ingot,\n 1x Hard Leather",
   "QuestSequence": [
     {
       "Sequence": 0,

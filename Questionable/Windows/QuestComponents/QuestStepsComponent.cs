@@ -107,6 +107,7 @@ internal sealed class QuestStepsComponent(QuestGameData gameData, IDataManager d
 
     private static string Action(ElementId quest, QuestStep step) =>
         TrialLeves.IsStep(quest, step) ? _L("Levequest")
+        : MeldQuests.IsStep(quest, step) ? _L("Attach materia")
         : step is { InteractionType: EInteractionType.Interact, DataId: >= 1_000_000 and < 2_000_000 }
             ? _L("Talk")
         : ActiveQuestComponent.StepLabel(step.InteractionType);

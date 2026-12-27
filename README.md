@@ -153,7 +153,7 @@ These parts depend on things that can only be checked in the game:
 - **Levequests for fighters:** the fights, picking things up, patrols, leading someone with /beckon and calming enemies with /soothe. Where to go comes from the marks on the map. The 16 quests that unlock levemetes ("Leves of Hawthorne" and so on) do their own levequest the same way.
 - **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).
 - **Treasure maps:** deciphering, digging and opening the coffer.
-- **Materia:** extracting it from worn gear.
+- **Materia:** extracting it from worn gear, and attaching it for the 13 crafter class quests that want it. How the window is used follows [Reliquary](https://github.com/Kagekazu/Reliquary).
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.
 - **Recovery:** the thresholds for "stuck" may need tuning.
