@@ -252,8 +252,19 @@ internal sealed class RunKeeper : IDisposable
         _policy.Reset();
     }
 
+    // What keeps the run from going on, for the player to read.
+    internal string? Blocker =>
+        !_clientState.IsLoggedIn ? _L("not logged in")
+        : _questController.ExternalBlockReason ?? (
+            !_mappingTheRealm.IsReady() ? _L("MappingTheRealm isn't ready")
+            : _condition[ConditionFlag.Unconscious] ? _L("your character is defeated")
+            : _condition[ConditionFlag.InCombat] ? _L("your character is in combat")
+            : _condition.Any(ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56, ConditionFlag.BoundByDuty95) ? _L("your character is in a duty")
+            : _gameFunctions.IsOccupied() ? _L("something on the screen is open")
+            : null);
+
     internal bool CanResume =>
-        _clientState.IsLoggedIn && _objectTable[0] is { } && !_questController.HasExternalOperation && !_questController.IsRunning &&
+        _clientState.IsLoggedIn && _objectTable[0] is { } && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
         !_gameFunctions.IsOccupied() && !_condition.Any(ConditionFlag.Unconscious, ConditionFlag.InCombat,
             ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56,
             ConditionFlag.BoundByDuty95, ConditionFlag.Casting);

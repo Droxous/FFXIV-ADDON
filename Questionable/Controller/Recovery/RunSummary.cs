@@ -28,10 +28,12 @@ internal sealed class RunSummary : IDisposable
     private readonly IFramework _framework;
     private readonly RunLog _runLog;
     private readonly PhoneAlert _phoneAlert;
+    private readonly Configuration _configuration;
     private readonly IDutyState.DutyCompletedDelegate _dutyCompleted;
 
     private DateTime? _startedAt;
     private DateTime _activeAt;
+    private DateTime _toldAt;
     private DateTime _nextRead;
     private ulong? _character;
     private short[] _levels = [];
@@ -44,7 +46,7 @@ internal sealed class RunSummary : IDisposable
     private Totals? _totals;
 
     public RunSummary(QuestController questController, FateHunt fateHunt, IQuestGameState gameState, IDataManager dataManager,
-        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert)
+        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration)
     {
         _questController = questController;
         _fateHunt = fateHunt;
@@ -56,6 +58,7 @@ internal sealed class RunSummary : IDisposable
         _framework = framework;
         _runLog = runLog;
         _phoneAlert = phoneAlert;
+        _configuration = configuration;
         _dutyCompleted = _ => _duties++;
 
         _phoneAlert.Summary = () => Text;
@@ -109,13 +112,21 @@ internal sealed class RunSummary : IDisposable
             return;
         }
 
-        if (active)
-            _totals = Read();
+        if (!active)
+            return;
+
+        _totals = Read();
+        int hours = _configuration.Notifications is { Enabled: true, PhoneProgressHours: var set } ? set : 0;
+        if (hours <= 0 || now - _toldAt < TimeSpan.FromHours(hours))
+            return;
+
+        _toldAt = now;
+        _ = _phoneAlert.Send(_L("Still going"), always: true);
     }
 
     private void Begin(DateTime now, ulong character)
     {
-        _startedAt = now;
+        _startedAt = _toldAt = now;
         _character = character;
         _levels = [.. _gameState.ClassJobLevels];
         _gil = Gil();

@@ -18,6 +18,7 @@ internal sealed class SafetyNet : IDisposable
 {
     internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BattleLimit = TimeSpan.FromMinutes(3);
+    internal static readonly TimeSpan TellAfter = TimeSpan.FromMinutes(8);
     internal static readonly TimeSpan LeaveAfter = TimeSpan.FromMinutes(2);
     internal static readonly TimeSpan AnswerAfter = TimeSpan.FromSeconds(60);
     internal static readonly TimeSpan CloseAfter = TimeSpan.FromSeconds(150);
@@ -43,6 +44,8 @@ internal sealed class SafetyNet : IDisposable
     private readonly BossModIpc _bossMod;
     private readonly IdleWatch _battle = new();
     private bool _battleRestarted;
+    private readonly Timer _blocked = new();
+    private bool _told;
     private readonly Timer _attacked = new();
     private readonly Timer _inDuty = new();
     private readonly Timer _occupied = new();
@@ -113,12 +116,14 @@ internal sealed class SafetyNet : IDisposable
             _questController.SimulatedQuest != null)
         {
             _attacked.Update(active: false, now);
+            _blocked.Update(active: false, now);
             _inDuty.Update(active: false, now);
             _occupied.Update(active: false, now);
             _progress.Update(active: false, now);
             return;
         }
 
+        TellBlocker(now);
         if (_condition[ConditionFlag.Unconscious])
         {
             // A run that is going does this itself.
@@ -132,6 +137,25 @@ internal sealed class SafetyNet : IDisposable
         WatchFight(now);
         WatchWindows(now);
         WatchProgress(now);
+    }
+
+    // Usually it goes away by itself. If not, the player should know why nothing happens.
+    private void TellBlocker(DateTime now)
+    {
+        string? blocker = IsBetweenRuns ? _runKeeper.Blocker : null;
+        if (_blocked.Update(blocker != null, now) < TellAfter)
+        {
+            _told = false;
+            return;
+        }
+
+        if (_told)
+            return;
+
+        _told = true;
+        string text = _LF("Can't carry on yet: {0}. It keeps trying.", blocker!.TrimEnd('.'));
+        _runLog.Add(ERunEvent.Waiting, text);
+        _ = _phoneAlert.Send(text);
     }
 
     // AutoDuty stopped inside, and nothing goes on until the duty's time is up.

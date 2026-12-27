@@ -76,6 +76,12 @@ internal sealed class NotificationConfigComponent
             return;
         }
 
+        using (ImRaii.Disabled(!Configuration.Notifications.Enabled))
+            DrawNumber(_L("Also send progress every so many hours"),
+                () => Configuration.Notifications.PhoneProgressHours,
+                value => Configuration.Notifications.PhoneProgressHours = value, 0, 12,
+                help: _L("What the session got done so far, while something runs. 0 sends none."));
+
         if (ImGuiComponentsLocal.IconButtonWithText(Dalamud.Interface.FontAwesomeIcon.Bell, _L("Send a test")))
             _ = phoneAlert.Send(_L("Test message"), always: true);
         if (phoneAlert.LastProblem is { } problem)
