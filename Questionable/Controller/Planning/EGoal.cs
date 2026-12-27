@@ -21,4 +21,10 @@ internal enum EGoal
     Leves = 13,
     Cactpot = 14,
     Treasure = 15,
+    HuntingLog = 16,
+    Aetherytes = 17,
+    Buy = 18,
+    WondrousTails = 19,
+    Supply = 20,
+    Collectables = 21,
 }

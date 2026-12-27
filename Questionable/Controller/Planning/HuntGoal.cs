@@ -12,10 +12,9 @@ internal sealed class HuntGoal(
     HuntFunctions hunt,
     HuntBoards boards,
     MobSightings sightings,
-    QuestRegistry questRegistry,
+    MobRoutes routes,
     ZoneEntry zoneEntry,
-    IClientState clientState,
-    IObjectTable objectTable) : IGoalRunner
+    IClientState clientState) : IGoalRunner
 {
     private static readonly TimeSpan BoardWait = TimeSpan.FromHours(2);
     private readonly Dictionary<(ulong Character, uint Expansion), DateTime> _triedBoards = [];
@@ -62,7 +61,7 @@ internal sealed class HuntGoal(
         int left = hunt.KillsLeft(mark);
         return new(_LF("Hunting {0}", mark.Name))
         {
-            Tasks = [new HuntStep.Task(mark, CreateRoute(mark)), new Combat.Recheck()],
+            Tasks = [new HuntStep.Task(mark, routes.Create(mark.TerritoryId, mark.NameId, hunt.FindArea(mark))), new Combat.Recheck()],
             Count = () => left - hunt.KillsLeft(mark),
             // One that kills the player would otherwise be tried all night.
             Ended = ok =>
@@ -71,27 +70,6 @@ internal sealed class HuntGoal(
                     sightings.NoteMissing(mark.TerritoryId, mark.NameId);
             },
         };
-    }
-
-    // The bill's area is a name on the map. Quest steps show which places in a zone can be reached.
-    private HuntRoute CreateRoute(HuntFunctions.Mark mark)
-    {
-        Vector3 own = objectTable[0]?.Position ?? Vector3.Zero;
-        List<Vector3> zone =
-        [
-            .. questRegistry.AllQuests.SelectMany(x => x.AllSteps())
-                .Where(x => x.Step.TerritoryId == mark.TerritoryId && x.Step.Position != null)
-                .Select(x => x.Step.Position!.Value),
-        ];
-        Vector3 from = own;
-        if (hunt.FindArea(mark) is { } area)
-        {
-            Vector3 name = new(area.X, 0, area.Y);
-            from = zone.Count == 0 ? name : name with { Y = zone.MinBy(x => HuntRoute.Flat(x, name)).Y };
-            zone.Insert(0, from);
-        }
-
-        return HuntRoute.Create(sightings.Get(mark.TerritoryId, mark.NameId), from, zone);
     }
 
     private IEnumerable<HuntFunctions.Mark> Marks()

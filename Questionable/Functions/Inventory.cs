@@ -19,6 +19,13 @@ internal static class Inventory
                 : 0);
     }
 
+    // Those that are at least this good.
+    internal static unsafe int CountCollectables(uint itemId, int minimum)
+    {
+        InventoryManager* inventory = InventoryManager.Instance();
+        return inventory == null ? 0 : inventory->GetInventoryItemCount(itemId + 500000, isHq: false, checkEquipped: false, minCollectability: (short)minimum);
+    }
+
     internal static unsafe int FreeSlots()
     {
         InventoryManager* inventory = InventoryManager.Instance();

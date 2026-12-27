@@ -29,7 +29,7 @@ internal sealed class TomestoneGoal(
     public GoalCheck Check(PlanGoal goal)
     {
         (int earned, int limit) = Week();
-        Job job = JobFor(goal);
+        Job job = leveling.FighterFor(goal);
         if (CombatController.CantFight(job) || JobLeveling.IsLimited(job))
             return GoalCheck.Blocked(_LF("{0} can't run dungeons.", job));
         if (JobLeveling.LevelOf(job) < JobLeveling.MaxLevel)
@@ -50,7 +50,7 @@ internal sealed class TomestoneGoal(
 
     public GoalRound? CreateRound(PlanGoal goal)
     {
-        Job job = JobFor(goal);
+        Job job = leveling.FighterFor(goal);
         // The dungeon depends on the job's gear, so it's picked after the switch.
         if (job != JobLeveling.CurrentJob)
             return new(_LF("Switching to {0}", job))
@@ -76,18 +76,6 @@ internal sealed class TomestoneGoal(
 
     private TerritoryData.CfcData? Find(Job job) =>
         storyCatchUp.FindNewest(JobLeveling.LevelOf(job), x => _empty.Contains(x) || configuration.Duties.BlacklistedDutyCfcIds.Contains(x));
-
-    // An earlier goal may have left the player on a crafter.
-    private Job JobFor(PlanGoal goal)
-    {
-        if (goal.JobId != 0)
-            return (Job)goal.JobId;
-
-        Job start = leveling.StartJob ?? JobLeveling.CurrentJob;
-        return !CombatController.CantFight(start) ? start
-            : !CombatController.CantFight(JobLeveling.CurrentJob) ? JobLeveling.CurrentJob
-            : classJobUtils.StoryJobToSwitchTo() ?? start;
-    }
 
     private static unsafe (int Earned, int Limit) Week()
     {
