@@ -9,21 +9,26 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
     internal const float MoveThreshold = 0.5f;
     internal const int MaxTries = 3;
     internal const int DelaySeconds = 30;
+    // With all steps done, the quest moves on within a second or two.
+    internal const int FinishedDelaySeconds = 10;
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private (ElementId QuestId, byte Sequence, int Step)? _step;
     private ITask? _task;
     private Vector3 _position;
     private long _since;
+    private (ElementId QuestId, byte Sequence)? _redone;
+    private int _redos;
 
     public int Tries { get; private set; }
 
     public EResult Update((ElementId QuestId, byte Sequence, int Step) step, ITask? task, Vector3 position,
-        bool paused, int maxTries)
+        bool paused, int maxTries, bool finished = false)
     {
         if (_step != step)
         {
             _step = step;
-            Tries = 0;
+            // Doing the steps again passes through all of them, which must not start the count over.
+            Tries = finished && _redone == (step.QuestId, step.Sequence) ? _redos : 0;
             Restart(task, position);
             return EResult.None;
         }
@@ -34,11 +39,27 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
             return EResult.None;
         }
 
-        if (_clock.GetElapsedTime(_since) < TimeSpan.FromSeconds(DelaySeconds))
+        if (_clock.GetElapsedTime(_since) < TimeSpan.FromSeconds(DelayFor(finished, Tries)))
             return EResult.None;
 
         Restart(task, position);
-        return ++Tries > maxTries ? EResult.Stop : EResult.Retry;
+        if (++Tries > maxTries)
+        {
+            _redone = null;
+            return EResult.Stop;
+        }
+
+        if (finished)
+            (_redone, _redos) = ((step.QuestId, step.Sequence), Tries);
+        return EResult.Retry;
+    }
+
+    internal static int DelayFor(bool finished, int tries) => finished && tries == 0 ? FinishedDelaySeconds : DelaySeconds;
+
+    public void Forget()
+    {
+        _redone = null;
+        Reset();
     }
 
     public void Reset()
@@ -51,9 +72,19 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
     internal static bool CanRetry(EInteractionType? stepType, ITask? task) =>
         stepType is { } type && SafeSteps.Contains(type) && IsInteraction(task);
 
-    // An interaction the game didn't count leaves no task to retry.
-    internal static bool CanRedoSequence(QuestSequence? sequence) =>
-        sequence is { Steps.Count: > 0 } && sequence.Steps.All(x => SafeSteps.Contains(x.InteractionType));
+    // An interaction the game didn't count leaves no task to retry. Null: nothing can be done again safely.
+    // The first time only what comes after the last fight or item, then the fights as well.
+    internal static int? RedoFrom(QuestSequence? sequence, int tries)
+    {
+        if (sequence is not { Steps.Count: > 0 })
+            return null;
+
+        int tail = sequence.Steps.FindLastIndex(x => !SafeSteps.Contains(x.InteractionType)) + 1;
+        if (tail == sequence.Steps.Count)
+            return null;
+
+        return tries > 1 && sequence.Steps.All(x => x.InteractionType == EInteractionType.Combat || SafeSteps.Contains(x.InteractionType)) ? 0 : tail;
+    }
 
     private static readonly HashSet<EInteractionType> SafeSteps =
     [

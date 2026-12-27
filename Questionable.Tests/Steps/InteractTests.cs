@@ -1,4 +1,5 @@
 using Questionable.Controller.Steps.Interactions;
+using Questionable.Model.Questing;
 using Xunit;
 
 namespace Questionable.Tests.Steps;
@@ -88,4 +89,11 @@ public sealed class InteractTests
         Assert.True(Interact.ShouldUnmount(mounted: true, isGatheringPoint: false, Interact.MaxUnmountTries - 1));
         Assert.False(Interact.ShouldUnmount(mounted: true, isGatheringPoint: false, Interact.MaxUnmountTries));
     }
+
+    [Theory]
+    [InlineData(EInteractionType.Interact, 2, true)]
+    [InlineData(EInteractionType.Interact, 7, false)]
+    [InlineData(EInteractionType.None, 0, false)]
+    public void MissingObject_IsAwaited(EInteractionType type, int seconds, bool expected) =>
+        Assert.Equal(expected, Interact.WaitsForObject(type, TimeSpan.FromSeconds(seconds)));
 }

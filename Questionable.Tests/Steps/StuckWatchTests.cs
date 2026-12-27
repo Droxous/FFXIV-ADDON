@@ -44,6 +44,38 @@ public sealed class StuckWatchTests
     }
 
     [Fact]
+    public void FinishedSequence_StopsAfterRedos()
+    {
+        var watch = new StuckWatch(_clock);
+        (ElementId, byte, int) done = (new QuestId(1), 1, 255);
+        for (int i = 1; i <= StuckWatch.MaxTries; i++)
+        {
+            Assert.Equal(StuckWatch.EResult.Retry, WaitDone());
+            Assert.Equal(i, watch.Tries);
+            // The steps run again in between.
+            watch.Update(StepA, _task, default, paused: false, StuckWatch.MaxTries);
+        }
+
+        Assert.Equal(StuckWatch.EResult.Stop, WaitDone());
+
+        // The next run starts fresh, and quickly.
+        watch.Update(StepA, _task, default, paused: false, StuckWatch.MaxTries);
+        Assert.Equal(StuckWatch.EResult.Retry, WaitDone(StuckWatch.FinishedDelaySeconds + 1));
+
+        StuckWatch.EResult WaitDone(int seconds = 40)
+        {
+            StuckWatch.EResult result = StuckWatch.EResult.None;
+            for (int i = 0; i < seconds && result == StuckWatch.EResult.None; i++)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(1));
+                result = watch.Update(done, task: null, default, paused: false, StuckWatch.MaxTries, finished: true);
+            }
+
+            return result;
+        }
+    }
+
+    [Fact]
     public void Moving_NeverRetries()
     {
         var watch = new StuckWatch(_clock);
@@ -135,17 +167,20 @@ public sealed class StuckWatchTests
         Assert.Equal(expected, StuckWatch.CanRetry(stepType, new WaitAtEnd.QuestCompleted(new QuestId(1))));
 
     [Theory]
-    [InlineData(EInteractionType.Interact, EInteractionType.WalkTo, true)]
-    [InlineData(EInteractionType.Interact, EInteractionType.UseItem, false)]
-    [InlineData(EInteractionType.Interact, EInteractionType.Combat, false)]
-    public void FinishedSequence_RedoOnlyIfAllSafe(EInteractionType first, EInteractionType second, bool expected)
+    [InlineData(EInteractionType.Interact, EInteractionType.WalkTo, 0, 0)]
+    [InlineData(EInteractionType.Interact, EInteractionType.UseItem, null, null)]
+    [InlineData(EInteractionType.Interact, EInteractionType.Combat, null, null)]
+    [InlineData(EInteractionType.Combat, EInteractionType.Interact, 1, 0)]
+    [InlineData(EInteractionType.UseItem, EInteractionType.Interact, 1, 1)]
+    public void FinishedSequence_RedoesSafeSteps(EInteractionType first, EInteractionType second, int? firstTime, int? later)
     {
         QuestSequence sequence = new()
         {
             Steps = [new QuestStep { InteractionType = first }, new QuestStep { InteractionType = second }],
         };
 
-        Assert.Equal(expected, StuckWatch.CanRedoSequence(sequence));
+        Assert.Equal(firstTime, StuckWatch.RedoFrom(sequence, tries: 1));
+        Assert.Equal(later, StuckWatch.RedoFrom(sequence, tries: 2));
     }
 
     [Fact]
