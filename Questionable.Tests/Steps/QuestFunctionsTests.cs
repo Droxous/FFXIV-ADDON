@@ -23,6 +23,7 @@ public sealed class QuestFunctionsTests
 
     public QuestFunctionsTests()
     {
+        NoPluginsInstalled.Ensure();
         _functions = new QuestFunctions(_catalog, _state, new AlliedSocietyData(), new Configuration(), Substitute.For<IChatGui>());
     }
 

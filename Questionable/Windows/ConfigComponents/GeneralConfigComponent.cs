@@ -303,6 +303,11 @@ internal sealed class GeneralConfigComponent : ConfigComponent
             value => Configuration.General.ShowRemainingTasks = value,
             _L("Lists what Questionable is doing now and the next few steps in the quest window."));
 
+        DrawCheck(_L("Show what is running in the server info bar"),
+            () => Configuration.General.ShowInServerBar,
+            value => Configuration.General.ShowInServerBar = value,
+            _L("The bar at the top right of the game with the clock. Click it for the quest window, right-click it for the run log."));
+
         DrawCheck(_L("Show window on start"),
             () => Configuration.Advanced.ShowWindowOnStart,
             value => Configuration.Advanced.ShowWindowOnStart = value,

@@ -26,7 +26,7 @@ internal sealed class RunLogWindow : LWindow
         Genesis.Widgets.Check(_L("Problems only"), ref _problemsOnly);
         ImGui.SameLine();
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Copy, _L("Copy")))
-            ImGui.SetClipboardText(string.Join(Environment.NewLine, _log.Entries.Select(x => $"{x.At:yyyy-MM-dd HH:mm:ss} {x.Event}: {x.Text}")));
+            ImGui.SetClipboardText(string.Join(Environment.NewLine, _log.Entries.Select(x => $"{x.At:yyyy-MM-dd HH:mm:ss} {x.Event}: {x.Text}{(x.Place is { } place ? $" ({place})" : "")}")));
         ImGui.SameLine();
         if (ImGuiComponentsLocal.CtrlIconButtonWithText(FontAwesomeIcon.Trash, _L("Clear all"), _L("Hold CTRL to enable this button.")))
             _log.Clear();
@@ -51,21 +51,20 @@ internal sealed class RunLogWindow : LWindow
         for (int i = _log.Entries.Count - 1; i >= 0; i--)
         {
             RunLog.Entry entry = _log.Entries[i];
-            if (_problemsOnly && !IsProblem(entry.Event))
+            if (_problemsOnly && !RunLog.IsProblem(entry.Event))
                 continue;
 
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.TextColored(QstTheme.TextMuted, entry.At.ToString("g", CultureInfo.CurrentCulture));
             ImGui.TableNextColumn();
-            ImGui.TextColored(IsProblem(entry.Event) ? QstTheme.Amber : QstTheme.Text, NameOf(entry.Event));
+            ImGui.TextColored(RunLog.IsProblem(entry.Event) ? QstTheme.Amber : QstTheme.Text, NameOf(entry.Event));
             ImGui.TableNextColumn();
             ImGui.TextWrapped(entry.Text);
+            if (entry.Place is { } place)
+                Genesis.Widgets.TextWrapped(place, QstTheme.TextMuted);
         }
     }
-
-    internal static bool IsProblem(ERunEvent kind) =>
-        kind is ERunEvent.Problem or ERunEvent.Skipped or ERunEvent.Waiting or ERunEvent.Stopped;
 
     private static string NameOf(ERunEvent kind) => kind switch
     {

@@ -24,7 +24,8 @@ public sealed class QuestionablePlugin(
     IGameInteropProvider gameInteropProvider,
     ITextureProvider textureProvider,
     ISeStringEvaluator seStringEvaluator,
-    IFateTable fateTable) : IAsyncDalamudPlugin
+    IFateTable fateTable,
+    IDtrBar dtrBar) : IAsyncDalamudPlugin
 {
     private readonly PluginLifetime _lifetime = new();
     private readonly CancellationTokenSource _buildCancel = new();
@@ -207,6 +208,7 @@ public sealed class QuestionablePlugin(
         serviceCollection.AddSingleton(textureProvider);
         serviceCollection.AddSingleton(seStringEvaluator);
         serviceCollection.AddSingleton(fateTable);
+        serviceCollection.AddSingleton(dtrBar);
         serviceCollection.AddSingleton(new WindowSystem(nameof(Questionable)));
 
         ImportSettings();
@@ -312,6 +314,7 @@ public sealed class QuestionablePlugin(
         serviceProvider.GetRequiredService<Planner>();
         serviceProvider.GetRequiredService<SafetyNet>();
         serviceProvider.GetRequiredService<Reconnect>();
+        serviceProvider.GetRequiredService<ServerBarStatus>();
         serviceProvider.GetRequiredService<MobSightings>();
         serviceProvider.GetRequiredService<PluginSwitch>();
         serviceProvider.GetRequiredService<ErrorZip>();

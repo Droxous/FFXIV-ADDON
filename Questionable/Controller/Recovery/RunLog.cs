@@ -8,7 +8,7 @@ namespace Questionable.Controller.Recovery;
 [RegisterSingleton]
 internal sealed class RunLog
 {
-    internal sealed record Entry(DateTime At, ERunEvent Event, string Text);
+    internal sealed record Entry(DateTime At, ERunEvent Event, string Text, string? Place = null);
 
     internal const int MaxEntries = 400;
 
@@ -37,10 +37,17 @@ internal sealed class RunLog
 
     public IReadOnlyList<Entry> Entries => _entries;
 
+    // Where the player is, to add to problems.
+    internal Func<string?>? Place { get; set; }
+
+    internal static bool IsProblem(ERunEvent kind) =>
+        kind is ERunEvent.Problem or ERunEvent.Skipped or ERunEvent.Waiting or ERunEvent.Stopped;
+
     public void Add(ERunEvent kind, string text)
     {
-        _logger.LogInformation("Run log: {Event}: {Text}", kind, text);
-        _entries.Add(new(_clock.GetLocalNow().DateTime, kind, text));
+        string? place = IsProblem(kind) || kind is ERunEvent.Retry or ERunEvent.Rerouted ? Place?.Invoke() : null;
+        _entries.Add(new(_clock.GetLocalNow().DateTime, kind, text, place));
+        _logger.LogInformation("Run log: {Event}: {Text} ({Place})", kind, text, place);
         if (_entries.Count > MaxEntries)
             _entries.RemoveRange(0, _entries.Count - MaxEntries);
         Save();

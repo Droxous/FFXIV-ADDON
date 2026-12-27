@@ -1,5 +1,6 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using Dalamud.Utility;
 using Questionable.Controller.Steps.Shared;
 using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
 
@@ -72,6 +73,7 @@ internal sealed class RunKeeper : IDisposable
         _runLog = runLog;
         _logger = logger;
 
+        _runLog.Place = Here;
         _questController.KeepsGoing = OnStop;
         _questController.StopWaiting += Cancel;
         _questController.AutomationTypeChanged += OnAutomationChanged;
@@ -111,6 +113,7 @@ internal sealed class RunKeeper : IDisposable
         _framework.Update -= Update;
         _questController.AutomationTypeChanged -= OnAutomationChanged;
         _questController.KeepsGoing = null;
+        _runLog.Place = null;
         _questController.StopWaiting -= Cancel;
     }
 
@@ -385,6 +388,15 @@ internal sealed class RunKeeper : IDisposable
 
         _nudged = false;
         _questController.Stop("Nothing happened");
+    }
+
+    private string? Here()
+    {
+        if (_objectTable[0] is not { } player || _clientState.TerritoryType == 0)
+            return null;
+
+        Vector3 spot = player.GetMapCoordinates();
+        return string.Create(CultureInfo.CurrentCulture, $"{TerritoryData.GetNameAndId(_clientState.TerritoryType)}, {spot.X:0.0}, {spot.Y:0.0}");
     }
 
     private string NameOf(ElementId id) =>
