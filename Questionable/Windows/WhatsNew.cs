@@ -10,6 +10,8 @@ internal static class WhatsNew
     private static readonly Version Rewrite = new(16, 0, 0, 0);
     private static readonly Version Added = new(16, 0, 0, 3);
 
+    private static readonly Version Fork = new(17, 0, 0, 0);
+
     internal static string Current { get; } = typeof(WhatsNew).Assembly.GetName().Version!.ToString(4);
 
     internal static IReadOnlyList<Entry> Entries { get; } =
@@ -54,11 +56,11 @@ internal static class WhatsNew
             () => _L("When a quest battle run by Boss Mod fails, Questionable starts it again."),
             new(() => _L("Retry a failed quest battle"),
                 x => x.SinglePlayerDuties.RetryOnFailure, (x, value) => x.SinglePlayerDuties.RetryOnFailure = value)),
-        new(Added,
-            () => _L("Help fix quest paths"),
-            () => _L("Questionable can send whether each quest's path worked, or where and why it stopped, so everyone sees how often a path works. When a quest errors, it also uploads the troubleshooting zip (logs and settings, your character names removed) and gives you a report code. Never your account or IP address. This also applies if you already share."),
-            new(() => _L("Share quest results to help fix paths"),
-                x => x.Reports.Share == true, (x, value) => x.Reports.Share = value)),
+        new(Fork,
+            () => _L("Runs keep going overnight"),
+            () => _L("When it can't get somewhere, it now tries other ways to travel, does the step again and starts the run again if it still stopped. A quest that keeps failing is skipped for a while. See the Overnight page, and /qst log for what happened."),
+            new(() => _L("Carry on after a problem"),
+                x => x.Recovery.Enabled, (x, value) => x.Recovery.Enabled = value)),
     ];
 
     // No saved version means the user is from before this window.

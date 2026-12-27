@@ -70,16 +70,6 @@ internal sealed partial class ActiveQuestComponent
             if (anyAvailable && anyUnavailable) break;
         }
 
-        if (pathDataUpdater.WaitingForPluginUpdate)
-        {
-            using ImRaii.ColorDisposable _ = ImRaii.PushColor(ImGuiCol.Text, QstTheme.Accent);
-            ImGui.Text(_L("New version available!"));
-            if (ImGui.IsItemHovered())
-                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-            if (ImGui.IsItemClicked())
-                commandManager.ProcessCommand("/xlplugins");
-        }
-
         if (currentQuest != null)
             DrawCurrentQuest(currentQuest, currentQuestType, isMinimized);
         else
@@ -131,13 +121,6 @@ internal sealed partial class ActiveQuestComponent
             return;
 
         quickAccessComponent.DrawReportItem();
-        if (currentQuest != null)
-        {
-            using ImRaii.MenuDisposable report = ImRaii.Menu(_L("Tell us how this quest went"));
-            if (report)
-                DrawReportChoices(currentQuest);
-        }
-
         ImGui.Separator();
         quickAccessComponent.DrawRepairItems();
     }
@@ -152,20 +135,6 @@ internal sealed partial class ActiveQuestComponent
             text += string.Create(CultureInfo.CurrentCulture, $" ({progress:P0})");
         Genesis.Widgets.TextWrapped(text, QstTheme.TextMuted);
         QstWidgets.ThinProgressBar(progress, QstTheme.Accent);
-    }
-
-    private void DrawReportChoices(QuestController.QuestProgress currentQuest)
-    {
-        foreach ((EProblemKind? kind, string label) in QuestReporter.Choices())
-        {
-            if (!ImGui.MenuItem(label))
-                continue;
-
-            chatGui.Print(questReporter.SendManual(currentQuest, kind, questController.RecentTasks)
-                    ? _L("Thanks, your report was sent.")
-                    : _L("This quest can't be reported: its path isn't from Questionable's published path data."),
-                CommandHandler.MessageTag, CommandHandler.TagColor);
-        }
     }
 
     private void DrawCharacterRun()

@@ -1,6 +1,10 @@
 ﻿<Project Sdk="Dalamud.NET.Sdk/15.0.0">
     <PropertyGroup>
         <OutputPath>dist</OutputPath>
+        <!-- Dalamud's name for the plugin. The code keeps the namespaces of the plugin it is a fork of. -->
+        <AssemblyName>Tireless</AssemblyName>
+        <RootNamespace>Questionable</RootNamespace>
+        <InjectioName>Questionable</InjectioName>
         <PathMap Condition="$(SolutionDir) != ''">$(SolutionDir)=X:\</PathMap>
         <Platforms>x64</Platforms>
         <NoWarn>NU1510</NoWarn>
@@ -68,6 +72,31 @@
             <_Parameter1>DynamicProxyGenAssembly2</_Parameter1>
         </AssemblyAttribute>
     </ItemGroup>
+
+    <!-- Ships every quest path in the plugin, so it works without downloading any. -->
+    <PropertyGroup>
+        <PathsZip>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)paths.zip</PathsZip>
+        <PathsFolder>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)paths\</PathsFolder>
+    </PropertyGroup>
+    <ItemGroup>
+        <QuestPathFile Include="..\QuestPaths\2.x - A Realm Reborn\**\*.json" Folder="2.x - A Realm Reborn" />
+        <QuestPathFile Include="..\QuestPaths\3.x - Heavensward\**\*.json" Folder="3.x - Heavensward" />
+        <QuestPathFile Include="..\QuestPaths\4.x - Stormblood\**\*.json" Folder="4.x - Stormblood" />
+        <QuestPathFile Include="..\QuestPaths\5.x - Shadowbringers\**\*.json" Folder="5.x - Shadowbringers" />
+        <QuestPathFile Include="..\QuestPaths\6.x - Endwalker\**\*.json" Folder="6.x - Endwalker" />
+        <QuestPathFile Include="..\QuestPaths\7.x - Dawntrail\**\*.json" Folder="7.x - Dawntrail" />
+    </ItemGroup>
+    <Target Name="PackQuestPaths" Inputs="@(QuestPathFile);$(MSBuildProjectFullPath)" Outputs="$(PathsZip)">
+        <RemoveDir Directories="$(PathsFolder)" />
+        <Copy SourceFiles="@(QuestPathFile)" DestinationFolder="$(PathsFolder)QuestPaths\%(QuestPathFile.Folder)\%(QuestPathFile.RecursiveDir)" />
+        <ZipDirectory SourceDirectory="$(PathsFolder)" DestinationFile="$(PathsZip)" Overwrite="true" />
+        <RemoveDir Directories="$(PathsFolder)" />
+    </Target>
+    <Target Name="EmbedQuestPaths" DependsOnTargets="PackQuestPaths" BeforeTargets="AssignTargetPaths">
+        <ItemGroup>
+            <EmbeddedResource Include="$(PathsZip)" LogicalName="Questionable.PathData.paths.zip" WithCulture="false" Type="Non-Resx" />
+        </ItemGroup>
+    </Target>
 
     <ItemGroup>
       <Folder Include="Converters\" />

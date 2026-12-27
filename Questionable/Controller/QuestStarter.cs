@@ -44,6 +44,14 @@ internal sealed class QuestStarter(
             return false;
         }
 
+        if (pluginInterface.InstalledPlugins.Any(x => x.InternalName == ConfigImport.OriginalPlugin && x.IsLoaded))
+        {
+            logger.LogWarning("Quest start {Label} blocked: {Plugin} is loaded", label, ConfigImport.OriginalPlugin);
+            chatGui.PrintError($"{ConfigImport.OriginalPlugin} is on as well. Turn it off in /xlplugins, then start again.",
+                CommandHandler.MessageTag, CommandHandler.TagColor);
+            return false;
+        }
+
         if (configuration.General.CombatPluginRemoved)
         {
             configuration.General.CombatPluginRemoved = false;

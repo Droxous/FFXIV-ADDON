@@ -62,7 +62,7 @@ public sealed class QuestionablePlugin(
             pluginLog.Error(e, "Unable to load plugin");
             try
             {
-                chatGui.PrintError(_L("Unable to load plugin, check /xllog for details"), _L("Questionable"));
+                chatGui.PrintError(_L("Unable to load plugin, check /xllog for details"), Brand.Name);
             }
             catch
             {
@@ -138,16 +138,40 @@ public sealed class QuestionablePlugin(
         }
     }
 
+    private bool IsOriginalLoaded() =>
+        pluginInterface.InstalledPlugins.Any(x => x.InternalName == ConfigImport.OriginalPlugin && x.IsLoaded);
+
+    private void ImportSettings()
+    {
+        try
+        {
+            if (ConfigImport.Run(pluginInterface.ConfigFile, typeof(QuestionablePlugin).Assembly.GetName().Name!))
+                pluginLog.Information("Took over the settings of {Plugin}", ConfigImport.OriginalPlugin);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            pluginLog.Warning(e, "Couldn't take over the settings of {Plugin}", ConfigImport.OriginalPlugin);
+        }
+    }
+
     private void BuildAndInitialize()
     {
+        // Both register the same command and IPC names, and would fight over the character.
+        if (IsOriginalLoaded())
+        {
+            pluginLog.Warning("{Plugin} is loaded, so nothing was started", ConfigImport.OriginalPlugin);
+            chatGui.PrintError($"{Brand.Name} replaces {ConfigImport.OriginalPlugin}, and both can't run at once. Turn {ConfigImport.OriginalPlugin} off in /xlplugins, then turn {Brand.Name} off and on again.", Brand.Name);
+            return;
+        }
+
         long loadStart = Stopwatch.GetTimestamp();
         _loadClock.Restart();
         ECommonsMain.Init(pluginInterface, this, Module.DalamudReflector);
         _ecommonsInitialized = true;
         WrathIPCWrapper.Init(pluginInterface);
-        PunishLibMain.Init(pluginInterface, "Questionable", new AboutPlugin()
+        PunishLibMain.Init(pluginInterface, Brand.Name, new AboutPlugin()
         {
-            Developer = "alydev and Kagekazu",
+            Developer = Brand.Authors,
         });
         LoadStage("ECommons");
 
@@ -183,6 +207,7 @@ public sealed class QuestionablePlugin(
         serviceCollection.AddSingleton(seStringEvaluator);
         serviceCollection.AddSingleton(new WindowSystem(nameof(Questionable)));
 
+        ImportSettings();
         var savedConfig = (Configuration?)pluginInterface.GetPluginConfig();
         if (savedConfig != null && savedConfig.Version != Configuration.PluginConfigVersion)
         {
@@ -215,6 +240,10 @@ public sealed class QuestionablePlugin(
             configuration.ClaimMailOnApplied = true;
             pluginInterface.SavePluginConfig(configuration);
         }
+
+        // Quest reports go to the original authors' server, which can't use results from a fork.
+        configuration.Reports.Share = false;
+        configuration.Reports.ShowCounts = false;
 
         serviceCollection.AddSingleton(configuration);
         _runtimeConfiguration = configuration;

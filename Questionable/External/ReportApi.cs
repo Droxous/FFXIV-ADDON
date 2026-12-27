@@ -8,7 +8,9 @@ namespace Questionable.External;
 [RegisterSingleton]
 internal sealed class ReportApi : IDisposable
 {
-    internal const string BaseUrl = "https://qst-reports.kagekazu.workers.dev";
+    // The original authors' server is for their own releases, so a fork has none.
+    internal const bool HasServer = false;
+    internal const string BaseUrl = "https://reports.invalid";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

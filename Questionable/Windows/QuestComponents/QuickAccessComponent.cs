@@ -76,7 +76,7 @@ internal sealed class QuickAccessComponent
     internal void DrawReportItem()
     {
         if (DrawMenuItem(_L("Save a report file"),
-                _L("Saves a zip with troubleshooting information and the recent log, to attach to a report in #questionable-issues"),
+                _L("Saves a zip with troubleshooting information and the recent log, to attach to a report"),
                 objectTable[0] != null))
             Export(auto: false);
     }
@@ -153,7 +153,7 @@ internal sealed class QuickAccessComponent
     private int _exporting;
     private static readonly string[] LogFiles = ["dalamud.old.log", "dalamud.log"];
 
-    private static readonly string[] LoggedPlugins = ["Questionable", "MappingTheRealm"];
+    private static readonly string[] LoggedPlugins = [Brand.Name, "MappingTheRealm"];
 
     private static readonly string[] HelperPlugins =
         ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo"];
@@ -176,7 +176,7 @@ internal sealed class QuickAccessComponent
                         upload.Quest, upload.Kind, typeof(QuickAccessComponent).Assembly.GetName().Version!.ToString(4)).ConfigureAwait(false);
                 string message = code != null
                     ? _LF("Uploaded a troubleshooting zip for this error, report code {0}. If you report it in #questionable-issues, mention this code. A copy is saved in {1}", code, file)
-                    : _LF("Saved a troubleshooting zip for this error: {0}. If you report it in #questionable-issues, attach this zip.", file);
+                    : _LF("Saved a troubleshooting zip for this error: {0}. Attach it if you report the problem.", file);
                 await Svc.Framework.RunOnFrameworkThread(() => chatGui.Print(message, CommandHandler.MessageTag, CommandHandler.TagColor))
                     .ConfigureAwait(false);
                 return;
@@ -184,7 +184,7 @@ internal sealed class QuickAccessComponent
 
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true });
             await Svc.Framework.RunOnFrameworkThread(() => chatGui.Print(
-                _LF("Troubleshooting zip saved: {0}. Create a new thread in #questionable-issues on https://discord.gg/punishxiv, describe the problem and attach this zip from the folder that just opened.", file),
+                _LF("Troubleshooting zip saved: {0}. Describe the problem on {1}/issues and attach this zip from the folder that just opened.", file, Brand.Repository),
                 CommandHandler.MessageTag, CommandHandler.TagColor)).ConfigureAwait(false);
         }
         catch (Exception e)

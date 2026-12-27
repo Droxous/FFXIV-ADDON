@@ -8,7 +8,6 @@ internal sealed class PathDataUpdater : IDisposable, IAsyncDisposable
 {
     private static readonly string[] Domains =
     [
-        "gh.qstxiv.dev",
         "github.com",
     ];
     private static readonly HashSet<string> AllowedHosts = new(Domains, StringComparer.OrdinalIgnoreCase);

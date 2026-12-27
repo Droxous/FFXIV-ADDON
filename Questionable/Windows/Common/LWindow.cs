@@ -20,7 +20,7 @@ public abstract class LWindow(string windowName, ImGuiWindowFlags flags = ImGuiW
         IconOffset = TitleBarIconOffset,
         Click = _ => _openCredits = true,
         Priority = TitleBarButtonPriority,
-        ShowTooltip = () => QstWidgets.Tooltip(_L("Who makes Questionable")),
+        ShowTooltip = () => QstWidgets.Tooltip(_L("Credits")),
     });
 
     private void DrawCredits()
@@ -35,7 +35,7 @@ public abstract class LWindow(string windowName, ImGuiWindowFlags flags = ImGuiW
         if (!popup)
             return;
 
-        ImGui.TextUnformatted(_L("Questionable is written by:"));
+        ImGui.TextUnformatted("Questionable, which this plugin is built on, is written by:");
         foreach ((string name, string url) in Contributors)
             if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.ExternalLinkAlt, name))
                 Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
