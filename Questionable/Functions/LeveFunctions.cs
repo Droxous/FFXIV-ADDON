@@ -3,6 +3,8 @@
 using FFXIVClientStructs.FFXIV.Application.Network.WorkDefinitions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
+using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Lumina.Excel;
 
 namespace Questionable.Functions;
@@ -16,9 +18,15 @@ internal sealed unsafe class LeveFunctions(IDataManager dataManager)
     internal const int MaxAllowances = 100;
     private const byte Failed = 3;
     private const byte Complete = byte.MaxValue;
+    // Above the enemies of the player's leve, and on the map where something is to do for it.
+    private const uint EnemyIcon = 71244;
+    private const uint MapIcon = 60492;
+    // Bigger ones show the whole area.
+    private const float MaxMarker = 50;
 
     internal enum EMenu : uint
     {
+        Battlecraft = 1,
         Fieldcraft = 2,
         Tradecraft = 3,
         Leave = 8,
@@ -84,6 +92,29 @@ internal sealed unsafe class LeveFunctions(IDataManager dataManager)
         }
 
         return null;
+    }
+
+    // Entry: of the leve that is running. Names above enemies only load from nearby.
+    public static bool IsEnemy(IGameObject gameObject, ushort entry)
+    {
+        GameObject* enemy = (GameObject*)gameObject.Address;
+        return enemy->NamePlateIconId == EnemyIcon ||
+               enemy->EventId.ContentId == EventHandlerContent.BattleLeveDirector && enemy->EventId.EntryId == entry;
+    }
+
+    // Where the running leve wants the player. The height isn't reliable.
+    public static List<Vector3> Markers(uint territoryId, IReadOnlyCollection<string> otherLeves)
+    {
+        List<Vector3> spots = [];
+        AgentHUD* hud = AgentHUD.Instance();
+        if (hud == null)
+            return spots;
+
+        foreach (var marker in hud->MapMarkers)
+            if (marker.IconId == MapIcon && marker.Radius < MaxMarker && marker.TerritoryTypeId == territoryId &&
+                (marker.TooltipString == null || !otherLeves.Contains(marker.TooltipString->ToString())))
+                spots.Add(marker.Position);
+        return spots;
     }
 
     public string TextOf(EMenu entry) =>

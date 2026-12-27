@@ -36,7 +36,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Catch fish | Catches a fish until you have enough, through Feesh |
 | Ocean fishing | Takes the boat that leaves Limsa Lominsa every two hours, through Feesh. The goals below it go on in between and make way in time. |
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
-| Levequests | Takes levequests for a crafter, Miner, Botanist or Fisher, does them and hands them in, until your allowances run out |
+| Levequests | Takes levequests for any job, does them and hands them in, until your allowances run out. Those for fighters end at level 58 |
 | Cactpot tickets | Plays the day's three Mini Cactpot tickets. Once a week it collects your Jumbo Cactpot prizes and buys three new tickets. |
 | Treasure maps | Opens the maps in your bags that one player can do, and gathers a new one every 18 hours through Gather & Chill |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
@@ -150,6 +150,7 @@ These parts depend on things that can only be checked in the game:
 - **Ocean fishing:** catching the boat in time, and other goals making way for it.
 - **Catching fish** as a goal of the plan, and switching between Tireless Navigation and MappingTheRealm for it.
 - **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
+- **Levequests for fighters:** the fights, picking things up, patrols, leading someone with /beckon and calming enemies with /soothe. Where to go comes from the marks on the map. The 16 quests that unlock levemetes ("Leves of Hawthorne" and so on) do their own levequest the same way.
 - **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).
 - **Treasure maps:** deciphering, digging and opening the coffer.
 - **Materia:** extracting it from worn gear.
@@ -157,7 +158,7 @@ These parts depend on things that can only be checked in the game:
 - **Logging in again** after a lost connection.
 - **Recovery:** the thresholds for "stuck" may need tuning.
 
-Not included: treasure maps for groups, levequests for fighters, and the other games of the Gold Saucer.
+Not included: treasure maps for groups, and the other games of the Gold Saucer.
 
 ## Problems
 

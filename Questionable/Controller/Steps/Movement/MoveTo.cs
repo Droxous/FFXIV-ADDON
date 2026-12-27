@@ -22,7 +22,8 @@ internal static class MoveTo
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
-            if (ProviderTravel.IsHandled(sequence, step, operationProviders))
+            // Those go to the levemete first, or on from where they are.
+            if (ProviderTravel.IsHandled(sequence, step, operationProviders) || TrialLeves.IsStep(quest.Id, step))
                 return [];
 
             // A walk onto a zone line counts as a failed move.

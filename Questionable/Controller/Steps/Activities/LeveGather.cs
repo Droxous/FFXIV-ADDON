@@ -2,13 +2,9 @@
 // Initial version reviewed and owned by @Droxous
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Callback = ECommons.Automation.Callback;
-using ECommons.Automation.UIInput;
 using ECommons.ExcelServices;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.UI.Agent;
-using FFXIVClientStructs.FFXIV.Component.GUI;
 using static Questionable.Data.LeveBook;
 
 namespace Questionable.Controller.Steps.Activities;
@@ -122,22 +118,7 @@ internal static class LeveGather
         private void Begin()
         {
             _nextTry = DateTime.Now.AddSeconds(1);
-            if (condition[ConditionFlag.Mounted])
-                gameFunctions.Unmount();
-            else if (GenericHelpers.TryGetAddonByName("GuildLeveDifficulty", out AtkUnitBase* difficulty) && difficulty->IsVisible && difficulty->IsReady)
-            {
-                // The lowest one, as it stands.
-                Callback.Fire(difficulty, true, 3, 0);
-                AtkComponentButton* confirm = difficulty->GetComponentButtonById(7);
-                if (confirm != null && confirm->IsEnabled)
-                    confirm->ClickAddonButton(difficulty);
-            }
-            else if (YesNoWindow.TryGet(out var yesno))
-                yesno.Yes();
-            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.JournalDetail>(out var detail) && detail.IsAddonReady && detail.CanInitiate)
-                detail.Initiate();
-            else if (EzThrottler.Throttle("LeveGather.Journal", 5000))
-                AgentQuestJournal.Instance()->OpenForQuest(Task.Leve.Id, 2, keepOpen: true);
+            LeveStart.Next(Task.Leve.Id, gameFunctions, condition);
         }
 
         private void GoOn(IPlayerCharacter player)

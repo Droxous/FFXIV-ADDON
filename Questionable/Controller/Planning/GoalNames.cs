@@ -46,7 +46,7 @@ internal static class GoalNames
         EGoal.Gather => _L("Gathers an item with Gather & Chill until you have as many as you want."),
         EGoal.Fish => _L("Catches a fish with Feesh until you have as many as you want."),
         EGoal.Craft => _L("Crafts an item with Artisan until you have as many as you want. Buys and gathers what is missing, and crafts the parts."),
-        EGoal.Leves => _L("Takes levequests for a crafter or gatherer, crafts, gathers or fishes what they want and hands them in, until your allowances run out."),
+        EGoal.Leves => _L("Takes levequests for a job, does them and hands them in, until your allowances run out. Fighters fight for them, the others craft, gather or fish what they want."),
         EGoal.Cactpot => _L("Plays the day's three Mini Cactpot tickets at the Gold Saucer. Once a week it also collects your Jumbo Cactpot prizes and buys three new tickets with random numbers."),
         EGoal.Treasure => _L("Opens the treasure maps in your bags that one player can do, and gathers a new one every 18 hours with Gather & Chill. Digs, fights the guards and takes the loot."),
         EGoal.SideQuests => _L("Unlocks dungeons, flying, jobs and more, or does any side quest for your level. Does what is needed first as well."),

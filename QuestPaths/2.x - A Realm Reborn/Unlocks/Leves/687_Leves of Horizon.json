@@ -1,7 +1,6 @@
 ﻿{
   "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
   "Author": "ShermTank",
-  "Comment": "!!! Requires manual acceptance and running of Trial Leve !!!",
   "LastChecked": {"Username": "alydev", "Date": "2026-09-17"},
   "QuestSequence": [
     {
@@ -40,7 +39,7 @@
         {
           "Position": [-146.04796, 15.468151, -259.95544],
           "InteractionType": "Instruction",
-          "Comment": "Complete the Trial Levequest\nComplete manually or can use Battlevest"
+          "Comment": "Complete the Trial Levequest"
         }
       ]
     },

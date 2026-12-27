@@ -44,14 +44,14 @@ internal sealed class QuestStepsComponent(QuestGameData gameData, IDataManager d
         if (!child)
             return;
 
-        float labels = Math.Max(70f * scale, Enumerable.Range(first, end - first).Max(x => ImGui.CalcTextSize(Action(steps[x])).X)) + 10f * scale;
+        float labels = Math.Max(70f * scale, Enumerable.Range(first, end - first).Max(x => ImGui.CalcTextSize(Action(progress.Quest.Id, steps[x])).X)) + 10f * scale;
         if (current > 0 && QstWidgets.ListRow("Done", _LF("{0} done", current), string.Empty, _showDone ? _L("Hide") : _L("Show"), labels))
             _showDone = !_showDone;
 
         for (int i = first; i < end; i++)
         {
             QuestStep step = steps[i];
-            QstWidgets.ListRow(string.Create(CultureInfo.InvariantCulture, $"Step{i}"), Action(step), Who(step), territoryData.GetName(step.TerritoryId) ?? string.Empty, labels, i == current);
+            QstWidgets.ListRow(string.Create(CultureInfo.InvariantCulture, $"Step{i}"), Action(progress.Quest.Id, step), Who(step), territoryData.GetName(step.TerritoryId) ?? string.Empty, labels, i == current);
         }
 
         if (hasMore &&
@@ -105,10 +105,11 @@ internal sealed class QuestStepsComponent(QuestGameData gameData, IDataManager d
         return journal.Text;
     }
 
-    private static string Action(QuestStep step) =>
-        step is { InteractionType: EInteractionType.Interact, DataId: >= 1_000_000 and < 2_000_000 }
+    private static string Action(ElementId quest, QuestStep step) =>
+        TrialLeves.IsStep(quest, step) ? _L("Levequest")
+        : step is { InteractionType: EInteractionType.Interact, DataId: >= 1_000_000 and < 2_000_000 }
             ? _L("Talk")
-            : ActiveQuestComponent.StepLabel(step.InteractionType);
+        : ActiveQuestComponent.StepLabel(step.InteractionType);
 
     private string Who(QuestStep step)
     {

@@ -237,7 +237,7 @@ internal sealed class PlanWindow : LWindow
                 break;
 
             case EGoal.Leves:
-                DrawJob(goal, LeveGoal.HasLeves, _L("Jobs are listed when they have a gearset. Crafters need Artisan, and Fisher needs Feesh."));
+                DrawJob(goal, LeveGoal.HasLeves, _L("Jobs are listed when they have a gearset. Crafters need Artisan, and Fisher needs Feesh. Levequests for fighters end at level 58."));
                 break;
 
             case EGoal.Collectables:

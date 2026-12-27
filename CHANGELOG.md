@@ -1,2 +1,2 @@
-- Feature: Ocean fishing as a goal of the plan. WahTools takes the boat every two hours, and your other goals go on in between and make way for it in time.
-- Feature: "Level a job" levels Fisher with ocean fishing.
+- Feature: Levequests for fighters. The "Levequests" goal now also takes them for combat jobs up to level 60: fights, things to collect, patrols, leading someone and calming enemies down.
+- Feature: The 16 quests that unlock levemetes, like "Leves of Hawthorne", now take and do their levequest by themselves instead of waiting for you.

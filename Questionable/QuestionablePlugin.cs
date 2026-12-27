@@ -319,6 +319,7 @@ public sealed class QuestionablePlugin(
         serviceProvider.GetRequiredService<MobSightings>();
         serviceProvider.GetRequiredService<PluginSwitch>();
         serviceProvider.GetRequiredService<NavigationSwap>();
+        serviceProvider.GetRequiredService<TrialLeveWindow>();
         serviceProvider.GetRequiredService<ErrorZip>();
         serviceProvider.GetRequiredService<BossModPresetCleanup>();
         // Resolve now, so unloading never reaches into a disposed container.
