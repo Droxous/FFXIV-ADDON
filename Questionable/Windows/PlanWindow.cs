@@ -348,6 +348,11 @@ internal sealed class PlanWindow : LWindow
                 _L("Uses the condition and method set for repairs in the settings.")))
             Set(() => plan.Repair = repair);
 
+        int below = plan.DeliverGearBelow;
+        if (Genesis.Widgets.NumberRow(_L("Hand in gear below free bag slots"), ref below, 0, 100,
+                help: _L("Takes dungeon gear to your Grand Company for seals. Needs AutoRetainer, which decides what is handed in: check its list of protected items first. From rank Sergeant Second Class. 0 means never.")))
+            Set(() => plan.DeliverGearBelow = below);
+
         Genesis.Widgets.ComboRow(_L("Food"), plan.FoodId == 0 ? _L("Don't eat") : Svc.Data.ItemName(plan.FoodId), () =>
         {
             if (ImGui.IsWindowAppearing())

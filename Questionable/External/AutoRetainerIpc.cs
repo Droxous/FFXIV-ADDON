@@ -13,6 +13,7 @@ internal sealed class AutoRetainerIpc : Ipc, IDisposable
     [EzIPC("PluginState.GetMultiModeStatus")] private readonly Func<bool> _multiModeOn = null!;
     [EzIPC("PluginState.IsBusy")] private readonly Func<bool> _isBusy = null!;
     [EzIPC("PluginState.AbortAllTasks")] private readonly Action _abort = null!;
+    [EzIPC("GC.EnqueueInitiation")] private readonly Action _deliverGear = null!;
     [EzIPC("SetMultiModeEnabled")] private readonly Action<bool> _setMultiMode = null!;
     [EzIPC("PluginState.GetClosestRetainerVentureSecondsRemaining")] private readonly Func<ulong, long?> _ventureSeconds = null!;
     [EzIPC("PluginState.AreAnyEnabledVesselsReady")] private readonly Func<ulong, bool?> _vesselsReady = null!;
@@ -92,6 +93,13 @@ internal sealed class AutoRetainerIpc : Ipc, IDisposable
 
     public bool Withdraw((uint ItemId, int Amount)[] items) => IpcInvoke.SafeFunc(
         () => _withdrawItems(items, EWithdrawMode.Absolute), false, _logger, "Unable to take items from the retainers");
+
+    // The player has to stand at the Grand Company's personnel officer.
+    public bool StartDelivery() => IpcInvoke.SafeFunc(() =>
+    {
+        _deliverGear();
+        return true;
+    }, false, _logger, "Unable to start AutoRetainer's gear delivery");
 
     public void StopTasks() => IpcInvoke.SafeAction(() => _abort(), _logger, "Unable to stop AutoRetainer");
 
