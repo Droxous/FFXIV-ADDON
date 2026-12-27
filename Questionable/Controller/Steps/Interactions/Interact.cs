@@ -89,6 +89,13 @@ internal static class Interact
     internal static bool ShouldUnmount(bool mounted, bool isGatheringPoint, int tries) =>
         mounted && !isGatheringPoint && tries < MaxUnmountTries;
 
+    internal static readonly TimeSpan PeaceWait = TimeSpan.FromSeconds(20);
+
+    // Nobody talks to a character in combat, and that lasts a few seconds longer than the last enemy.
+    // Many objects can be used all the same, so they are only waited for after a refusal.
+    internal static bool WaitsForPeace(bool inCombat, bool isNpc, bool refused, TimeSpan waited) =>
+        inCombat && (isNpc || refused) && waited < PeaceWait;
+
     internal sealed class Factory(AutoSnipe autoSnipe, BossModIpc bossModIpc, Configuration configuration, RedoUtil redoUtil,
         ShopData shopData,
         TomestoneShopData tomestoneShopData) : ITaskFactory
@@ -216,6 +223,8 @@ internal static class Interact
         private bool _tooFar;
         private bool _bagsFull;
         private int _busyTries;
+        private bool _refusedInCombat;
+        private DateTime? _peaceSince;
         private string? _refused;
         private EInteractionState _interactionState = EInteractionState.None;
         private bool _needsUnmount;
@@ -252,6 +261,9 @@ internal static class Interact
 
             IGameObject? gameObject = gameFunctions.FindObjectByDataId(Task.DataId);
             if (gameObject == null)
+                return ETaskResult.StillRunning;
+
+            if (WaitForPeace(gameObject))
                 return ETaskResult.StillRunning;
 
             if (SwitchToAcceptJob() is { } acceptResult)
@@ -310,6 +322,27 @@ internal static class Interact
 
             TriggerInteraction(gameObject);
             return ETaskResult.StillRunning;
+        }
+
+        private bool WaitForPeace(IGameObject gameObject)
+        {
+            bool inCombat = condition[ConditionFlag.InCombat];
+            if (!inCombat)
+            {
+                _peaceSince = null;
+                return false;
+            }
+
+            bool firstTime = _peaceSince == null;
+            _peaceSince ??= DateTime.Now;
+            if (!WaitsForPeace(inCombat, gameObject.ObjectKind == ObjectKind.EventNpc, _refusedInCombat, DateTime.Now - _peaceSince.Value))
+                return false;
+
+            if (firstTime)
+                logger.LogInformation("In combat, waiting for its end before interacting with {DataId}", Task.DataId);
+            // Also leaves the game a moment after the fight.
+            _continueAt = DateTime.Now.AddSeconds(0.5);
+            return true;
         }
 
         // The fall after a mid-air dismount sets neither jumping condition.
@@ -550,6 +583,7 @@ internal static class Interact
             // A refused interaction still reports success, so it passed for done (2902).
             else if (toastClassifier.IsBusy(message.TextValue))
             {
+                _refusedInCombat |= condition[ConditionFlag.InCombat];
                 if (++_busyTries > MaxBusyTries)
                     _refused = message.TextValue;
                 else
@@ -577,6 +611,8 @@ internal static class Interact
             _loggedAcceptableJobs = null;
             _unmountTries = 0;
             _busyTries = 0;
+            _refusedInCombat = false;
+            _peaceSince = null;
             _refused = null;
             _landingTries = 0;
             _reportedStillMounted = false;

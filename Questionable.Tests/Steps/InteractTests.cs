@@ -54,6 +54,16 @@ public sealed class InteractTests
         Assert.Equal(expected, Say.IsPreventedTurnIn(new() { InteractionType = type }, configuration));
     }
 
+    [Theory]
+    [InlineData(false, true, false, 0, false)]
+    [InlineData(true, true, false, 0, true)]
+    [InlineData(true, false, false, 0, false)]
+    [InlineData(true, false, true, 5, true)]
+    // Better a refused try than standing there for good.
+    [InlineData(true, true, false, 20, false)]
+    public void InCombat_WaitsToTalk(bool inCombat, bool isNpc, bool refused, int seconds, bool expected) =>
+        Assert.Equal(expected, Interact.WaitsForPeace(inCombat, isNpc, refused, TimeSpan.FromSeconds(seconds)));
+
     [Fact]
     public void Mounted_UnmountsFirst()
     {
