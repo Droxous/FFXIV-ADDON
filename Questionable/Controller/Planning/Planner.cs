@@ -329,6 +329,13 @@ internal sealed class Planner : IDisposable
             return;
         }
 
+        // Quest runs do this on their own, between quests. It goes before the check, because full bags can block a goal.
+        if ((entry.Goal.Kind is not (EGoal.Story or EGoal.Dailies or EGoal.Command) || _levelingForStory) && _upkeep.Next(now) is { } extra)
+        {
+            StartRound(entry, extra);
+            return;
+        }
+
         GoalCheck check = _levelingForStory ? _leveling.Check(StoryJob, _storyLevel) : runner.Check(entry.Goal);
         switch (check.State)
         {
@@ -341,14 +348,6 @@ internal sealed class Planner : IDisposable
                     _runLog.Add(ERunEvent.Skipped, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
                 return;
         }
-
-        // Quest runs do this on their own, between quests.
-        if (entry.Goal.Kind is not (EGoal.Story or EGoal.Dailies or EGoal.Command) || _levelingForStory)
-            if (_upkeep.Next(now) is { } extra)
-            {
-                StartRound(entry, extra);
-                return;
-            }
 
         Announce(entry);
         StartRound(entry, _levelingForStory ? _leveling.CreateRound(StoryJob) : runner.CreateRound(entry.Goal));
@@ -421,6 +420,7 @@ internal sealed class Planner : IDisposable
         GoalRound round = _round!;
         if (round.IsExtra)
         {
+            round.Ended?.Invoke(ok);
             if (!ok)
                 _runLog.Add(ERunEvent.Problem, _LF("{0}: {1}", round.Label, _stop?.Detail ?? _stop?.Reason ?? _L("It didn't work, carrying on")));
             Next(now + Settle);

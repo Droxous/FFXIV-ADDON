@@ -13,7 +13,7 @@ internal static class OpenMenus
     private static readonly string[] Windows =
     [
         "Repair", "Shop", "ShopExchangeItem", "ShopExchangeCurrency", "InclusionShop", "FreeShop", "GrandCompanyExchange",
-        "GrandCompanySupplyList", "Request", "RetainerList", "TelepotTown", "HousingSelectBlock", "BankaCraftworksSupply",
+        "GrandCompanySupplyReward", "GrandCompanySupplyList", "Request", "RetainerList", "TelepotTown", "HousingSelectBlock", "BankaCraftworksSupply",
         "PointMenu", "Mobhunt", "Mobhunt2", "Mobhunt3", "Mobhunt4", "Mobhunt5", "Mobhunt6", "RecipeNote", "ContentsFinder", "DawnStory",
     ];
 

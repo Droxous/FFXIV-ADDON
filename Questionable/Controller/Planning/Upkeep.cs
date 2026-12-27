@@ -11,20 +11,36 @@ namespace Questionable.Controller.Planning;
 internal sealed class Upkeep(
     Repair.Factory repair,
     RetainerPass retainers,
+    AutoRetainerIpc autoRetainer,
     Configuration configuration)
 {
     private static readonly TimeSpan RepairWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan FoodWait = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan BellWait = TimeSpan.FromMinutes(30);
 
+    private static readonly TimeSpan DeliveryWait = TimeSpan.FromMinutes(40);
+    private static readonly TimeSpan UselessWait = TimeSpan.FromHours(3);
+
+    private DateTime _nextDelivery;
     private DateTime _nextRepair;
     private DateTime _nextFood;
     private DateTime _nextBell;
 
-    public void Reset() => _nextRepair = _nextFood = _nextBell = DateTime.MinValue;
+    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = DateTime.MinValue;
 
     public GoalRound? Next(DateTime now)
     {
+        if (now >= _nextDelivery && Inventory.FreeSlots() is var free && free < configuration.Plan.DeliverGearBelow &&
+            autoRetainer.IsReady() && GearDelivery.Tasks() is { } delivery)
+        {
+            _nextDelivery = now + DeliveryWait;
+            return Extra(_L("Handing in gear for seals"), delivery) with
+            {
+                // Nothing in the bags was gear to hand in, so another trip soon wouldn't help either.
+                Ended = ok => _nextDelivery = ok && Inventory.FreeSlots() > free ? _nextDelivery : DateTime.Now + UselessWait,
+            };
+        }
+
         if (configuration.Plan.Repair && now >= _nextRepair && repair.CreateTasks() is { Count: > 0 } tasks)
         {
             _nextRepair = now + RepairWait;
