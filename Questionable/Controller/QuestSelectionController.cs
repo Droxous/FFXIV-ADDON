@@ -180,14 +180,28 @@ internal sealed class QuestSelectionController(Configuration configuration)
     {
         public QuestChoice? Offer(QuestSelectionContext context)
         {
-            List<Quest> candidates = [.. context.PriorityQuests
-                .Where(x => !context.IsAcceptOnly(x.Id) && !SetAsideQuests.Contains(x.Id, context.State.GetSequence(x.Id)) &&
-                    (context.State.IsReadyToAccept(x.Id, ignoreLevel: true) || context.State.CanRedo(x.Id) ||
-                     (context.State.IsAccepted(x.Id) && !context.State.IsHidden(x.Id))))];
-            // One the player has no level for yet would end the run, so the others go first.
-            Quest? candidate = candidates.FirstOrDefault(x => context.State.IsAccepted(x.Id) || context.State.IsReadyToAccept(x.Id) ||
-                                   context.State.CanRedo(x.Id) || context.State.HasClassJobAtQuestLevel(x.Id)) ??
-                               (context.Automation == EAutomationType.Automatic && context.Current.CurrentQuest is { Value: > 0 } ? null : candidates.FirstOrDefault());
+            // This runs on every frame, so it stops at the first match.
+            Quest? candidate = null, tooHigh = null;
+            foreach (Quest quest in context.PriorityQuests)
+            {
+                if (context.IsAcceptOnly(quest.Id) || SetAsideQuests.Contains(quest.Id, context.State.GetSequence(quest.Id)) ||
+                    !(context.State.IsReadyToAccept(quest.Id, ignoreLevel: true) || context.State.CanRedo(quest.Id) ||
+                      (context.State.IsAccepted(quest.Id) && !context.State.IsHidden(quest.Id))))
+                    continue;
+
+                if (context.State.HasClassJobAtQuestLevel(quest.Id) || context.State.IsAccepted(quest.Id) ||
+                    context.State.CanRedo(quest.Id) || context.State.IsReadyToAccept(quest.Id))
+                {
+                    candidate = quest;
+                    break;
+                }
+
+                tooHigh ??= quest;
+            }
+
+            // One the player has no level for yet would end the run, so everything else goes first.
+            if (candidate == null && (context.Automation != EAutomationType.Automatic || context.Current.CurrentQuest is not { Value: > 0 }))
+                candidate = tooHigh;
             if (candidate == null || !CanSwitchToPriorityQuest(context.Slots.Started, candidate.Id, context.State.InDuty))
                 return null;
 

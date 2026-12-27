@@ -121,7 +121,7 @@ These parts depend on things that can only be checked in the game:
 
 - **FATEs:** picking enemies, level sync, and FATEs with a turn-in, which are skipped.
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
-- **Weekly tomestones:** whether each dungeon with NPCs gives them. After two runs without any, the goal is put on hold.
+- **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time.
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.

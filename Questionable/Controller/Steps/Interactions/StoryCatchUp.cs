@@ -32,6 +32,8 @@ internal sealed class StoryCatchUp(
                         (itemLevel == null || x.RequiredItemLevel <= itemLevel) && hasSupport(x.Id))
             .OrderByDescending(x => x.RequiredLevel)
             .ThenByDescending(x => x.ClassJobLevelSync)
+            // At the level cap this is the newest one.
+            .ThenByDescending(x => x.RequiredItemLevel)
             .FirstOrDefault(x => hasPath(x.Id));
 
     internal sealed record Accessory(uint ItemId, int Slot, int ItemLevel);
@@ -62,6 +64,15 @@ internal sealed class StoryCatchUp(
     internal TerritoryData.CfcData? FindDungeon(int playerLevel, Func<uint, bool>? avoid = null) =>
         PickDungeon(territoryData.AllCfcs, playerLevel,
             x => territoryData.HasDutySupport(x) && IsUnlocked(x) && avoid?.Invoke(x) != true, autoDuty.HasPath, ItemLevel());
+
+    // From the newest to the oldest.
+    internal static IEnumerable<TerritoryData.CfcData> AtLevel(IEnumerable<TerritoryData.CfcData> duties, int level, int? itemLevel) =>
+        duties.Where(x => x.ContentType == EContentType.Dungeons && x.RequiredLevel == level && (itemLevel == null || x.RequiredItemLevel <= itemLevel))
+            .OrderByDescending(x => x.RequiredItemLevel).ThenByDescending(x => x.Id);
+
+    internal TerritoryData.CfcData? FindNewest(int level, Func<uint, bool> avoid) =>
+        AtLevel(territoryData.AllCfcs, level, ItemLevel())
+            .FirstOrDefault(x => territoryData.HasDutySupport(x.Id) && !avoid(x.Id) && IsUnlocked(x.Id) && autoDuty.HasPath(x.Id));
 
     // AutoDuty keeps clicking forever on a duty that Duty Support doesn't list yet.
     internal bool IsUnlocked(uint cfcId) =>

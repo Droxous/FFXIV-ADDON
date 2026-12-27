@@ -1,5 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using Questionable.Controller.Steps.Shared;
 using Quest = Questionable.Domain.Quest;
 using PlanGoal = Questionable.Configuration.PlanGoal;
 
@@ -16,6 +18,7 @@ internal sealed class SideQuestGoal(
     QuestStarter questStarter,
     AutoDutyProvider autoDuty,
     BossModIpc bossMod,
+    ClassJobUtils classJobUtils,
     IClientState clientState) : IGoalRunner
 {
     internal const string AnyQuest = "";
@@ -26,7 +29,15 @@ internal sealed class SideQuestGoal(
 
     private readonly Dictionary<ElementId, (int Times, DateTime Until)> _failed = [];
 
+    private (ElementId Quest, Job Job)? _switchedFor;
+
     public EGoal Kind => EGoal.SideQuests;
+
+    public void Begin()
+    {
+        _failed.Clear();
+        _switchedFor = null;
+    }
 
     public GoalCheck Check(PlanGoal goal)
     {
@@ -47,6 +58,21 @@ internal sealed class SideQuestGoal(
         if (Pick(Candidates(Wanted(goal)), clientState.TerritoryType) is not { } pick || !questRegistry.TryGetQuest(pick.Id, out Quest? quest))
             return null;
 
+        Job current = JobLeveling.CurrentJob;
+        if (JobFor(quest) is { } job && job != current)
+        {
+            if (_switchedFor == (quest.Id, job))
+            {
+                _switchedFor = null;
+                NoteEnd(quest.Id, ok: false, DateTime.Now);
+                return null;
+            }
+
+            _switchedFor = (quest.Id, job);
+            return new(_LF("Switching to {0}", job)) { Tasks = [new SwitchClassJob.Task(job), new WaitAtEnd.WaitDelay()] };
+        }
+
+        _switchedFor = null;
         return new(quest.Info.Name)
         {
             StartRun = () =>
@@ -66,6 +92,23 @@ internal sealed class SideQuestGoal(
 
     internal static bool IsPlainSideQuest(QuestInfo quest) =>
         !quest.IsMainScenarioQuest && !quest.IsRepeatable && !quest.IsSeasonalEvent && quest.AlliedSociety == EAlliedSociety.None;
+
+    // The game offers a quest only to the jobs it is for, and most have fights.
+    private Job? JobFor(Quest quest) => questFunctions.IsQuestAccepted(quest.Id)
+        ? null
+        : PickJob(quest.Info.ClassJobs, quest.Info.Level, JobLeveling.CurrentJob, JobLeveling.LevelOf(JobLeveling.CurrentJob),
+            [.. classJobUtils.GetJobGearSets(combatOnly: false).Select(x => (x.ClassJob, (int)x.Level))]);
+
+    // Null: none of the player's jobs can take it.
+    internal static Job? PickJob(IReadOnlyList<Job> questJobs, int level, Job current, int currentLevel, IReadOnlyList<(Job Job, int Level)> gearsets)
+    {
+        List<(Job Job, int Level)> fitting =
+        [
+            .. gearsets.Prepend((current, currentLevel)).Where(x => x.Item2 >= level && (questJobs.Count == 0 || questJobs.Contains(x.Item1))),
+        ];
+        return fitting.OrderBy(x => CombatController.CantFight(x.Job)).ThenByDescending(x => x.Job == current).ThenByDescending(x => x.Level)
+            .Select(x => (Job?)x.Job).FirstOrDefault();
+    }
 
     internal void NoteEnd(ElementId id, bool ok, DateTime now)
     {
@@ -123,7 +166,7 @@ internal sealed class SideQuestGoal(
 
         bool accepted = questFunctions.IsQuestAccepted(quest.Id);
         if (accepted ? questFunctions.IsQuestHidden(quest.Id)
-                : !questFunctions.IsReadyToAcceptQuest(quest.Id) || !questFunctions.HasClassJobAtQuestLevel(quest.Id))
+                : !questFunctions.IsReadyToAcceptQuest(quest.Id) || !questFunctions.HasClassJobAtQuestLevel(quest.Id) || JobFor(quest) == null)
             return false;
 
         byte sequence = questFunctions.GetQuestSequence(quest.Id);
