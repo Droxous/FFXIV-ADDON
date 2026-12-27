@@ -18,13 +18,19 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 |---|---|
 | Quests | Your priority quests, then the story, like the Start button |
 | Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft. |
-| Dungeon | One dungeon with Duty Support, as often as you like |
+| Dungeon | One dungeon with Duty Support, as often as you like, or until an item you want has dropped |
 | Weekly tomestones | The best dungeon at the highest level, until you have the week's limited tomestones |
 | FATEs | Travels between the zones for your level and joins FATEs |
 | Hunt bills | Takes the bills at the hunt boards and hunts the marks |
+| Hunting logs | Fills the hunting logs of your class and your Grand Company, with the enemies in dungeons too, and gets you promoted when you have the seals |
+| Wondrous Tails | Gets the week's journal from Khloe, runs the duties in it that you can do alone, and hands the full journal in |
 | Side quests | Unlocks dungeons, flying, jobs and more, with the quests needed first. Or any side quest for your level. |
 | Society dailies | Today's quests of the allied societies you ticked |
 | Custom Deliveries | This week's deliveries, through Satisfy |
+| Grand Company missions | The day's supply and provisioning missions: crafts, gathers and fishes what they ask for and hands it in for EXP and seals |
+| Collectables | Crafts or gathers collectables for your level and trades them in for scrips and EXP |
+| Aetherytes | Attunes to every aetheryte and aethernet shard you are missing, in all zones you can teleport to |
+| Buy items | Buys an item until you have enough, or whenever a currency is nearly full, through Knightshopper. Pays with gil, seals, tomestones, scrips and more. |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
 | Catch fish | Catches a fish until you have enough, through Feesh |
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
@@ -48,6 +54,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 
 - The game no longer logs you out for being idle while a run or plan waits.
 - When it can't get somewhere, it tries up to several other ways: again, another spot nearby, walking instead of flying, starting over from the aetheryte.
+- When it walks into an invisible wall, it notices within seconds, goes around, and avoids that spot from then on.
 - It remembers which way worked for a spot and uses that one next time.
 - A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
@@ -63,8 +70,6 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud turned on. **Tu
 
 ### From a plugin repository
 
-This only works once this repository is public and has a release.
-
 1. Type `/xlsettings` in the game chat and open the **Experimental** tab.
 2. Under **Custom Plugin Repositories**, add this address, click **+**, then save:
    `https://github.com/Droxous/FFXIV-ADDON/releases/latest/download/repo.json`
@@ -79,7 +84,8 @@ This only works once this repository is public and has a release.
 ### After installing
 
 1. In the setup window, pick your combat plugin, click **Install all required plugins**, then **Finish setup**.
-2. Type `/tireless start` to do quests, or `/tireless plan` to set up a plan.
+2. The same window lists the plugins for the plan's activities. **Install all of these** gets them in one go.
+3. Type `/tireless start` to do quests, or `/tireless plan` to set up a plan. The plan shows under each goal which plugin it still needs, with a button to install it.
 
 ## Companion plugins
 
@@ -91,11 +97,11 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 
 | Optional plugin | Used for |
 |---|---|
-| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons.** |
-| [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering |
-| [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters |
+| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. |
+| [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions |
+| [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module |
-| [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items. Allow Tireless in its IPC settings. |
+| [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items, craft materials and the items of the Buy items goal. Allow Tireless in its IPC settings. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
 | [MogVault](https://github.com/Knightmore/MogVault) | Finding craft materials on your retainers, together with AutoRetainer |
@@ -127,6 +133,12 @@ These parts depend on things that can only be checked in the game:
 
 - **FATEs:** picking enemies, level sync, and FATEs with a turn-in, which are skipped.
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
+- **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
+- **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
+- **Grand Company missions** and **collectables:** handing them in.
+- **Aetherytes** and **Buy items:** buying with rarer currencies above all.
+- **Invisible walls:** how quickly they are noticed and how well it gets around them.
+- **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time.
 - **Catching fish** as a goal of the plan.
@@ -158,5 +170,7 @@ Questionable was created by Liza Carvelli and is maintained by the team at [Puni
 [alydev](https://github.com/alydevs), [Kiarra](https://github.com/Kiarra14), [Kage](https://github.com/Kagekazu), [Jaksuhn](https://github.com/Jaksuhn), [erdelf](https://github.com/erdelf) and [Limiana](https://github.com/NightmareXIV). Nearly all of the quest paths and the code Tireless builds on are theirs.
 
 The levemetes and gathering spots for levequests come from [ChilledLeves](https://github.com/LeontopodiumNivale14/ChilledLeves) (GPL-3.0).
+
+The places of enemies come from [FFXIV Teamcraft](https://github.com/ffxiv-teamcraft/ffxiv-teamcraft) (MIT, Copyright 2017 Flavien Normand) and [Hunty](https://github.com/Infiziert90/Hunty) (MIT, Copyright 2024 Infi). See [their licence](THIRD-PARTY-NOTICES.md).
 
 Licensed under the [AGPL-3.0](LICENSE), like Questionable. If you share a changed version, you have to share its source too.

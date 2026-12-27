@@ -3,7 +3,7 @@
 namespace Questionable.Controller.Recovery;
 
 // Notices a run that is on but does nothing, which no single step looks out for.
-internal sealed class IdleWatch(TimeProvider? timeProvider = null)
+internal sealed class IdleWatch(TimeProvider? timeProvider = null, float radius = IdleWatch.MoveThreshold)
 {
     internal const float MoveThreshold = 1f;
 
@@ -16,7 +16,7 @@ internal sealed class IdleWatch(TimeProvider? timeProvider = null)
 
     public bool Update(object? task, Vector3 position, bool busy, TimeSpan limit)
     {
-        if (busy || _since == null || !ReferenceEquals(task, _task) || Vector3.Distance(position, _position) > MoveThreshold)
+        if (busy || _since == null || !ReferenceEquals(task, _task) || Vector3.Distance(position, _position) > radius)
         {
             _task = task;
             _position = position;

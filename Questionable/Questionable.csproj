@@ -48,6 +48,7 @@
     <ItemGroup>
         <None Remove="Controller\CombatModules\BossModPreset_Overworld.json" />
         <None Remove="Data\Leves.json" />
+        <None Remove="Data\MobSpots.json" />
         <None Remove="Controller\CombatModules\BossModPreset_QuestBattle.json" />
         <None Remove="Controller\CombatModules\BossModPreset_Passive.json" />
         <EmbeddedResource Include="Controller\CombatModules\BossModPreset_Overworld.json">
@@ -61,6 +62,9 @@
         </EmbeddedResource>
         <EmbeddedResource Include="Data\Leves.json">
             <LogicalName>Questionable.Data.Leves.json</LogicalName>
+        </EmbeddedResource>
+        <EmbeddedResource Include="Data\MobSpots.json">
+            <LogicalName>Questionable.Data.MobSpots.json</LogicalName>
         </EmbeddedResource>
         <EmbeddedResource Include="Resources\I18N.xml">
             <LogicalName>Resources.I18N.xml</LogicalName>

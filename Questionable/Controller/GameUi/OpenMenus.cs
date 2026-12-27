@@ -15,6 +15,7 @@ internal static class OpenMenus
         "Repair", "Shop", "ShopExchangeItem", "ShopExchangeCurrency", "InclusionShop", "FreeShop", "GrandCompanyExchange",
         "GrandCompanySupplyReward", "GrandCompanySupplyList", "Request", "RetainerList", "TelepotTown", "HousingSelectBlock", "BankaCraftworksSupply",
         "PointMenu", "Mobhunt", "Mobhunt2", "Mobhunt3", "Mobhunt4", "Mobhunt5", "Mobhunt6", "RecipeNote", "ContentsFinder", "DawnStory",
+        "GrandCompanyRankUp", "WeeklyBingo", "WeeklyBingoResult", "CollectablesShop",
     ];
 
     // The menus of an NPC, after a talk that led nowhere.

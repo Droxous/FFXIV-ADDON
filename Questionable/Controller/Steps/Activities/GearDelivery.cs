@@ -1,7 +1,5 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
-using ECommons.ExcelServices;
-using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Questionable.Controller.GameUi;
 using Questionable.Controller.Steps.Movement;
 using Questionable.Controller.Steps.Shared;
@@ -15,13 +13,6 @@ internal static class GearDelivery
 {
     // Expert deliveries open at Sergeant Second Class.
     private const int NeededRank = 6;
-
-    private static readonly Dictionary<GrandCompany, (uint Territory, Vector3 Position, uint Officer)> Officers = new()
-    {
-        [GrandCompany.Maelstrom] = (128, new(94.02183f, 40.27537f, 74.475525f), 1002388),
-        [GrandCompany.TwinAdder] = (132, new(-68.678566f, -0.5015295f, -8.470145f), 1002394),
-        [GrandCompany.ImmortalFlames] = (130, new(-142.82619f, 4.0999994f, -106.31349f), 1002391),
-    };
 
     // AutoRetainer answers the windows meanwhile.
     internal static bool Active { get; private set; }
@@ -89,13 +80,9 @@ internal static class GearDelivery
         public override bool ShouldInterruptOnDamage() => false;
     }
 
-    internal static unsafe List<ITask>? Tasks()
-    {
-        PlayerState* player = PlayerState.Instance();
-        return player->GetGrandCompanyRank() >= NeededRank && Officers.TryGetValue((GrandCompany)player->GrandCompany, out var officer)
-            ? [new Travel.Task(officer.Territory, officer.Position, officer.Officer), new MountStep.UnmountTask(), new Task()]
-            : null;
-    }
+    internal static List<ITask>? Tasks() => CompanyRanks.Rank >= NeededRank && CompanyRanks.OwnOfficer is { } officer
+        ? [new Travel.Task(officer.TerritoryId, officer.Position, officer.DataId), new MountStep.UnmountTask(), new Task()]
+        : null;
 
     internal sealed class Executor(AutoRetainerIpc autoRetainer, GameFunctions gameFunctions, ILogger<Executor> logger)
         : TaskExecutor<Task>, ITaskExecutor.IStoppable

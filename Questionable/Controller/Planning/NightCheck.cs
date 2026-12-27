@@ -50,7 +50,8 @@ internal sealed class NightCheck(
         List<PlanGoal> goals = [.. configuration.Plan.Goals.Where(x => x.Enabled)];
         return new(plugins.MissingRequiredPlugins(), configuration.Recovery.Enabled, configuration.Recovery.SkipFailingQuests,
             configuration.Recovery.LogBackIn,
-            goals.Any(x => x.Kind is EGoal.Dungeon or EGoal.LevelJob or EGoal.Tomestones or EGoal.Story or EGoal.SideQuests),
+            goals.Any(x => x.Kind is EGoal.Dungeon or EGoal.LevelJob or EGoal.Tomestones or EGoal.Story or EGoal.SideQuests
+                or EGoal.WondrousTails or EGoal.HuntingLog),
             Ipc.IsPluginLoaded("AutoDuty") && configuration.Duties.RunInstancedContentWithAutoDuty,
             Inventory.FreeSlots(), configuration.Plan.DeliverGearBelow > 0, gameState.Gil,
             [.. goals.Select(x => (Goal: GoalNames.Of(x), Check: planner.Check(x)))
