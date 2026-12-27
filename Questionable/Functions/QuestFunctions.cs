@@ -381,6 +381,19 @@ internal sealed class QuestFunctions
         return (new(currentQuest, state.GetQuestSequence(currentQuest.Value), MainScenarioQuestState.Available), extraData);
     }
 
+    // For the player to read when nothing is left to run.
+    internal string? WhyNoStory()
+    {
+        (QuestReference story, string? reason) = GetMainScenarioQuest();
+        if (story.CurrentQuest is not { } quest)
+            return reason;
+
+        string name = catalog.TryGetQuestInfo(quest, out IQuestInfo? info) ? info.Name : quest.ToString();
+        return SetAsideQuests.Contains(quest, story.Sequence) ? _LF("The story quest '{0}' is set aside for now", name)
+            : !catalog.IsKnownQuest(quest) ? _LF("There is no route for the story quest '{0}' yet", name)
+            : null;
+    }
+
     private bool IsOnAlliedSocietyMount()
     {
         ushort mountId = state.CurrentMountId;

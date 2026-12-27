@@ -21,7 +21,16 @@ public sealed class FatePickTests
     public void HighLevel_IsLeftOut() => Assert.Null(Pick(Near with { Level = 54 }));
 
     [Fact]
-    public void Collecting_IsLeftOut() => Assert.Null(Pick(Near with { Collects = true }));
+    public void Crafting_IsLeftOut() => Assert.Null(Pick(Near with { Crafts = true }));
+
+    [Fact]
+    public void Collecting_IsPicked() => Assert.Equal((ushort)1, Pick(Near with { Collects = true }));
+
+    [Fact]
+    public void CollectingLate_IsLeftOut() => Assert.Null(Pick(Near with { Collects = true, Progress = 65 }));
+
+    [Fact]
+    public void SameDistance_FightComesFirst() => Assert.Equal((ushort)2, Pick(Near with { Collects = true }, Near with { Id = 2 }));
 
     [Fact]
     public void EndingSoon_IsLeftOut() => Assert.Null(Pick(Near with { SecondsLeft = 60 }));

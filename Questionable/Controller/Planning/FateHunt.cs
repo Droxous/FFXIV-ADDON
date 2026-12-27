@@ -86,7 +86,11 @@ internal sealed class FateHunt(
         [
             .. fateTable.Where(x => x.State == FateState.Running)
                 .Select(x => new FatePick.Option(x.FateId, x.Name.TextValue, x.Level, x.Progress, x.TimeRemaining, x.HasBonus,
-                    Vector3.Distance(x.Position, here), x.GameData.ValueNullable?.TurnInEventItem.RowId is > 0)),
+                    Vector3.Distance(x.Position, here), FateDelivery.ItemOf(x) != 0, IsForCrafters(x))),
         ];
     }
+
+    // The Firmament's and Cosmic Exploration's: crafters and gatherers bring materials there.
+    private static bool IsForCrafters(IFate fate) =>
+        fate.GameData.ValueNullable is { } data && (data.Rule is 7 or 9 || data.ReqEventItem.RowId != 0 || data.TurnInEventItem.RowId != 0);
 }

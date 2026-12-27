@@ -80,6 +80,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     private bool _retryDaily;
     private DateTime? _dailyMissingSince;
     private StepRetries? _stepRetries;
+    private static readonly TimeSpan UpdateFailLimit = TimeSpan.FromSeconds(5);
+    private DateTime? _updateFailsSince;
     private Exception? _lastFailure;
 
     public bool IsDailiesRun => _dailies != null;
@@ -541,7 +543,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (IsQuestingStopped)
             return;
 
-        UpdateCurrentQuest();
+        if (!TryUpdateCurrentQuest())
+            return;
 
         if (UpdateStopAndDeath())
             return;
@@ -691,6 +694,30 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         _condition[ConditionFlag.BetweenAreas] || _condition[ConditionFlag.BetweenAreas51] ||
         _condition[ConditionFlag.Crafting] || _condition[ConditionFlag.Gathering] || _condition[ConditionFlag.Fishing] ||
         _gameFunctions.IsOccupied() || _mappingTheRealm.IsBusy();
+
+    // An error here comes back every frame, and the run would stand still without a word.
+    private bool TryUpdateCurrentQuest()
+    {
+        try
+        {
+            UpdateCurrentQuest();
+            _updateFailsSince = null;
+            return true;
+        }
+        catch (Exception e)
+        {
+            if (_updateFailsSince == null)
+                _logger.LogError(e, "Can't work out the next step");
+            _updateFailsSince ??= DateTime.Now;
+            DebugState = _LF("Error: {0}", TaskException.ShownText(e));
+            if (DateTime.Now - _updateFailsSince < UpdateFailLimit || AutomationType == EAutomationType.Manual)
+                return false;
+
+            _updateFailsSince = null;
+            StopStalled("Can't work out the next step", _LF("Error: {0}", TaskException.ShownText(e)));
+            return false;
+        }
+    }
 
     private void UpdateCurrentQuest()
     {
@@ -1333,6 +1360,12 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     {
         _lastFailure = new NeedsPlayerException(reason);
         Stop("Step needs the player");
+    }
+
+    internal void StopStalled(string label, string reason)
+    {
+        _lastFailure = new TaskException(reason);
+        Stop(label);
     }
 
     internal void StopForPass(string label) => Stop(label, clearQuest: true, pass: true);

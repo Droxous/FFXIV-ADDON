@@ -221,12 +221,14 @@ internal static class Interact
         : TaskExecutor<Task>, IConditionChangeAware, IToastAware
     {
         private static readonly TimeSpan RefusalWindow = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan BagsFullWait = TimeSpan.FromSeconds(5);
         private const int MaxBusyTries = 15;
 
         private DateTime _continueAt = DateTime.MinValue;
         private DateTime? _triggeredAt;
         private bool _tooFar;
         private bool _bagsFull;
+        private DateTime? _bagsFullSince;
         private int _busyTries;
         private bool _refusedInCombat;
         private DateTime? _peaceSince;
@@ -250,7 +252,15 @@ internal static class Interact
         public override ETaskResult Update()
         {
             if (_bagsFull)
+            {
+                // The cancelled event takes a moment to end.
+                _bagsFullSince ??= DateTime.Now;
+                if (gameFunctions.IsOccupied() && DateTime.Now - _bagsFullSince < BagsFullWait)
+                    return ETaskResult.StillRunning;
+                if (BagRoom.Make(dataManager))
+                    throw new TaskException(_LE("Your inventory was full. Some gear moved into the Armoury Chest, so it's tried again."));
                 throw new NeedsPlayerException(_LE("Your inventory is full, so the game cancelled the quest event. Make room, then start Questionable again."));
+            }
 
             if (_tooFar)
                 throw new TaskException(_LE("Too far away to interact with {0}", Task.DataId));

@@ -47,6 +47,7 @@ internal sealed partial class ActiveQuestComponent
     private bool anyAvailable;
     private bool anyUnavailable;
     private long _lastActive;
+    private CacheUtils.CachedValue<string?> _noQuestReason = new(ttlSeconds: 2);
 
     private bool IsActive => questController.IsRunning || questController.HasExternalOperation ||
                              questController.AutomationType != QuestController.EAutomationType.Manual ||
@@ -390,7 +391,11 @@ internal sealed partial class ActiveQuestComponent
         else if (questFunctions.LevelLockedMainScenario() is var (lockedMsq, _))
             ImGui.TextColored(QstTheme.Amber, _LF("Next story quest '{0}' needs level {1}", lockedMsq.Name, lockedMsq.Level));
         else
+        {
             ImGui.TextColored(QstTheme.TextMuted, _L("No supported quests"));
+            if (_noQuestReason.Get(questFunctions.WhyNoStory) is { } reason)
+                ImGui.TextColored(QstTheme.TextMuted, reason);
+        }
     }
 
     private void DrawTrackedQuests(ImmutableList<IQuestInfo> trackedQuests)
