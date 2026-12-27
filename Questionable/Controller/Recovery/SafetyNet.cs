@@ -21,6 +21,9 @@ internal sealed class SafetyNet : IDisposable
 {
     internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BattleLimit = TimeSpan.FromMinutes(3);
+    // A boss can be fought from one spot, but not for this long.
+    private static readonly TimeSpan DungeonLimit = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan BossLimit = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan PluginWait = TimeSpan.FromSeconds(45);
     internal static readonly TimeSpan TellAfter = TimeSpan.FromMinutes(8);
     internal static readonly TimeSpan LeaveAfter = TimeSpan.FromMinutes(2);
@@ -46,6 +49,8 @@ internal sealed class SafetyNet : IDisposable
     private readonly ILogger<SafetyNet> _logger;
 
     private readonly BossModIpc _bossMod;
+    private readonly AutoDutyProvider _autoDuty;
+    private readonly IdleWatch _dungeon = new();
     private readonly IdleWatch _battle = new();
     private bool _battleRestarted;
     private readonly Timer _blocked = new();
@@ -63,7 +68,7 @@ internal sealed class SafetyNet : IDisposable
     private (ElementId Quest, byte Sequence)? _at;
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
-        GameFunctions gameFunctions, BossModIpc bossMod, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
+        GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
         IObjectTable objectTable, ICondition condition, IFramework framework, ILogger<SafetyNet> logger)
     {
         _questController = questController;
@@ -72,6 +77,7 @@ internal sealed class SafetyNet : IDisposable
         _dialogues = dialogues;
         _gameFunctions = gameFunctions;
         _bossMod = bossMod;
+        _autoDuty = autoDuty;
         _phoneAlert = phoneAlert;
         _runLog = runLog;
         _configuration = configuration;
@@ -109,7 +115,7 @@ internal sealed class SafetyNet : IDisposable
     }
 
     // The player isn't expected to do anything.
-    private bool IsInCharge => _questController.AutomationType == EAutomationType.Automatic || IsBetweenRuns || _planner.IsRunning;
+    private bool IsInCharge => _runKeeper.IsLookedAfter || IsBetweenRuns || _planner.IsRunning;
 
     private bool IsBetweenRuns => !_questController.IsRunning && (_runKeeper.IsWaiting || _planner.IsRunning);
 
@@ -149,6 +155,7 @@ internal sealed class SafetyNet : IDisposable
 
         WatchPlugins(now);
         WatchDuty(now);
+        WatchDungeon();
         WatchBattle();
         WatchFight(now);
         WatchWindows(now);
@@ -203,8 +210,9 @@ internal sealed class SafetyNet : IDisposable
     // AutoDuty stopped inside, and nothing goes on until the duty's time is up.
     private void WatchDuty(DateTime now)
     {
-        bool left = IsBetweenRuns && IsInDuty && !_questController.HasExternalOperation && !_condition[ConditionFlag.InCombat] &&
-                    !_gameFunctions.IsOccupied();
+        // AutoDuty's work only counts as finished outside, so waiting for that in here would never end.
+        bool nobody = !_questController.HasExternalOperation || !_autoDuty.MayBeMovingCharacter();
+        bool left = (IsBetweenRuns || RunsDungeon) && IsInDuty && nobody && !_condition[ConditionFlag.InCombat] && !IsBusyInDuty;
         if (_inDuty.Update(left, now) < LeaveAfter)
             return;
 
@@ -213,12 +221,28 @@ internal sealed class SafetyNet : IDisposable
         EventFramework.LeaveCurrentContent(forced: false);
     }
 
+    private bool RunsDungeon => _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask is Duty.StartAutoDutyTask;
+
+    private bool IsBusyInDuty => _gameFunctions.IsOccupied() ||
+                                 _condition.Any(ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78);
+
+    // AutoDuty can get stuck on the way, and the duty itself lasts another hour or more.
+    private void WatchDungeon()
+    {
+        ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
+        bool busy = !RunsDungeon || !IsInDuty || IsBusyInDuty;
+        if (!_dungeon.Update(task, _objectTable[0]!.Position, busy, _condition[ConditionFlag.InCombat] ? BossLimit : DungeonLimit))
+            return;
+
+        _runLog.Add(ERunEvent.Retry, _L("AutoDuty stood still in the duty, leaving it to try again"));
+        _questController.Stop("Duty stood still");
+    }
+
     // Boss Mod can stand still in a quest battle, for example when it has no plan for a part of it.
     private void WatchBattle()
     {
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
-        bool busy = task is not QuestBattle.WaitForExit || !IsInDuty || _condition[ConditionFlag.InCombat] || _gameFunctions.IsOccupied() ||
-                    _condition.Any(ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78);
+        bool busy = task is not QuestBattle.WaitForExit || !IsInDuty || _condition[ConditionFlag.InCombat] || IsBusyInDuty;
         if (task is not QuestBattle.WaitForExit)
             _battleRestarted = false;
         if (!_battle.Update(task, _objectTable[0]!.Position, busy, BattleLimit))
