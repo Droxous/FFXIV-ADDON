@@ -7,6 +7,7 @@ using Questionable.Controller.GameUi;
 using Questionable.Controller.Steps.Common;
 using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Shared;
+using Questionable.Windows.ConfigComponents;
 using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
 
 namespace Questionable.Controller.Recovery;
@@ -18,6 +19,7 @@ internal sealed class SafetyNet : IDisposable
 {
     internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BattleLimit = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan PluginWait = TimeSpan.FromSeconds(45);
     internal static readonly TimeSpan TellAfter = TimeSpan.FromMinutes(8);
     internal static readonly TimeSpan LeaveAfter = TimeSpan.FromMinutes(2);
     internal static readonly TimeSpan AnswerAfter = TimeSpan.FromSeconds(60);
@@ -46,6 +48,7 @@ internal sealed class SafetyNet : IDisposable
     private bool _battleRestarted;
     private readonly Timer _blocked = new();
     private bool _told;
+    private readonly Timer _missing = new();
     private readonly Timer _attacked = new();
     private readonly Timer _inDuty = new();
     private readonly Timer _occupied = new();
@@ -57,7 +60,7 @@ internal sealed class SafetyNet : IDisposable
     private bool _called;
     private (ElementId Quest, byte Sequence)? _at;
 
-    public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues,
+    public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
         GameFunctions gameFunctions, BossModIpc bossMod, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
         IObjectTable objectTable, ICondition condition, IFramework framework, ILogger<SafetyNet> logger)
     {
@@ -75,6 +78,7 @@ internal sealed class SafetyNet : IDisposable
         _condition = condition;
         _framework = framework;
         _logger = logger;
+        _runKeeper.MissingPlugins = plugins.MissingRequiredPlugins;
         _framework.Update += Update;
     }
 
@@ -96,7 +100,11 @@ internal sealed class SafetyNet : IDisposable
         }
     }
 
-    public void Dispose() => _framework.Update -= Update;
+    public void Dispose()
+    {
+        _framework.Update -= Update;
+        _runKeeper.MissingPlugins = null;
+    }
 
     // The player isn't expected to do anything.
     private bool IsInCharge => _questController.AutomationType == EAutomationType.Automatic || IsBetweenRuns || _planner.IsRunning;
@@ -117,6 +125,7 @@ internal sealed class SafetyNet : IDisposable
         {
             _attacked.Update(active: false, now);
             _blocked.Update(active: false, now);
+            _missing.Update(active: false, now);
             _inDuty.Update(active: false, now);
             _occupied.Update(active: false, now);
             _progress.Update(active: false, now);
@@ -132,6 +141,7 @@ internal sealed class SafetyNet : IDisposable
             return;
         }
 
+        WatchPlugins(now);
         WatchDuty(now);
         WatchBattle();
         WatchFight(now);
@@ -156,6 +166,19 @@ internal sealed class SafetyNet : IDisposable
         string text = _LF("Can't carry on yet: {0}. It keeps trying.", blocker!.TrimEnd('.'));
         _runLog.Add(ERunEvent.Waiting, text);
         _ = _phoneAlert.Send(text);
+    }
+
+    // A plugin that updates itself is back within seconds. Without one that stays away, every quest would fail in turn.
+    private void WatchPlugins(DateTime now)
+    {
+        string missing = _runKeeper.MissingPlugins?.Invoke() ?? string.Empty;
+        bool gone = missing.Length > 0 && _questController.IsRunning && !_condition[ConditionFlag.InCombat] && !IsInDuty;
+        if (_missing.Update(gone, now) < PluginWait)
+            return;
+
+        _missing.Update(active: false, now);
+        _runLog.Add(ERunEvent.Problem, _LF("{0} is no longer loaded, waiting for it", missing));
+        _questController.Stop("Required plugin missing");
     }
 
     // AutoDuty stopped inside, and nothing goes on until the duty's time is up.

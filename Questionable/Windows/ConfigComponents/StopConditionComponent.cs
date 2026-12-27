@@ -8,6 +8,7 @@ internal sealed class StopConditionComponent : ConfigComponent
 {
     private readonly IClientState _clientState;
     private readonly QuestRegistry _questRegistry;
+    private readonly QuestData _questData;
     private readonly QuestSelector _acceptQuestSelector;
     private readonly QuestSelector _completeQuestSelector;
     private readonly QuestTooltipComponent _questTooltipComponent;
@@ -25,6 +26,7 @@ internal sealed class StopConditionComponent : ConfigComponent
         QuestSelector questSelector,
         QuestFunctions questFunctions,
         QuestRegistry questRegistry,
+        QuestData questData,
         QuestTooltipComponent questTooltipComponent,
         UiUtils uiUtils,
         PriorityPresets presets,
@@ -33,6 +35,7 @@ internal sealed class StopConditionComponent : ConfigComponent
         : base(pluginInterface, configuration)
     {
         _questRegistry = questRegistry;
+        _questData = questData;
         _questTooltipComponent = questTooltipComponent;
         _uiUtils = uiUtils;
         _presets = presets;
@@ -227,12 +230,13 @@ internal sealed class StopConditionComponent : ConfigComponent
                 }
             }
 
-            Quest? itemToRemove = null;
+            ElementId? itemToRemove = null;
             for (int i = 0; i < quests.Count; i++)
             {
                 ElementId questId = quests[i];
 
-                if (!_questRegistry.TryGetQuest(questId, out Quest? quest))
+                // One without a path still counts as a stop once it's done by hand.
+                if (!_questData.TryGetQuestInfo(questId, out IQuestInfo? info))
                     continue;
 
                 using (ImRaii.PushId($"Quest{questId}"))
@@ -244,8 +248,8 @@ internal sealed class StopConditionComponent : ConfigComponent
                         ImGui.SameLine();
                     }
 
-                    if (_uiUtils.DrawQuestRow(questId, quest.Info.Name))
-                        _questTooltipComponent.Draw(quest.Info);
+                    if (_uiUtils.DrawQuestRow(questId, info.Name))
+                        _questTooltipComponent.Draw(info);
 
                     using (ImRaii.PushFont(UiBuilder.IconFont))
                     {
@@ -255,15 +259,15 @@ internal sealed class StopConditionComponent : ConfigComponent
                     }
 
                     if (ImGuiComponentsLocal.IconButton(string.Create(CultureInfo.InvariantCulture, $"##Remove{i}"), FontAwesomeIcon.Times))
-                        itemToRemove = quest;
+                        itemToRemove = questId;
                 }
             }
 
             if (itemToRemove != null)
             {
-                quests.Remove(itemToRemove.Id);
+                quests.Remove(itemToRemove);
                 if (withPreset)
-                    Configuration.Stop.SetPreset(itemToRemove.Id, null);
+                    Configuration.Stop.SetPreset(itemToRemove, null);
                 Save();
             }
         }
