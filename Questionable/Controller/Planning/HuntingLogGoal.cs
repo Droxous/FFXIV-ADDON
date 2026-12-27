@@ -63,6 +63,10 @@ internal sealed class HuntingLogGoal(
         };
     }
 
+    public bool HasWorkHere(PlanGoal goal) =>
+        leveling.FighterFor(goal) is var job && job == JobLeveling.CurrentJob && !CanApply(ranks.Missing()) &&
+        Places(job).Any(x => x.Dungeon == null && x.TerritoryId == clientState.TerritoryType);
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         Job job = leveling.FighterFor(goal);
@@ -86,9 +90,7 @@ internal sealed class HuntingLogGoal(
         }
 
         uint here = clientState.TerritoryType;
-        // Dungeons last, because the way there leaves the zone.
-        if (Places(job).OrderBy(x => x.Dungeon != null).ThenByDescending(x => x.TerritoryId == here).ThenBy(x => x.TerritoryId)
-                .FirstOrDefault() is not { } place)
+        if (Order([.. Places(job)], here, x => routes.Distance(here, x.Entry.NameId)).FirstOrDefault() is not { } place)
             return null;
 
         HuntingLog.Entry entry = place.Entry;
@@ -125,6 +127,15 @@ internal sealed class HuntingLogGoal(
                     sightings.NoteMissing(place.TerritoryId, entry.NameId);
             },
         };
+    }
+
+    // Dungeons last, because the way there leaves the zone. Otherwise the zone with the most of them, so it takes fewer trips.
+    internal static IEnumerable<Place> Order(IReadOnlyList<Place> places, uint here, Func<Place, float> distance)
+    {
+        Dictionary<uint, int> counts = places.CountBy(x => x.TerritoryId).ToDictionary();
+        return places.OrderBy(x => x.Dungeon != null).ThenByDescending(x => x.TerritoryId == here)
+            .ThenByDescending(x => counts[x.TerritoryId]).ThenBy(x => x.TerritoryId)
+            .ThenBy(x => x.TerritoryId == here ? distance(x) : 0);
     }
 
     private bool CanApply(CompanyRanks.ENeed need) => need == CompanyRanks.ENeed.Nothing && _refusedRank != CompanyRanks.Rank;

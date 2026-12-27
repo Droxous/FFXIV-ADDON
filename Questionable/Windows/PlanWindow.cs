@@ -574,7 +574,8 @@ internal sealed class PlanWindow : LWindow
 
         bool fates = plan.LevelInFates;
         if (Genesis.Widgets.SwitchRow(_L("Use FATEs where no dungeon fits"), ref fates,
-                _L("For low levels, for jobs that Duty Support doesn't take, and when the best dungeon is far below your level.")))
+                _L("For low levels, for jobs that Duty Support doesn't take, and when the best dungeon is far below your level.") + " " +
+                _L("When the best dungeon is a few levels old, both are tried and the one that gives more XP per hour is kept.")))
             Set(() => plan.LevelInFates = fates);
 
         bool repair = plan.Repair;

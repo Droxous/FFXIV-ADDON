@@ -67,7 +67,7 @@ internal sealed class FateHunt(
 
             _quietSince ??= DateTime.Now;
             if (zones.Count == 1 || DateTime.Now - _quietSince < QuietLimit)
-                return new(_L("Waiting for a FATE")) { Tasks = [new FateStep.Wait(TimeSpan.FromSeconds(10))] };
+                return new(_L("Waiting for a FATE")) { Tasks = [new FateStep.Wait(TimeSpan.FromSeconds(10))], CanYield = true };
         }
 
         _zone = zones.IndexOf(here) is >= 0 and var index ? index + 1 : 0;
