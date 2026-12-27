@@ -1,13 +1,1 @@
-- Feature: Hunting logs. A plan goal that fills the logs of your class and your Grand Company, with the enemies in dungeons too, and gets you promoted.
-- Feature: Wondrous Tails. A plan goal that gets the week's journal, runs the duties you can do alone and hands it in.
-- Feature: Grand Company missions. A plan goal that crafts, gathers and fishes the day's supply and provisioning items and hands them in.
-- Feature: Collectables. A plan goal that crafts or gathers collectables for your level and trades them in for scrips and EXP.
-- Feature: Aetherytes. A plan goal that attunes to every aetheryte and aethernet shard you are missing.
-- Feature: Buy items. A plan goal that buys an item until you have enough, or whenever a currency is nearly full.
-- Feature: The Dungeon goal can run until an item has dropped.
-- Feature: The setup lists the plugins for the plan's activities and installs them together. The plan shows under each goal which plugin it still needs.
-- Change: The ready-made plans 'Daily routine' and 'Unlock everything' use the new goals.
-- Bug fix: Walking into an invisible wall is noticed within seconds instead of 5 minutes. The route then goes around, and the spot is avoided from then on.
-- Bug fix: In a fight with several enemies, the next one that attacks you is fought right after a kill. Before, the run waited until the quest had counted the kill or the body was gone.
-- Bug fix: An enemy that is out of reach is followed after 2 seconds instead of up to 10.
-- Bug fix: Looting or using a quest object after a fight starts sooner, without most of the fixed waits.
+- Bug fix: After a fight, talking to someone for a quest waits until the game has ended combat. If the game still refuses, the talk is tried again instead of counting as done.

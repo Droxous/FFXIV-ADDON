@@ -3,7 +3,7 @@ namespace Questionable.Controller.Steps.Interactions;
 
 internal static class Emote
 {
-    internal sealed class Factory(Configuration configuration) : ITaskFactory
+    internal sealed class Factory(Configuration configuration, ICondition condition) : ITaskFactory
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
@@ -27,6 +27,7 @@ internal static class Emote
             if (!step.Emote.HasValue)
                 throw new ArgumentException($"{nameof(step.Emote)} is missing", nameof(step));
 
+            yield return new WaitCondition.Task(() => !condition[ConditionFlag.InCombat], "Wait(not in combat)");
             yield return new MountStep.UnmountTask();
             if (step.DataId != null)
                 yield return new UseOnObject(step.Emote.Value, step.DataId.Value);

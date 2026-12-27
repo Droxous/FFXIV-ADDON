@@ -5,7 +5,7 @@ internal static class Say
     internal static bool IsPreventedTurnIn(QuestStep step, Configuration configuration) =>
         step.InteractionType == EInteractionType.CompleteQuest && configuration.Advanced.PreventQuestCompletion;
 
-    internal sealed class Factory(ExcelFunctions excelFunctions, Configuration configuration) : ITaskFactory
+    internal sealed class Factory(ExcelFunctions excelFunctions, Configuration configuration, ICondition condition) : ITaskFactory
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
@@ -27,7 +27,7 @@ internal static class Say
 
             MountStep.UnmountTask unmount = new();
             Task task = new(excelString);
-            return [unmount, task];
+            return [new WaitCondition.Task(() => !condition[ConditionFlag.InCombat], "Wait(not in combat)"), unmount, task];
         }
     }
 
