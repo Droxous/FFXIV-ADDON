@@ -85,6 +85,8 @@ internal sealed class RunLogWindow : LWindow
             return;
 
         Row(_L("Time"), Time(run.To - run.From));
+        if (run.Spent is { } spent && TimeUse.Shares(spent) is { Count: > 0 } shares)
+            Row(_L("Spent on"), string.Join(", ", shares.Select(x => _LF("{0} {1}%", NameOf(x.Use), x.Percent))));
         Row(_L("Levels"), totals.Levels.Count == 0 ? "-" : string.Join(", ", totals.Levels.Select(x => _LF("{0} {1} to {2}", x.Job, x.From, x.To))));
         Row(_L("Quests"), totals.Quests.ToString("N0", culture));
         Row(_L("Duties"), totals.Duties.ToString("N0", culture));
@@ -104,6 +106,17 @@ internal sealed class RunLogWindow : LWindow
             ImGui.TextColored(isProblem ? QstTheme.Amber : QstTheme.Text, value);
         }
     }
+
+    private static string NameOf(ETimeUse use) => use switch
+    {
+        ETimeUse.Travel => _L("travel"),
+        ETimeUse.Loading => _L("loading"),
+        ETimeUse.Fights => _L("fights"),
+        ETimeUse.Duties => _L("duties"),
+        ETimeUse.Work => _L("talking and crafting"),
+        ETimeUse.Waiting => _L("waiting"),
+        _ => _L("retries"),
+    };
 
     private static string NameOf(ERunEvent kind) => kind switch
     {

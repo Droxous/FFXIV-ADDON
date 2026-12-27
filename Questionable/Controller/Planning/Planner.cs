@@ -386,9 +386,24 @@ internal sealed class Planner : IDisposable
                 return;
         }
 
+        GoalRound? round = _levelingForStory ? _leveling.CreateRound(StoryJob) : runner.CreateRound(entry.Goal);
+        if (round is { CanYield: true } && OtherHere(entry, now) is { } other)
+        {
+            _logger.LogInformation("'{Label}' can wait, {Goal} has something to do here", round.Label, other.Goal.Kind);
+            _levelingForStory = false;
+            _entry = entry = other;
+            entry.IsDoneForNow = false;
+            round = _runners[other.Goal.Kind].CreateRound(other.Goal);
+        }
+
         Announce(entry);
-        StartRound(entry, _levelingForStory ? _leveling.CreateRound(StoryJob) : runner.CreateRound(entry.Goal));
+        StartRound(entry, round);
     }
+
+    // Saves coming back to this zone later.
+    private Entry? OtherHere(Entry entry, DateTime now) => Progress!.Entries.FirstOrDefault(x =>
+        x != entry && !x.Finished && !x.IsLimitReached && (x.NotBefore == null || x.NotBefore <= now) &&
+        Check(x.Goal).State == GoalCheck.EState.Ready && _runners[x.Goal.Kind].HasWorkHere(x.Goal));
 
     // The job the story is done on, or the current one.
     private Job StoryJob => _classJobUtils.StoryJobToSwitchTo() ?? JobLeveling.CurrentJob;

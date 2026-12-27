@@ -17,11 +17,14 @@ internal sealed class RunSummary : IDisposable
         public bool Any => Quests + Fates + Duties + Deaths > 0 || Levels.Count > 0;
     }
 
-    internal sealed record Result(DateTime From, DateTime To, Totals Totals, TimeSpan Lost, int Problems);
+    internal sealed record Result(DateTime From, DateTime To, Totals Totals, TimeSpan Lost, int Problems, TimeUse.Spent? Spent = null);
 
     private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
     private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SessionEnd = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan SampleEvery = TimeSpan.FromSeconds(1);
+    // Slower than walking.
+    private const float MovingSpeed = 1.5f;
     private static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
 
     private readonly QuestController _questController;
@@ -31,6 +34,9 @@ internal sealed class RunSummary : IDisposable
     private readonly DutyCounter _dutyCounter;
     private readonly IClientState _clientState;
     private readonly ICondition _condition;
+    private readonly IObjectTable _objectTable;
+    private readonly GameFunctions _gameFunctions;
+    private readonly TimeUse _timeUse = new();
     private readonly IFramework _framework;
     private readonly RunLog _runLog;
     private readonly PhoneAlert _phoneAlert;
@@ -43,6 +49,8 @@ internal sealed class RunSummary : IDisposable
     private DateTime _activeAt;
     private DateTime _toldAt;
     private DateTime _nextRead;
+    private DateTime _sampledAt;
+    private Vector3 _sampledPosition;
     private bool _wasGoing;
     private ulong? _character;
     private short[] _levels = [];
@@ -57,7 +65,7 @@ internal sealed class RunSummary : IDisposable
     private DateTime _savedAt;
 
     public RunSummary(QuestController questController, FateHunt fateHunt, IQuestGameState gameState, IDataManager dataManager,
-        DutyCounter dutyCounter, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration,
+        DutyCounter dutyCounter, IClientState clientState, ICondition condition, IObjectTable objectTable, GameFunctions gameFunctions, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration,
         RunKeeper runKeeper, IDalamudPluginInterface pluginInterface, ILogger<RunSummary> logger)
     {
         _runKeeper = runKeeper;
@@ -71,6 +79,8 @@ internal sealed class RunSummary : IDisposable
         _dutyCounter = dutyCounter;
         _clientState = clientState;
         _condition = condition;
+        _objectTable = objectTable;
+        _gameFunctions = gameFunctions;
         _framework = framework;
         _runLog = runLog;
         _phoneAlert = phoneAlert;
@@ -107,6 +117,8 @@ internal sealed class RunSummary : IDisposable
         _dead = dead;
 
         DateTime now = DateTime.Now;
+        if (_startedAt != null && _wasGoing && now - _sampledAt >= SampleEvery)
+            Sample(now);
         if (now < _nextRead)
             return;
 
@@ -150,7 +162,7 @@ internal sealed class RunSummary : IDisposable
         _totals = Read();
         int problems = _runLog.ProblemsSince(_startedAt.Value);
         if (_totals.Any || problems > 0)
-            Latest = new(_startedAt.Value, now, _totals, _lost, problems);
+            Latest = new(_startedAt.Value, now, _totals, _lost, problems, _timeUse.Total);
         if (now - _savedAt >= SaveEvery)
         {
             _savedAt = now;
@@ -165,6 +177,29 @@ internal sealed class RunSummary : IDisposable
         _ = _phoneAlert.Send(_L("Still going"), always: true);
     }
 
+    private void Sample(DateTime now)
+    {
+        Vector3 position = _objectTable[0]?.Position ?? _sampledPosition;
+        double seconds = (now - _sampledAt).TotalSeconds;
+        bool moves = Vector3.Distance(position, _sampledPosition) > MovingSpeed * seconds;
+        (_sampledAt, _sampledPosition) = (now, position);
+
+        ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
+        bool casts = _condition[ConditionFlag.Casting] || _condition[ConditionFlag.MountOrOrnamentTransition];
+        _timeUse.Add(now, new(
+            Retries: !_clientState.IsLoggedIn || _runKeeper.IsWaiting || _questController.IsRecovering,
+            InDuty: _condition[ConditionFlag.BoundByDuty],
+            Loads: _condition[ConditionFlag.BetweenAreas] || _condition[ConditionFlag.BetweenAreas51],
+            Fights: _condition[ConditionFlag.InCombat],
+            // Mounting and teleporting are a part of the way.
+            Moves: moves || casts && task is Steps.Movement.Travel.Task,
+            Busy: _gameFunctions.IsOccupied() || _condition[ConditionFlag.Gathering] || _condition[ConditionFlag.Fishing]), StepName(task));
+    }
+
+    // Without what it's about, so the same steps add up.
+    private static string StepName(ITask? task) =>
+        task?.GetType() is not { } type ? "between steps" : type.DeclaringType is { } outer ? $"{outer.Name}.{type.Name}" : type.Name;
+
     private void Begin(DateTime now, ulong character)
     {
         _startedAt = _toldAt = now;
@@ -175,6 +210,7 @@ internal sealed class RunSummary : IDisposable
         _duties = _dutyCounter.Finished;
         _quests = _deaths = 0;
         _lost = TimeSpan.Zero;
+        _timeUse.Clear();
         _wasGoing = true;
         _savedAt = now;
         _totals = null;

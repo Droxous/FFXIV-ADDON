@@ -22,6 +22,7 @@ internal sealed class ZoneEntry(AetheryteData aetheryteData, AetheryteFunctions 
         {
             Tasks = [travel],
             IsStep = true,
+            CanYield = true,
             Proof = GoalRound.Need(() => clientState.TerritoryType == territoryId, _L("the way ended in another zone")),
         };
 
