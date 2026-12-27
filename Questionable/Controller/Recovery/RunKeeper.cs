@@ -95,6 +95,10 @@ internal sealed class RunKeeper : IDisposable
 
     private string Missing => MissingPlugins?.Invoke() ?? string.Empty;
 
+    // A run that is started again after a problem.
+    internal bool IsLookedAfter => _questController.AutomationType == EAutomationType.Automatic ||
+                                   _questController.AutomationType != EAutomationType.Manual && _questStarter.IsOwnRun;
+
     public bool IsWaiting => _resumeAt != null;
 
     public string? Status

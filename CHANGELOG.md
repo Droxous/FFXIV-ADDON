@@ -10,6 +10,7 @@
 - Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
 - Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
 - Fix: Wrath Combo keeps control for the whole fight. It stopped after a few seconds since the plugin got its new name.
+- Fix: A dungeon in which AutoDuty stops or stands still is left and tried again.
 - Fix: Enemies that can't be reached or hurt no longer hold up a run; after a minute it walks on.
 - Feature: The game no longer logs you out for being idle while a run or plan waits.
 - Feature: A run of a single quest carries on after a problem too, up to three times for each part of the quest.
