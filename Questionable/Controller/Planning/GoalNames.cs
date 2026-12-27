@@ -24,6 +24,12 @@ internal static class GoalNames
         EGoal.Treasure => _L("Treasure maps"),
         EGoal.SideQuests => _L("Side quests"),
         EGoal.Tomestones => _L("Weekly tomestones"),
+        EGoal.HuntingLog => _L("Hunting logs"),
+        EGoal.Aetherytes => _L("Aetherytes"),
+        EGoal.Buy => _L("Buy items"),
+        EGoal.WondrousTails => _L("Wondrous Tails"),
+        EGoal.Supply => _L("Grand Company missions"),
+        EGoal.Collectables => _L("Collectables"),
         _ => _L("Command"),
     };
 
@@ -43,6 +49,12 @@ internal static class GoalNames
         EGoal.Treasure => _L("Opens the treasure maps in your bags that one player can do, and gathers a new one every 18 hours with Gather & Chill. Digs, fights the guards and takes the loot."),
         EGoal.SideQuests => _L("Unlocks dungeons, flying, jobs and more, or does any side quest for your level. Does what is needed first as well."),
         EGoal.Tomestones => _L("Runs the best dungeon at the highest level with NPCs until you have this week's tomestones."),
+        EGoal.HuntingLog => _L("Fills the hunting log of your class and of your Grand Company, dungeon enemies included, and applies for the next company rank when you have the seals."),
+        EGoal.Aetherytes => _L("Attunes to every aetheryte and aethernet shard you are missing, in all zones you can teleport to."),
+        EGoal.Buy => _L("Buys an item with Knightshopper until you have as many as you want, or whenever a currency is nearly full. Pays with gil, seals, tomestones, scrips and more."),
+        EGoal.WondrousTails => _L("Gets the week's journal from Khloe in Idyllshire, runs its duties that you can do alone, collects the stickers and hands the full journal in."),
+        EGoal.Supply => _L("The day's supply and provisioning missions of your Grand Company: crafts and gathers what they ask for and hands it in for EXP and seals."),
+        EGoal.Collectables => _L("Crafts or gathers collectables for your level and trades them in for scrips and EXP."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };
@@ -50,10 +62,15 @@ internal static class GoalNames
     public static string Of(PlanGoal goal) => goal.Kind switch
     {
         EGoal.LevelJob => _LF("Level {0} to {1}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString(), goal.Level),
+        EGoal.Dungeon when goal.DutyId != 0 && goal.ItemId != 0 => _LF("{0} until you have {1}x {2}", TerritoryData.CfcName(goal.DutyId) ?? Of(goal.Kind), Math.Max(1, goal.ItemCount), Svc.Data.ItemName(goal.ItemId)),
         EGoal.Dungeon when goal.DutyId != 0 => TerritoryData.CfcName(goal.DutyId) ?? Of(goal.Kind),
         EGoal.Gather when goal.ItemId != 0 => _LF("Gather {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
         EGoal.Fish when goal.ItemId != 0 => _LF("Catch {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
         EGoal.Craft when goal.ItemId != 0 => _LF("Craft {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
+        EGoal.Buy when goal.ItemId != 0 && BuyGoal.Spends(goal) => _LF("Spend on {0}", Svc.Data.ItemName(goal.ItemId)),
+        EGoal.Buy when goal.ItemId != 0 => _LF("Buy {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
+        EGoal.Collectables => _LF("Collectables with {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
+        EGoal.HuntingLog when goal.JobId != 0 => _LF("Hunting logs with {0}", (Job)goal.JobId),
         EGoal.Leves => _LF("Levequests for {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
         EGoal.Command when goal.Command.Length > 0 => goal.Command.Split('\n')[0].Trim(),
         _ => Of(goal.Kind),

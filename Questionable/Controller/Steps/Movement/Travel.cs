@@ -83,14 +83,14 @@ internal static class Travel
 
     internal sealed class Executor(MappingTheRealmIpc mappingTheRealm, IClientState clientState,
         ICondition condition, IObjectTable objectTable, GameFunctions gameFunctions,
-        TravelMemory memory, RunLog runLog, Configuration configuration, ILogger<Executor> logger)
+        TravelMemory memory, WallWatch walls, RunLog runLog, Configuration configuration, ILogger<Executor> logger)
         : TaskExecutor<Task>, IStoppable, IDebugStateProvider
     {
         private static readonly TimeSpan SpotWait = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan StandStill = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan TargetWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(75);
-        private static readonly TimeSpan StrayLimit = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan StrayLimit = TimeSpan.FromMinutes(3);
         private static readonly TimeSpan ZoneLimit = TimeSpan.FromMinutes(12);
         private const float CloserBy = 5;
         private static readonly TimeSpan TeleportSettle = TimeSpan.FromSeconds(1.5);
@@ -218,6 +218,7 @@ internal static class Travel
             mappingTheRealm.Stop();
             if (Task is { DataId: { } id, Position: not null })
                 _spots = mappingTheRealm.GetLocations(id);
+            walls.Begin();
             Restart(TimeSpan.Zero);
             return true;
         }
@@ -265,6 +266,7 @@ internal static class Travel
             _standing = false;
             _waiting = true;
             _hangSince = null;
+            walls.Reset();
             StartMeasuring();
             _readyAfter = DateTime.Now + settle;
         }
@@ -644,9 +646,20 @@ internal static class Travel
             if (mappingTheRealm.IsOwnRouteRunning())
             {
                 _started = true;
-                bool hangs = Hangs();
+                WallWatch.EResult wall = walls.Update();
+                if (wall == WallWatch.EResult.Avoided)
+                {
+                    // A spot beside the NPC may be behind the wall, so it's looked for again.
+                    if (_standing)
+                        _standTried = false;
+                    Restart(TimeSpan.FromSeconds(0.5));
+                    return ETaskResult.StillRunning;
+                }
+
+                bool hangs = wall == WallWatch.EResult.Enough || Hangs();
                 if ((hangs || Strays()) && !TryOtherWay(hangs ? "no movement" : "getting no closer"))
                 {
+                    walls.End(arrived: false);
                     mappingTheRealm.Stop();
                     throw new TaskException(_LE("MappingTheRealm got no closer to {0}", TerritoryData.GetNameAndId(Task.TerritoryId)));
                 }
@@ -768,6 +781,7 @@ internal static class Travel
             }
 
             LogArrival();
+            walls.End(arrived: true);
             if (_ladder.Tries > 1)
             {
                 memory.Learn(_spot, _ladder.Current);

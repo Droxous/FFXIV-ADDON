@@ -24,7 +24,8 @@ internal static class Combat
             if (step.CombatDelaySecondsAtStart != null)
                 yield return new WaitAtStart.WaitDelay(TimeSpan.FromSeconds(step.CombatDelaySecondsAtStart.Value));
 
-            double delayAfter = 1.5f;
+            // The fight itself waits for the enemies to show up.
+            const double delayAfter = 0.5;
             switch (step.EnemySpawnType)
             {
                 case EEnemySpawnType.AfterInteraction:

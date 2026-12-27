@@ -2,6 +2,7 @@ using Dalamud.Interface.Utility;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Reflection;
+using ECommons.ExcelServices;
 using Dalamud.Utility;
 namespace Questionable.Windows.ConfigComponents;
 
@@ -80,53 +81,49 @@ internal sealed class PluginConfigComponent
         CombatPlugins[ECombatModule.BossMod],
     ];
 
-    private readonly IReadOnlyList<PluginInfo> _recommendedPlugins =
+    // What the goals of a plan use.
+    private static readonly IReadOnlyList<PluginInfo> GoalPluginInfos =
     [
         new("Artisan",
             "Artisan",
-            _L("Crafting quests"),
+            _L("Crafting: quests, leveling, levequests, Grand Company supplies and collectables"),
             new("https://github.com/PunishXIV/Artisan"),
             new(PunishRepositoryUrl),
             "/artisan",
             MirrorUrls: PunishMirrors),
         new("Gather & Chill",
             "GatherChill",
-            _L("Gathering quests and the gathering journal"),
+            _L("Gathering: quests, the journal, leveling, craft materials, treasure maps and collectables"),
             new("https://github.com/LeontopodiumNivale14/Gather-Chill"),
             new("https://puni.sh/api/repository/ice"),
             "/gatherchill"),
         new("Knightshopper",
             "Knightshopper",
-            _L("Buying quest items (allow Questionable in its settings)"),
+            _L("Buying: quest items, craft materials and the plan's shopping (allow Questionable in its settings)"),
             new("https://github.com/Knightmore/Knightshopper"),
             new("https://puni.sh/api/repository/knightmore")),
         new("AutoDuty",
             "AutoDuty",
-            _L("Dungeons and trials"),
+            _L("Dungeons and trials: quests, leveling, tomestones, Wondrous Tails and hunting logs"),
             new("https://github.com/erdelf/AutoDuty"),
             new("https://puni.sh/api/repository/erdelf"),
             "/ad"),
         new("WahTools",
             "WahTools",
-            _L("Fishing (Feesh)"),
+            _L("Fishing (Feesh): quests, leveling, levequests, Grand Company supplies and collectables"),
             new("https://git.wahapp.com/wah/WahTools"),
             new("https://puni.sh/api/repository/wah"),
             "/feesh"),
         new("AutoRetainer",
             "AutoRetainer",
-            _L("Questing on several characters in a row"),
+            _L("Handing in gear for company seals, and several characters in a row"),
             new("https://github.com/PunishXIV/AutoRetainer"),
             new(PunishRepositoryUrl),
             "/ays",
             MirrorUrls: PunishMirrors),
-        new("MogVault",
-            "MogVault",
-            _L("Knowing which craft materials your retainers hold (with AutoRetainer)"),
-            new("https://github.com/Knightmore/MogVault"),
-            new("https://puni.sh/api/repository/knightmore")),
         new("Lifestream",
             "Lifestream",
-            _L("Going home after a run, and switching characters"),
+            _L("Going home after a run, logging in again, and switching characters"),
             new("https://github.com/NightmareXIV/Lifestream"),
             new(NightmareXivRepositoryUrl),
             "/lifestream",
@@ -137,6 +134,15 @@ internal sealed class PluginConfigComponent
             new("https://github.com/awgil/ffxiv_satisfy"),
             new("https://puni.sh/api/repository/veyn"),
             "/vsatisfy"),
+    ];
+
+    private static readonly IReadOnlyList<PluginInfo> ExtraPlugins =
+    [
+        new("MogVault",
+            "MogVault",
+            _L("Knowing which craft materials your retainers hold (with AutoRetainer)"),
+            new("https://github.com/Knightmore/MogVault"),
+            new("https://puni.sh/api/repository/knightmore")),
         new("Mogmail",
             "Mogmail",
             _L("Claiming Mog Station and reward mail"),
@@ -222,16 +228,43 @@ internal sealed class PluginConfigComponent
         if (!table)
             return;
 
+        SetUpColumns();
+        HashSet<string> needed = NeededByPlan();
+        List<PluginInfo> required = RequiredWithCombat();
+        DrawGroup(_L("Required"), required, needed, _L("Install all required plugins"));
+        DrawGroup(_L("For the plan's activities"), GoalPluginInfos, needed, _L("Install all of these"));
+        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Except(required), .. ExtraPlugins], needed);
+    }
+
+    private HashSet<string> NeededByPlan() =>
+        GoalPlugins.For(_configuration, Svc.PlayerState.IsLoaded ? JobLeveling.CurrentJob : Job.ADV);
+
+    // Those the goal uses that aren't there, each with its button.
+    internal void DrawMissing(Configuration.PlanGoal goal)
+    {
+        IReadOnlyList<string> needed = GoalPlugins.For(goal, JobLeveling.CurrentJob);
+        List<PluginInfo> missing = [.. GoalPluginInfos.Where(x => needed.Contains(x.InternalName) && FindInstalledPlugin(x) == null)];
+        if (missing.Count == 0)
+            return;
+
+        using ImRaii.TableDisposable table = ImRaii.Table("MissingPlugins", 3, ImGuiTableFlags.SizingStretchProp,
+            new Vector2(Genesis.Widgets.Available, 0));
+        if (!table)
+            return;
+
+        SetUpColumns();
+        foreach (PluginInfo plugin in missing)
+            DrawRow(plugin, isNeeded: true);
+    }
+
+    private static void SetUpColumns()
+    {
         ImGui.TableSetupColumn("##Status", ImGuiTableColumnFlags.WidthFixed, ImGui.GetFrameHeight());
         ImGui.TableSetupColumn("##Plugin", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("##Actions", ImGuiTableColumnFlags.WidthFixed);
-
-        List<PluginInfo> required = RequiredWithCombat();
-        DrawGroup(_L("Required"), required, installAll: true);
-        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Except(required), .. _recommendedPlugins], installAll: false);
     }
 
-    private void DrawGroup(string label, IReadOnlyList<PluginInfo> plugins, bool installAll)
+    private void DrawGroup(string label, IReadOnlyList<PluginInfo> plugins, HashSet<string> needed, string? installAll = null)
     {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
@@ -239,19 +272,19 @@ internal sealed class PluginConfigComponent
         ImGui.AlignTextToFramePadding();
         ImGui.TextColored(QstTheme.Accent, label);
         ImGui.TableNextColumn();
-        if (installAll && HasMissingRequiredPlugins())
+        if (installAll != null && plugins.Any(x => FindInstalledPlugin(x) == null))
         {
-            if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Download, _L("Install all required plugins")))
-                InstallMissingPlugins();
+            if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Download, $"{installAll}##{label}"))
+                _ = InstallMissingAsync(plugins);
             if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(_L("Adds missing repositories and installs required plugins."));
+                QstWidgets.Tooltip(_L("Adds the plugin repositories that are missing and installs these plugins."));
         }
 
         foreach (PluginInfo plugin in plugins)
-            DrawRow(plugin);
+            DrawRow(plugin, needed.Contains(plugin.InternalName));
     }
 
-    private void DrawRow(PluginInfo plugin)
+    private void DrawRow(PluginInfo plugin, bool isNeeded)
     {
         using ImRaii.IdDisposable id = ImRaii.PushId("plugin_" + plugin.DisplayName);
         IExposedPlugin? installedPlugin = FindInstalledPlugin(plugin, requireLoaded: false);
@@ -271,6 +304,8 @@ internal sealed class PluginConfigComponent
             ImGui.TextColored(QstTheme.Amber, _L("Installed but not loaded"));
         else
             DrawNote(plugin.Details);
+        if (isNeeded && !isLoaded)
+            ImGui.TextColored(QstTheme.Amber, _L("Your plan needs this"));
 
         ImGui.TableNextColumn();
         DrawActions(plugin, installedPlugin, isLoaded);
@@ -327,11 +362,11 @@ internal sealed class PluginConfigComponent
     }
 
     public void InstallMissingPlugins()
-        => _ = InstallMissingAsync();
+        => _ = InstallMissingAsync(RequiredWithCombat());
 
-    private async Task InstallMissingAsync()
+    private async Task InstallMissingAsync(IReadOnlyList<PluginInfo> plugins)
     {
-        foreach (PluginInfo plugin in RequiredWithCombat())
+        foreach (PluginInfo plugin in plugins)
             await TryInstallIfMissingAsync(plugin).ConfigureAwait(false);
     }
 

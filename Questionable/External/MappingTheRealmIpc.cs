@@ -32,6 +32,11 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     [EzIPC("StopAsync")] private readonly Func<Task> _stopAsync = null!;
     [EzIPC("GetUnlocks")] private readonly Func<uint, (byte Kind, uint DataId, uint UnlockId, Vector3 Position, bool Unlocked, bool Available)[]> _getUnlocks = null!;
 
+    [EzIPC("AddAvoidanceArea")] private readonly Func<uint, Vector2[], float, byte, float, Task<string>> _addAvoidanceArea = null!;
+    [EzIPC("RemoveAvoidanceArea")] private readonly Func<string, Task<bool>> _removeAvoidanceArea = null!;
+
+    private const byte GroundRoutes = 1;
+    private const byte FlightRoutes = 2;
     internal const uint OwnMount = 0;
     internal const uint RouletteMount = uint.MaxValue;
     internal const string UnknownLocation = "UnknownLocation";
@@ -220,6 +225,15 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
         Stop();
         return Track(() => _stopAsync());
     }
+
+    // Routes go around the circle if that costs less than the penalty, in yalms. Null: it doesn't know this. On the game's
+    // thread the answer is there at once.
+    public string? Avoid(uint territoryId, Vector2 center, float radius, bool inFlight, float penalty) => IpcInvoke.SafeFunc<string?>(
+        () => _addAvoidanceArea(territoryId, [center], radius, inFlight ? FlightRoutes : GroundRoutes, penalty) is { IsCompletedSuccessfully: true } area
+            ? area.Result
+            : null, null);
+
+    public void EndAvoid(string id) => IpcInvoke.SafeFunc<Task?>(() => _removeAvoidanceArea(id), null);
 
     public void Stop()
     {

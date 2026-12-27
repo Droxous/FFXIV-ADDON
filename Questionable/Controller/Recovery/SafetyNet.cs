@@ -22,7 +22,7 @@ internal sealed class SafetyNet : IDisposable
     internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BattleLimit = TimeSpan.FromMinutes(3);
     // A boss can be fought from one spot, but not for this long.
-    private static readonly TimeSpan DungeonLimit = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan DungeonLimit = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan BossLimit = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan PluginWait = TimeSpan.FromSeconds(45);
     internal static readonly TimeSpan TellAfter = TimeSpan.FromMinutes(8);
