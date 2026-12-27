@@ -333,6 +333,9 @@ internal sealed class QuestStopPolicy
         PrintLevelStop(quest, playerLevel);
     }
 
+    public void ReportTooHighSkipped(IQuestInfo quest, int playerLevel) =>
+        Print(_LF("Skipping '{0}' for now: it needs level {1} (you're level {2}).", quest.Name, quest.Level, playerLevel));
+
     public void ReportOnlySetAsideLeft(int count) =>
         Print(_LF("Stopped: the {0} quest(s) left wait on a duty AutoDuty won't run. Run it yourself, then press Start.", count));
 

@@ -102,7 +102,6 @@ internal sealed class Planner : IDisposable
     public IEnumerable<EGoal> Kinds => _runners.Keys.Order();
     public Entry? Current => IsRunning ? _entry : null;
 
-    // For the window, before the plan runs.
     // What is left of the last plan, or of another character, says nothing about the next one.
     internal void Forget()
     {
@@ -114,6 +113,7 @@ internal sealed class Planner : IDisposable
             runner.Begin();
     }
 
+    // For the window, before the plan runs.
     internal GoalCheck Check(Configuration.PlanGoal goal)
     {
         try
@@ -126,6 +126,7 @@ internal sealed class Planner : IDisposable
             return GoalCheck.Blocked(e.Message);
         }
     }
+
     private bool IsQuestRun => _phase == EPhase.Quests && _entry != null;
 
     public string? Status

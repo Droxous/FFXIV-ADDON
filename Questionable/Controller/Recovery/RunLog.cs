@@ -8,7 +8,11 @@ namespace Questionable.Controller.Recovery;
 [RegisterSingleton]
 internal sealed class RunLog
 {
-    internal sealed record Entry(DateTime At, ERunEvent Event, string Text, string? Place = null);
+    internal sealed record Entry(DateTime At, ERunEvent Event, string Text, string? Place = null)
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string Line => string.Create(CultureInfo.InvariantCulture, $"{At:yyyy-MM-dd HH:mm:ss} {Event}: {Text}{(Place == null ? "" : $" ({Place})")}");
+    }
 
     internal const int MaxEntries = 400;
 
@@ -52,6 +56,8 @@ internal sealed class RunLog
             _entries.RemoveRange(0, _entries.Count - MaxEntries);
         Save();
     }
+
+    public int ProblemsSince(DateTime at) => _entries.Count(x => x.At >= at && IsProblem(x.Event));
 
     public void Clear()
     {

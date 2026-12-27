@@ -74,6 +74,12 @@ internal static class ArmouryRoom
         return true;
     }
 
+    internal static unsafe HashSet<uint> GearsetItems()
+    {
+        RaptureGearsetModule* gearsets = RaptureGearsetModule.Instance();
+        return gearsets == null ? [] : GearsetItems(gearsets);
+    }
+
     private static unsafe HashSet<uint> GearsetItems(RaptureGearsetModule* gearsets)
     {
         HashSet<uint> ids = [];

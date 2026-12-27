@@ -243,6 +243,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     // Combat can end before quest actions are safe again.
     private DateTime _safeAnimationEnd = DateTime.MinValue;
     private DateTime? _journalSince;
+    private (byte Job, short Level) _tooHighFor;
     private DateTime? _emptySince;
     private (ITask? Task, DateTime Since) _acceptWait;
 
@@ -740,6 +741,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             if (TryStopAtStopPoint())
                 return;
 
+            ReleaseTooHigh();
             if (QuestSelectionController.ShouldHoldStartedQuest(StartedQuest, SelectionState.BetweenAreas))
             {
                 DebugState = _L("Loading");
@@ -755,8 +757,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             {
                 // Not done: what is left only lacks levels, which the player or a plan can take care of.
                 if (_priorityManager.Quests.FirstOrDefault(x => !_priorityManager.IsAcceptOnly(x.Id) && !_questFunctions.IsQuestAccepted(x.Id) &&
-                        !SetAsideQuests.Contains(x.Id, _questFunctions.GetQuestSequence(x.Id)) &&
-                        _questFunctions.IsReadyToAcceptQuest(x.Id, ignoreLevel: true)) is { } tooHigh && StopIfLevelTooLow(tooHigh))
+                        (SetAsideQuests.TooHigh.Contains(x.Id) || !SetAsideQuests.Contains(x.Id, _questFunctions.GetQuestSequence(x.Id))) &&
+                        _questFunctions.IsReadyToAcceptQuest(x.Id, ignoreLevel: true)) is { } tooHigh && StopIfLevelTooLow(tooHigh, canSkip: false))
                     return;
 
                 _stopPolicy.ReportPriorityListDone();
@@ -1054,20 +1056,50 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         sequence != null && step is { InteractionType: EInteractionType.CompleteQuest } &&
         SwitchClassJob.EarlierSwitch(sequence, step) == null;
 
-    private unsafe bool StopIfLevelTooLow(Quest quest)
-    {
-        int playerLevel = SwitchClassJob.AcceptedJob(quest.Id, quest.Info.ClassJobs, quest.Info.Level) is { } acceptedJob
+    private unsafe int LevelFor(Quest quest) =>
+        SwitchClassJob.AcceptedJob(quest.Id, quest.Info.ClassJobs, quest.Info.Level) is { } acceptedJob
             ? _questFunctions.GetClassJobLevel(acceptedJob)
             : _questFunctions.IsQuestAccepted(quest.Id)
                 ? PlayerState.Instance()->CurrentLevel
                 : QuestSelectionController.BestLevel(PlayerState.Instance()->CurrentLevel, quest.Info.ClassJobs,
                     _classJobUtils.GetJobGearSets(combatOnly: false));
+
+    // A plan that levels for its quests does that right away.
+    private bool SkipsTooHigh => AutomationType == EAutomationType.Automatic && _configuration.Recovery is { Enabled: true, SkipFailingQuests: true } &&
+                                 !(_stopPolicy.HoldsEnd?.Invoke() == true && _configuration.Plan.LevelForStory);
+
+    private bool StopIfLevelTooLow(Quest quest, bool canSkip = true)
+    {
+        int playerLevel = LevelFor(quest);
         if (!QuestSelectionController.IsLevelTooHigh(playerLevel, quest))
             return false;
+
+        if (canSkip && SkipsTooHigh)
+        {
+            _stopPolicy.ReportTooHighSkipped(quest.Info, playerLevel);
+            SetAsideQuests.AddTooHigh(quest.Id, _questFunctions.GetQuestSequence(quest.Id));
+            StartedQuest = null;
+            return true;
+        }
 
         _stopPolicy.ReportLevelTooLow(quest.Info, playerLevel);
         StopFinished(LevelTooHighReason);
         return true;
+    }
+
+    private unsafe void ReleaseTooHigh()
+    {
+        PlayerState* player = PlayerState.Instance();
+        if (SetAsideQuests.TooHigh.Count == 0 || player == null)
+            return;
+
+        (byte Job, short Level) now = (player->CurrentClassJobId, player->CurrentLevel);
+        if (now == _tooHighFor)
+            return;
+
+        _tooHighFor = now;
+        SetAsideQuests.ReleaseTooHigh(x => _questRegistry.TryGetQuest(x, out Quest? quest) &&
+                                           QuestSelectionController.IsLevelTooHigh(LevelFor(quest), quest));
     }
 
     private void StopWithNoQuest()
@@ -1099,8 +1131,14 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _stopPolicy.ReportMainScenarioLocked(lockedMsq, playerLevel);
         }
         else if (AutomationType != EAutomationType.Manual &&
-                 SetAsideQuests.Prune(_questFunctions.GetQuestSequence) - SetAsideQuests.Failed.Count is > 0 and var waiting)
-            _stopPolicy.ReportOnlySetAsideLeft(waiting);
+                 SetAsideQuests.Prune(_questFunctions.GetQuestSequence) > 0)
+        {
+            if (SetAsideQuests.All.Count - SetAsideQuests.Failed.Count - SetAsideQuests.TooHigh.Count is > 0 and var waiting)
+                _stopPolicy.ReportOnlySetAsideLeft(waiting);
+            if (SetAsideQuests.TooHigh.Select(x => _questRegistry.TryGetQuest(x, out Quest? quest) ? quest : null).OfType<Quest>()
+                    .MinBy(x => x.Info.Level) is { } next)
+                _stopPolicy.ReportLevelTooLow(next.Info, LevelFor(next));
+        }
 
         StopFinished(NoQuestReason);
     }
@@ -1563,6 +1601,13 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not Mail.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Repair.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.HuntBoard.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveTake.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.MapDecipher.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.TreasureDig.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.MiniCactpot.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.JumboCactpot.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveGather.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveHandIn.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.GearDelivery.Executor)
             return;
 

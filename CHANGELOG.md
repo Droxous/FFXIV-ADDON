@@ -1,26 +1,9 @@
-- Feature: A plan runs several goals in a row: quests, leveling a job, dungeons, FATEs, hunt bills, side quests, society dailies, custom deliveries, gathering, fishing, crafting and commands for other plugins. Open it with /tireless plan.
-- Feature: When the story needs a higher level, the plan levels up in dungeons or FATEs first and then goes back to the story.
-- Feature: Runs keep going after a problem. Travel tries other ways, steps are done again, stopped runs start again, and quests that keep failing are skipped for a while.
-- Feature: The side quest goal unlocks dungeons, flying, jobs and more, together with the quests needed first.
-- Feature: The weekly tomestone goal runs dungeons until the week's limit is reached.
-- Feature: Ready-made plans for a night of story, a daily routine, leveling and unlocks.
-- Feature: The plan window lists what would stop the plan overnight, such as missing plugins, full bags or goals that can't run.
-- Feature: Between rounds, a plan repairs, eats food, extracts materia, sends out retainers and hands in dungeon gear for seals when the bags fill up. Quest runs hand in gear too.
-- Feature: A run gets out of standing still by itself: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in and quest battles that never start.
-- Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
-- Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
-- Fix: Wrath Combo keeps control for the whole fight. It stopped after a few seconds since the plugin got its new name.
-- Fix: Side quests in a plan switch to a job that is high enough instead of waiting for the current one to level.
-- Fix: Fishing in a plan counts what it caught when its time is up, and otherwise lets the next goal go on at once.
-- Fix: A character that can't be reached or started no longer ends the character list; it goes on with the next one.
-- Fix: A dungeon in which AutoDuty stops or stands still is left and tried again.
-- Fix: Enemies that can't be reached or hurt no longer hold up a run; after a minute it walks on.
-- Feature: A full Armoury Chest no longer keeps the run from changing jobs or gear. The oldest pieces that no gear set uses go into your bags.
-- Feature: The game no longer logs you out for being idle while a run or plan waits.
-- Feature: A run of a single quest carries on after a problem too, up to three times for each part of the quest.
-- Feature: The server info bar shows what is running. Click it for the quest window, right-click it for the run log.
-- Feature: At the end of a session, the run log sums up quests, duties, FATEs, levels and gil.
-- Feature: The run log (/tireless log) shows what went wrong, where, and what was done about it.
-- Change: The plugin is called Tireless and takes over your Questionable settings the first time. It can't run next to Questionable.
-- Change: All quest paths come with the plugin, so nothing has to be downloaded before the first run.
-- Removed: Quest reports are no longer sent to Questionable's server.
+- Feature: A plan can do levequests for crafters, Miner, Botanist and Fisher until your allowances run out.
+- Feature: A plan can play the daily Mini Cactpot, and buy and collect the weekly Jumbo Cactpot tickets.
+- Feature: A plan can do treasure maps for one player: gather and decipher them, dig, fight and take the loot.
+- Feature: The run log has a button that copies a problem report: what went wrong, where, your plan, changed settings and plugin versions.
+- Feature: The run log shows the last run on one screen: time, levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
+- Feature: A plan can start by itself every day, after the daily reset or at a time you set.
+- Bug fix: A quest above your level no longer ends a run. It is skipped until your level is high enough.
+- Bug fix: A stopped run that waits to carry on walks away from a fight it can't win.
+- Bug fix: Recommended gear is put on even when the Armoury Chest is full.

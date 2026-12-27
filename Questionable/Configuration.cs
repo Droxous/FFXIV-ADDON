@@ -449,6 +449,11 @@ internal sealed class Configuration : IPluginConfiguration
         public List<PlanGoal> Goals { get; set; } = [];
         public bool Loop { get; set; }
         public int StopAfterHours { get; set; }
+        public bool StartDaily { get; set; }
+        // Otherwise at StartMinute.
+        public bool StartAtReset { get; set; } = true;
+        // Minutes after midnight.
+        public int StartMinute { get; set; } = 60;
         public bool LevelForStory { get; set; } = true;
         public bool LevelInFates { get; set; } = true;
         public bool Repair { get; set; } = true;
