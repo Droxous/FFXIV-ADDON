@@ -84,6 +84,11 @@ internal sealed class RunKeeper : IDisposable
     // After a disconnect, while something is trying to log in again.
     internal Func<bool>? WaitsForLogin { get; set; }
 
+    // Names of the plugins a run can't do without that aren't loaded. Empty: all there.
+    internal Func<string>? MissingPlugins { get; set; }
+
+    private string Missing => MissingPlugins?.Invoke() ?? string.Empty;
+
     public bool IsWaiting => _resumeAt != null;
 
     public string? Status
@@ -151,6 +156,10 @@ internal sealed class RunKeeper : IDisposable
             _resumeAt = DateTime.Now.AddSeconds(10);
             return true;
         }
+
+        // The quest isn't to blame, and may work once the plugin is back.
+        if (cause == EStopCause.Hopeless && Missing.Length > 0)
+            cause = EStopCause.Problem;
 
         if (cause == EStopCause.Player || !settings.Enabled)
         {
@@ -255,6 +264,7 @@ internal sealed class RunKeeper : IDisposable
     // What keeps the run from going on, for the player to read.
     internal string? Blocker =>
         !_clientState.IsLoggedIn ? _L("not logged in")
+        : Missing is { Length: > 0 } missing ? _LF("{0} isn't loaded", missing)
         : _questController.ExternalBlockReason ?? (
             !_mappingTheRealm.IsReady() ? _L("MappingTheRealm isn't ready")
             : _condition[ConditionFlag.Unconscious] ? _L("your character is defeated")
@@ -264,7 +274,7 @@ internal sealed class RunKeeper : IDisposable
             : null);
 
     internal bool CanResume =>
-        _clientState.IsLoggedIn && _objectTable[0] is { } && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
+        _clientState.IsLoggedIn && _objectTable[0] is { } && Missing.Length == 0 && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
         !_gameFunctions.IsOccupied() && !_condition.Any(ConditionFlag.Unconscious, ConditionFlag.InCombat,
             ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56,
             ConditionFlag.BoundByDuty95, ConditionFlag.Casting);
