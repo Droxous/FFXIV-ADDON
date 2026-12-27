@@ -199,6 +199,9 @@ internal sealed class CommandHandler : IDisposable
                     case "start":
                         _planner.Start();
                         break;
+                    case "continue":
+                        _planner.Continue();
+                        break;
                     case "stop":
                         if (_schedule.IsAboutToStart)
                             _schedule.SkipNext();
