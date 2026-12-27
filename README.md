@@ -28,6 +28,9 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
 | Catch fish | Catches a fish until you have enough, through Feesh |
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
+| Levequests | Takes levequests for a crafter, Miner, Botanist or Fisher, does them and hands them in, until your allowances run out |
+| Cactpot tickets | Plays the day's three Mini Cactpot tickets. Once a week it collects your Jumbo Cactpot prizes and buys three new tickets. |
+| Treasure maps | Opens the maps in your bags that one player can do, and gathers a new one every 18 hours through Gather & Chill |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
 - Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
@@ -37,7 +40,8 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - When the story needs a higher level, it levels up first and then goes back to the story.
 - Between rounds it equips better gear, repairs, eats food for the extra EXP, extracts materia and sends out your retainers.
 - When your bags fill up, it can hand in dungeon gear at your Grand Company for seals. This is off at first: AutoRetainer decides what is handed in, so check its list of protected items before you turn it on.
-- At the end, `/tireless log` sums up the session: quests, FATEs, duties, levels and gil.
+- It can start by itself every day, after the daily reset or at a time you set.
+- `/tireless log` shows the last run on one screen: levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
 - The plan can run on each of your characters in turn.
 
 **Runs that keep going overnight** (Settings > Overnight):
@@ -126,16 +130,19 @@ These parts depend on things that can only be checked in the game:
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time.
 - **Catching fish** as a goal of the plan.
+- **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
+- **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).
+- **Treasure maps:** deciphering, digging and opening the coffer.
 - **Materia:** extracting it from worn gear.
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.
 - **Recovery:** the thresholds for "stuck" may need tuning.
 
-Levequests, treasure maps and the Gold Saucer aren't included.
+Not included: treasure maps for groups, levequests for fighters, and the other games of the Gold Saucer.
 
 ## Problems
 
-Report them on [this repository's issues page](https://github.com/Droxous/FFXIV-ADDON/issues), **not** to the authors of Questionable. Add the troubleshooting zip: click **Stuck?** (the life ring) in the quest window to make one. It holds the log and settings, with your character names removed.
+Report them on [this repository's issues page](https://github.com/Droxous/FFXIV-ADDON/issues), **not** to the authors of Questionable. Click **Copy problem report** in the run log (`/tireless log`) and paste it into the report, or add the troubleshooting zip: click **Stuck?** (the life ring) in the quest window to make one. Both hold the log and settings, with your character names removed.
 
 ## Building it yourself
 
@@ -149,5 +156,7 @@ The plugin ends up in `Questionable/dist/Tireless/latest.zip`. To release a new 
 
 Questionable was created by Liza Carvelli and is maintained by the team at [Puni.sh](https://puni.sh/):
 [alydev](https://github.com/alydevs), [Kiarra](https://github.com/Kiarra14), [Kage](https://github.com/Kagekazu), [Jaksuhn](https://github.com/Jaksuhn), [erdelf](https://github.com/erdelf) and [Limiana](https://github.com/NightmareXIV). Nearly all of the quest paths and the code Tireless builds on are theirs.
+
+The levemetes and gathering spots for levequests come from [ChilledLeves](https://github.com/LeontopodiumNivale14/ChilledLeves) (GPL-3.0).
 
 Licensed under the [AGPL-3.0](LICENSE), like Questionable. If you share a changed version, you have to share its source too.

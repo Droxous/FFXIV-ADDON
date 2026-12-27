@@ -25,7 +25,7 @@ public sealed class EquipRecommendedTests
     public EquipRecommendedTests()
     {
         _configuration.General.GearsetUpdateSource = EGearsetUpdateSource.Stylist;
-        _executor = new(Substitute.For<IChatGui>(), _condition, _configuration, null!,
+        _executor = new(Substitute.For<IChatGui>(), _condition, Substitute.For<IDataManager>(), _configuration, null!,
             NullLogger<EquipRecommended.EquipExecutor>.Instance, _clock);
         _condition[ConditionFlag.InCombat].Returns(true);
         Assert.False(_executor.Start(new EquipRecommended.EquipTask()));
