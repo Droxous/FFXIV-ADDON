@@ -1,3 +1,4 @@
+- Bug fix: "My Feisty Little Chocobo" goes straight to Luquelot at the end instead of buying 99 Gysahl Greens first.
 - Bug fix: "A Brother's Duty" no longer stops at the end of the chase. -Kage
 - Bug fix: "All Fun and Games" can be finished; the talk after the shooting scene was missing. -Kage
 - Bug fix: "Work It Harder, Make It Better" no longer waits at Denys when you already have the Dragonsung tool, and equips it for you. -Kage
