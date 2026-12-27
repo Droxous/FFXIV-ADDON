@@ -14,6 +14,8 @@ internal sealed record GoalRound(string Label)
     public Action<bool>? Ended { get; init; }
     // Another plugin that gets nowhere is stopped after this.
     public TimeSpan Limit { get; init; } = TimeSpan.FromHours(3);
+    // Whether a round that was cut short still brought something.
+    public Func<bool>? GotSome { get; init; }
     // How much of the goal's count the round finished.
     public Func<int> Count { get; init; } = () => 0;
 }

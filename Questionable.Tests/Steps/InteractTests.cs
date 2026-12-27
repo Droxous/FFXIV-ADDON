@@ -36,6 +36,10 @@ public sealed class InteractTests
         Assert.True(backoff.Waiting);
         character = 2;
         Assert.False(backoff.Waiting);
+        backoff.Rest(TimeSpan.FromMinutes(1));
+        Assert.True(backoff.Waiting);
+        backoff.Rest(TimeSpan.Zero);
+        Assert.False(backoff.Waiting);
     }
 
     [Theory]

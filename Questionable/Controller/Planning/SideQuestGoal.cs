@@ -104,7 +104,8 @@ internal sealed class SideQuestGoal(
     {
         List<(Job Job, int Level)> fitting =
         [
-            .. gearsets.Prepend((current, currentLevel)).Where(x => x.Item2 >= level && (questJobs.Count == 0 || questJobs.Contains(x.Item1))),
+            .. gearsets.Prepend((current, currentLevel)).Where(x => x.Item2 >= level && (questJobs.Count == 0 || questJobs.Contains(x.Item1)) &&
+                (x.Item1 == current || !JobLeveling.IsLimited(x.Item1))),
         ];
         return fitting.OrderBy(x => CombatController.CantFight(x.Job)).ThenByDescending(x => x.Job == current).ThenByDescending(x => x.Level)
             .Select(x => (Job?)x.Job).FirstOrDefault();
@@ -165,8 +166,9 @@ internal sealed class SideQuestGoal(
             return false;
 
         bool accepted = questFunctions.IsQuestAccepted(quest.Id);
+        // The goal switches to a job that is high enough.
         if (accepted ? questFunctions.IsQuestHidden(quest.Id)
-                : !questFunctions.IsReadyToAcceptQuest(quest.Id) || !questFunctions.HasClassJobAtQuestLevel(quest.Id) || JobFor(quest) == null)
+                : !questFunctions.IsReadyToAcceptQuest(quest.Id, ignoreLevel: true) || JobFor(quest) == null)
             return false;
 
         byte sequence = questFunctions.GetQuestSequence(quest.Id);

@@ -46,6 +46,7 @@ internal sealed class NightCheck(
 
     private Facts Read()
     {
+        planner.Forget();
         List<PlanGoal> goals = [.. configuration.Plan.Goals.Where(x => x.Enabled)];
         return new(plugins.MissingRequiredPlugins(), configuration.Recovery.Enabled, configuration.Recovery.SkipFailingQuests,
             configuration.Recovery.LogBackIn,

@@ -35,11 +35,18 @@ internal sealed class FishGoal(FeeshIpc feesh, ClassJobUtils classJobUtils, IDat
 
     public GoalRound CreateRound(PlanGoal goal)
     {
+        int have = Inventory.Count(goal.ItemId);
         List<ITask> tasks = [];
         if (JobLeveling.CurrentJob != Job.FSH)
             tasks.AddRange([new SwitchClassJob.Task(Job.FSH), new WaitAtEnd.WaitDelay()]);
-        tasks.Add(new Fish.Task(Quest: null, new() { ItemId = goal.ItemId, ItemCount = Until(Inventory.Count(goal.ItemId), goal.ItemCount) }, []));
-        return new(_LF("Fishing for {0}", dataManager.ItemName(goal.ItemId))) { Tasks = tasks, Limit = Limit, Count = () => 1 };
+        tasks.Add(new Fish.Task(Quest: null, new() { ItemId = goal.ItemId, ItemCount = Until(have, goal.ItemCount) }, []));
+        return new(_LF("Fishing for {0}", dataManager.ItemName(goal.ItemId)))
+        {
+            Tasks = tasks,
+            Limit = Limit,
+            GotSome = () => Inventory.Count(goal.ItemId) > have,
+            Count = () => 1,
+        };
     }
 
     // How many to have in the inventory at the end of a round.

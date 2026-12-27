@@ -67,11 +67,11 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     }
 
     // True once the goal is put on hold.
-    public bool Failed(Entry entry, DateTime now, string reason)
+    public bool Failed(Entry entry, DateTime now, string reason, bool holdNow = false)
     {
         FailingSince ??= now;
         entry.Note = reason;
-        if (++entry.Failures < MaxFailures)
+        if (++entry.Failures < MaxFailures && !holdNow)
             return false;
 
         entry.Failures = 0;

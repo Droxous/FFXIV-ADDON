@@ -10,6 +10,8 @@
 - Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
 - Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
 - Fix: Wrath Combo keeps control for the whole fight. It stopped after a few seconds since the plugin got its new name.
+- Fix: Side quests in a plan switch to a job that is high enough instead of waiting for the current one to level.
+- Fix: Fishing in a plan counts what it caught when its time is up, and otherwise lets the next goal go on at once.
 - Fix: A character that can't be reached or started no longer ends the character list; it goes on with the next one.
 - Fix: A dungeon in which AutoDuty stops or stands still is left and tried again.
 - Fix: Enemies that can't be reached or hurt no longer hold up a run; after a minute it walks on.
