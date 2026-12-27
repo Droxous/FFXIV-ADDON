@@ -21,7 +21,7 @@ internal sealed class QuestReporter
 
     internal static readonly string[] TrackedPlugins =
         ["BossMod", "TextAdvance", "Lifestream", "AutoDuty", "WrathCombo", "GatherChill",
-            "Knightshopper", "WahTools", "MappingTheRealm"];
+            "Knightshopper", "WahTools", "MappingTheRealm", "TirelessNavigation"];
 
     private readonly Configuration _configuration;
     private readonly Func<ReportApi.Body, Task<bool>> _send;
