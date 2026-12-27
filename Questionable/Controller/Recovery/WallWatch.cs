@@ -6,6 +6,7 @@ namespace Questionable.Controller.Recovery;
 [RegisterTransient]
 internal sealed class WallWatch(
     WallMemory memory,
+    Trail trail,
     MappingTheRealmIpc mappingTheRealm,
     IClientState clientState,
     IObjectTable objectTable,
@@ -28,6 +29,10 @@ internal sealed class WallWatch(
     // Even walking slowly gets farther than this. Sliding along a wall doesn't.
     internal const float PinnedRadius = 4;
     internal static readonly TimeSpan PinnedLimit = TimeSpan.FromSeconds(8);
+    // Caught on a corner: running, but not moving at all.
+    internal const float CaughtRadius = 0.75f;
+    internal static readonly TimeSpan CaughtLimit = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan CaughtPause = TimeSpan.FromSeconds(1);
     // Running back and forth in front of it.
     internal const float CirclingRadius = 20;
     internal static readonly TimeSpan CirclingLimit = TimeSpan.FromSeconds(45);
@@ -37,12 +42,20 @@ internal sealed class WallWatch(
     // MappingTheRealm gives up by itself after a few tries at the same place.
     internal static readonly TimeSpan GivenUpAfter = TimeSpan.FromSeconds(3);
 
+    // Walking a few yalms back.
+    internal static readonly TimeSpan BackLimit = TimeSpan.FromSeconds(6);
+
+    private readonly IdleWatch _caught = new(radius: CaughtRadius);
     private readonly IdleWatch _pinned = new(radius: PinnedRadius);
     private readonly IdleWatch _circling = new(radius: CirclingRadius);
     private readonly List<WallMemory.Wall> _found = [];
     private int _hits;
     private DateTime? _movedAt;
     private bool _jumpsNeeded;
+    private Vector3[] _wayBack = [];
+    private bool _backAfloat;
+    private Task? _back;
+    private DateTime _backUntil;
 
     // What blocks the way is often a jump over a fence or onto planks that only works on MappingTheRealm's map.
     public bool SkipsJumps { get; private set; }
@@ -55,6 +68,7 @@ internal sealed class WallWatch(
         _movedAt = null;
         SkipsJumps = false;
         _jumpsNeeded = false;
+        ForgetWayBack();
         Reset();
         if (configuration.Recovery.Enabled)
             memory.Tell();
@@ -63,6 +77,7 @@ internal sealed class WallWatch(
     // The same one, by a new route.
     public void Reset()
     {
+        _caught.Reset();
         _pinned.Reset();
         _circling.Reset();
     }
@@ -72,19 +87,58 @@ internal sealed class WallWatch(
         if (objectTable[0] is not { } player)
             return EResult.None;
 
+        bool afloat = IsAfloat();
+        if (!condition.Any(ConditionFlag.Jumping, ConditionFlag.Jumping61))
+            trail.Add(clientState.TerritoryType, player.Position, afloat);
+
         DateTime now = DateTime.Now;
         if (mappingTheRealm.GetMoving() == true)
             _movedAt = now;
         // Jumping at the same place over and over is being stuck, too.
         bool busy = !configuration.Recovery.Enabled || !IsUnderway(_movedAt, now) || mappingTheRealm.WaitsForOthers() ||
                     gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat, ConditionFlag.Unconscious, ConditionFlag.Casting,
-                        ConditionFlag.Casting87, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
+                        ConditionFlag.Casting87, ConditionFlag.Mounting, ConditionFlag.Mounting71, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
+        bool caught = _caught.Update(this, player.Position, busy || now - _movedAt > CaughtPause, CaughtLimit);
         bool pinned = _pinned.Update(this, player.Position, busy, PinnedLimit);
         bool circling = _circling.Update(this, player.Position, busy, CirclingLimit);
-        if (!pinned && !circling)
+        if (!caught && !pinned && !circling)
             return EResult.None;
 
-        return GoAround(player, pinned ? "pinned" : "circling");
+        return GoAround(player, caught ? "caught" : pinned ? "pinned" : "circling");
+    }
+
+    private bool IsAfloat() => condition.Any(ConditionFlag.InFlight, ConditionFlag.Diving);
+
+    public bool IsWalkingBack => _back is { IsCompleted: false };
+
+    // A new route from the same spot would only lead into the same corner again, so the character first walks back the way it came.
+    // True until that's done, and the next route has to wait for it.
+    public bool StepsBack()
+    {
+        if (_wayBack.Length == 0)
+            return false;
+
+        DateTime now = DateTime.Now;
+        if (now > _backUntil || condition[ConditionFlag.InCombat] || _back is { IsCompleted: true })
+        {
+            if (_back?.Exception?.GetBaseException() is { } failure)
+                logger.LogInformation("Couldn't walk all the way back: {Reason}", failure.Message);
+            if (_back is { IsCompleted: false })
+                mappingTheRealm.Stop();
+            ForgetWayBack();
+            return false;
+        }
+
+        // The old route takes a moment to end.
+        if (_back == null && mappingTheRealm.GetPathing() != true)
+            _back = mappingTheRealm.Walk(_wayBack, _backAfloat);
+        return true;
+    }
+
+    public void ForgetWayBack()
+    {
+        _wayBack = [];
+        _back = null;
     }
 
     internal static bool IsUnderway(DateTime? movedAt, DateTime now) => now - movedAt < PlanningPause;
@@ -115,12 +169,20 @@ internal sealed class WallWatch(
     private EResult GoAround(IGameObject player, string kind)
     {
         Reset();
+        uint territoryId = clientState.TerritoryType;
+        // Another try or destination starts over, but the corner is still the same one.
+        int level = Math.Clamp(Math.Max(_hits, trail.Caught(territoryId, player.Position)), 0, MaxHits - 1);
+        _backAfloat = IsAfloat();
+        _wayBack = trail.Back(territoryId, player.Position, Trail.FirstWayBack * (level + 1));
+        _back = null;
+        _backUntil = DateTime.Now + BackLimit;
         if (_hits >= MaxHits)
             return EResult.Enough;
 
+        _hits++;
         SkipsJumps = !_jumpsNeeded;
-        WallMemory.Wall wall = WallMemory.Ahead(clientState.TerritoryType, player.Position, player.Rotation, condition[ConditionFlag.InFlight], _hits++);
-        logger.LogWarning("Walking into something at {Position} ({Kind}), going around {Wall}", player.Position, kind, wall);
+        WallMemory.Wall wall = WallMemory.Ahead(territoryId, player.Position, player.Rotation, condition[ConditionFlag.InFlight], level);
+        logger.LogWarning("Walking into something at {Position} ({Kind}), walking back {Points} points and going around {Wall}", player.Position, kind, _wayBack.Length, wall);
         // The old route first, or MappingTheRealm would still follow it.
         mappingTheRealm.Stop();
         memory.Avoid(wall);

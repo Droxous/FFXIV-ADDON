@@ -301,6 +301,7 @@ internal static class Travel
                     _teleportSince = DateTime.Now;
                     _teleportCast = false;
                     _teleportLoading = false;
+                    walls.ForgetWayBack();
                 }
 
                 Restart(TravelLadder.WaitBefore(_ladder.Current));
@@ -636,6 +637,8 @@ internal static class Travel
 
             if (_waiting)
             {
+                if (walls.StepsBack())
+                    return ETaskResult.StillRunning;
                 TryGo();
                 return ETaskResult.StillRunning;
             }
@@ -844,7 +847,7 @@ internal static class Travel
 
         public void StopNow()
         {
-            if (_route != null || _walk != null)
+            if (_route != null || _walk != null || walls.IsWalkingBack)
                 mappingTheRealm.Stop();
         }
 
