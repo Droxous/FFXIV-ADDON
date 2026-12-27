@@ -1,3 +1,9 @@
+- Feature: The run log has a button that copies a problem report: what went wrong, where, your plan, changed settings and plugin versions.
+- Feature: The run log shows the last run on one screen: time, levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
+- Feature: A plan can start by itself every day, after the daily reset or at a time you set.
+- Fix: A quest above your level no longer ends a run. It is skipped until your level is high enough.
+- Fix: A stopped run that waits to carry on walks away from a fight it can't win.
+- Fix: Recommended gear is put on even when the Armoury Chest is full.
 - Feature: A plan runs several goals in a row: quests, leveling a job, dungeons, FATEs, hunt bills, side quests, society dailies, custom deliveries, gathering, fishing, crafting and commands for other plugins. Open it with /tireless plan.
 - Feature: When the story needs a higher level, the plan levels up in dungeons or FATEs first and then goes back to the story.
 - Feature: Runs keep going after a problem. Travel tries other ways, steps are done again, stopped runs start again, and quests that keep failing are skipped for a while.

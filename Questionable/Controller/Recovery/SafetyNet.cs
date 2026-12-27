@@ -33,6 +33,7 @@ internal sealed class SafetyNet : IDisposable
     internal static readonly TimeSpan ProgressLimit = TimeSpan.FromMinutes(40);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan FightEvery = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan EscapeEvery = TimeSpan.FromMinutes(1);
 
     private readonly QuestController _questController;
     private readonly RunKeeper _runKeeper;
@@ -48,6 +49,7 @@ internal sealed class SafetyNet : IDisposable
     private readonly IFramework _framework;
     private readonly ILogger<SafetyNet> _logger;
 
+    private readonly ZoneEntry _zoneEntry;
     private readonly BossModIpc _bossMod;
     private readonly AutoDutyProvider _autoDuty;
     private readonly IdleWatch _dungeon = new();
@@ -62,6 +64,7 @@ internal sealed class SafetyNet : IDisposable
     private readonly Timer _progress = new();
     private DateTime _nextCheck;
     private DateTime _nextFight;
+    private DateTime _nextEscape;
     private DateTime _nextClose;
     private bool _answered;
     private bool _called;
@@ -69,7 +72,7 @@ internal sealed class SafetyNet : IDisposable
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
         GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
-        IObjectTable objectTable, ICondition condition, IFramework framework, ILogger<SafetyNet> logger)
+        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ILogger<SafetyNet> logger)
     {
         _questController = questController;
         _runKeeper = runKeeper;
@@ -85,6 +88,7 @@ internal sealed class SafetyNet : IDisposable
         _objectTable = objectTable;
         _condition = condition;
         _framework = framework;
+        _zoneEntry = zoneEntry;
         _logger = logger;
         _runKeeper.MissingPlugins = plugins.MissingRequiredPlugins;
         _framework.Update += Update;
@@ -129,7 +133,7 @@ internal sealed class SafetyNet : IDisposable
 
         _nextCheck = now + CheckEvery;
         if (_configuration.Recovery is { Enabled: true, KeepAwake: true } && _clientState.IsLoggedIn &&
-            (IsInCharge || _questController.AutomationType != EAutomationType.Manual))
+            (IsInCharge || _configuration.Plan.StartDaily || _questController.AutomationType != EAutomationType.Manual))
             StayAwake();
 
         if (!_configuration.Recovery.Enabled || !_clientState.IsLoggedIn || _objectTable[0] == null || !IsInCharge ||
@@ -271,6 +275,7 @@ internal sealed class SafetyNet : IDisposable
 
     private void WatchFight(DateTime now)
     {
+        LeaveFight(now);
         bool helpless = _condition[ConditionFlag.InCombat] && !IsInDuty && !_questController.HasExternalOperation && !CantFight && !_questController.LeavesFight &&
                         !_gameFunctions.IsOccupied() && (IsBetweenRuns || IsIdleTask(_questController.TaskQueue.CurrentTaskExecutor?.CurrentTask));
         if (_attacked.Update(helpless, now) < AttackLimit || now < _nextFight)
@@ -287,6 +292,21 @@ internal sealed class SafetyNet : IDisposable
         List<ITask> tasks = _condition[ConditionFlag.Mounted] ? [new MountStep.UnmountTask()] : [];
         tasks.Add(Combat.Factory.CreateTask(elementId: null, -1, isLastStep: false, EEnemySpawnType.FinishCombatIfAny, [], [], [], combatItemUse: null));
         _questController.TryRunPlanTasks(tasks);
+    }
+
+    // Nothing else walks away from a fight that can't be won while the run waits.
+    private void LeaveFight(DateTime now)
+    {
+        if (!IsBetweenRuns || !_condition[ConditionFlag.InCombat] || IsInDuty || !_questController.LeavesFight || now < _nextEscape ||
+            _gameFunctions.IsOccupied() || _zoneEntry.TravelTo(_clientState.TerritoryType) is not { } away)
+            return;
+
+        _nextEscape = now + EscapeEvery;
+        if (!_questController.TryRunPlanTasks([away]))
+            return;
+
+        _logger.LogInformation("Can't win this fight, going to the aetheryte");
+        _runLog.Add(ERunEvent.Retry, _L("Left a fight that couldn't be won"));
     }
 
     // Tasks that only wait, or that the game refuses during a fight.

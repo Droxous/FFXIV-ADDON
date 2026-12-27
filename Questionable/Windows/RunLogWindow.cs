@@ -9,6 +9,8 @@ internal sealed class RunLogWindow : LWindow
     private readonly RunSummary _summary;
     private bool _problemsOnly;
 
+    internal Func<string>? Report { get; set; }
+
     public RunLogWindow(RunLog log, RunSummary summary)
         : base(_L("Run Log") + "###QuestionableRunLog")
     {
@@ -20,13 +22,18 @@ internal sealed class RunLogWindow : LWindow
 
     public override void DrawContent()
     {
-        if (_summary.Text is { } summary)
-            Genesis.Widgets.TextWrapped(_LF("This session: {0}", summary), QstTheme.Accent);
+        if (_summary.Latest is { } latest)
+            DrawSummary(latest);
 
+        if (Report != null && ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.LifeRing, _L("Copy problem report")))
+            ImGui.SetClipboardText(Report());
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(_L("Copies this log, where the run got stuck, your plan, changed settings and plugin versions, to paste where you ask for help. Character names are left out."));
+        ImGui.SameLine();
         Genesis.Widgets.Check(_L("Problems only"), ref _problemsOnly);
         ImGui.SameLine();
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Copy, _L("Copy")))
-            ImGui.SetClipboardText(string.Join(Environment.NewLine, _log.Entries.Select(x => $"{x.At:yyyy-MM-dd HH:mm:ss} {x.Event}: {x.Text}{(x.Place is { } place ? $" ({place})" : "")}")));
+            ImGui.SetClipboardText(string.Join(Environment.NewLine, _log.Entries.Select(x => x.Line)));
         ImGui.SameLine();
         if (ImGuiComponentsLocal.CtrlIconButtonWithText(FontAwesomeIcon.Trash, _L("Clear all"), _L("Hold CTRL to enable this button.")))
             _log.Clear();
@@ -63,6 +70,38 @@ internal sealed class RunLogWindow : LWindow
             ImGui.TextWrapped(entry.Text);
             if (entry.Place is { } place)
                 Genesis.Widgets.TextWrapped(place, QstTheme.TextMuted);
+        }
+    }
+
+    private static void DrawSummary(RunSummary.Result run)
+    {
+        using var card = QstWidgets.Card();
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        Genesis.Widgets.TextWrapped(_LF("Last run: {0} to {1}", run.From.ToString("g", culture), run.To.ToString(run.From.Date == run.To.Date ? "t" : "g", culture)), QstTheme.Accent);
+
+        RunSummary.Totals totals = run.Totals;
+        using ImRaii.TableDisposable table = ImRaii.Table("RunSummary", 2, ImGuiTableFlags.SizingFixedFit);
+        if (!table)
+            return;
+
+        Row(_L("Time"), Time(run.To - run.From));
+        Row(_L("Levels"), totals.Levels.Count == 0 ? "-" : string.Join(", ", totals.Levels.Select(x => _LF("{0} {1} to {2}", x.Job, x.From, x.To))));
+        Row(_L("Quests"), totals.Quests.ToString("N0", culture));
+        Row(_L("Duties"), totals.Duties.ToString("N0", culture));
+        Row(_L("FATEs"), totals.Fates.ToString("N0", culture));
+        Row(_L("Gil"), totals.Gil.ToString("+#,0;-#,0;0", culture));
+        Row(_L("Deaths"), totals.Deaths.ToString("N0", culture), totals.Deaths > 0);
+        Row(_L("Problems"), run.Problems == 0 ? "0" : _LF("{0}, {1} lost waiting to carry on", run.Problems, Time(run.Lost)), run.Problems > 0);
+
+        static string Time(TimeSpan time) => _LF("{0} h {1} min", (int)time.TotalHours, time.Minutes);
+
+        static void Row(string label, string value, bool isProblem = false)
+        {
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.TextColored(QstTheme.TextMuted, label);
+            ImGui.TableNextColumn();
+            ImGui.TextColored(isProblem ? QstTheme.Amber : QstTheme.Text, value);
         }
     }
 

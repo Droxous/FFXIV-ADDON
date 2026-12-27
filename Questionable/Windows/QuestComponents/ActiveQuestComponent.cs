@@ -320,7 +320,9 @@ internal sealed partial class ActiveQuestComponent
         ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         IEnumerable<string> names = SetAsideQuests.All.Keys
             .Select(x => questRegistry.TryGetQuest(x, out Quest? quest) ? quest.Info.Name : x.ToString());
-        QstWidgets.Tooltip(string.Join("\n", names) + "\n\n" + (SetAsideQuests.Failed.Count == 0
+        QstWidgets.Tooltip(string.Join("\n", names) + "\n\n" + (SetAsideQuests.TooHigh.Count == SetAsideQuests.All.Count
+            ? _L("These need a higher level and come back once you have it.")
+            : SetAsideQuests.Failed.Count == 0
             ? _L("These wait on a dungeon, trial or raid AutoDuty won't run. Run it yourself, or click to bring them back.")
             : _L("These kept failing or wait on a duty AutoDuty won't run. The failed ones get another try later. Click to bring them all back now.")));
         if (ImGui.IsItemClicked())
