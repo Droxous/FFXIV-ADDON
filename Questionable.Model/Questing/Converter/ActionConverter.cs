@@ -67,6 +67,7 @@ public sealed class ActionConverter() : EnumConverter<EAction>(Values)
         { EAction.Chi, "Chi" },
         { EAction.Jin, "Jin" },
         { EAction.RabbitMedium, "Rabbit Medium" },
+        { EAction.DoubleBubble, "Double Bubble" },
         { EAction.MagitekPulse, "Magitek Pulse" },
         { EAction.MagitekThunder, "Magitek Thunder" },
         { EAction.SmashAxe, "Smash Axe" },

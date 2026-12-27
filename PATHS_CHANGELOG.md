@@ -1,3 +1,4 @@
+- Feature: Routes for 5 more side quests, made from the game's own data and not tried in the game yet: "Bloodied and Bowed", "A Stroll along the Seabed", "Forgotten Saviors of the Sea", "Serpent Troubles" and "Send in the Armor". Those on the striped ray need version 17.14.0.0.
 - Bug fix: "Gnome Ore Heroes" also goes after the second kind of enemy.
 - Bug fix: "A Visit to the Nu Mou" stays off the mount so the fae cloak doesn't break, and asks Urianger for a new one when you were sent back.
 - Feature: Routes for 65 more side quests, made from the game's own data and not tried in the game yet.

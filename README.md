@@ -62,10 +62,12 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
 - It looks after itself in fights: walks up to the enemy when the combat plugin doesn't, uses healing skills and potions from your bags, and rests before a quest's fight.
 - It protects the people who fight along in the story, and starts a failed fight again.
+- It learns from a lost story fight: the next try heals earlier, rests first, or helps the people who fight along sooner, depending on why it was lost.
+- It watches quest routes that nobody has tried yet more closely. One that fails is set aside with the exact step noted, and your plan goes on with something else.
 - It defends you when something attacks while it is stopped and you are away.
 - It gets out of standing still: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in.
 - After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
-- `/tireless log` shows what went wrong during the night and what was done about it.
+- `/tireless log` shows what went wrong during the night and what was done about it. **What worked** there lists the goals, new routes and fights that worked or failed so far.
 
 **Alerts on your phone** (Settings > Notifications): give it the address of your own Discord webhook or [ntfy](https://ntfy.sh/) topic, and it tells you when a run ends or gives up, and what it got done. It can also send its progress every few hours.
 
@@ -148,10 +150,13 @@ These parts depend on things that can only be checked in the game:
 - **Invisible walls:** how quickly they are noticed and how well it gets around them.
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
 - **Keeping allies alive:** fighting whoever attacks them, and starting a failed fight again.
+- **Learning from lost fights:** whether the changes for the next try are the right ones.
+- **New routes:** noticing that a quest didn't go on, and setting the route aside.
+- **Quests on the striped ray and in magitek armor:** staying on the mount, and using its attack.
 - **Defending you while you're away:** noticing that nobody is at the controls, and fighting back while stopped.
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, and resting before a fight.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
-- **Side quests:** picking quests from a preset one at a time, and 439 routes that are made from the game's own data. Their quests show a comment that says so.
+- **Side quests:** picking quests from a preset one at a time, and 444 routes that are made from the game's own data. Their quests show a comment that says so.
 - **Looking around** for enemies when none are in sight.
 - **Ocean fishing:** catching the boat in time, and other goals making way for it.
 - **Catching fish** as a goal of the plan, and switching between Tireless Navigation and MappingTheRealm for it.

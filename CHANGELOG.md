@@ -1,1 +1,5 @@
-- New feature: When something attacks you while the plugin is stopped and you are away from the controls, it fights back and then stops again. You can turn this off in the settings under Overnight, "Defend you while you're away".
+- New feature: The run log (`/tireless log`) has a list "What worked", with the goals, new quest routes and story fights that worked or failed so far. It is also in the problem report.
+- New feature: Quest routes that nobody has tried yet are watched more closely. One that fails is set aside with the exact step noted instead of being tried all night. It gets one more try on another day.
+- New feature: A lost story fight changes the next try: healing earlier and resting first when you died, helping the people who fight along sooner and from further away when one of them was defeated.
+- Feature: The run log shows how often each kind of waiting happened and how long the longest one was, so the waits can be shortened where it matters.
+- Feature: Routes for 5 more side quests, among them the rides on the striped ray in the Ruby Sea and the magitek armor in the Lochs. They are not tried in the game yet.

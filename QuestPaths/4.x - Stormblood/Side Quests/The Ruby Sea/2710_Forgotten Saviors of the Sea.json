@@ -1,0 +1,71 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1019181,
+          "Position": [321.492, -120.384, -274.525],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 2008340,
+          "Position": [331.679, -79.515, -336.555],
+          "InteractionType": "Action",
+          "Action": "Double Bubble"
+        },
+        {
+          "DataId": 2008338,
+          "Position": [378.775, -88.092, -478.528],
+          "InteractionType": "Action",
+          "Action": "Double Bubble"
+        },
+        {
+          "DataId": 2008339,
+          "Position": [560.693, -51.593, -421.439],
+          "InteractionType": "Action",
+          "Action": "Double Bubble"
+        },
+        {
+          "DataId": 2008337,
+          "Position": [216.191, -60.197, -485.46],
+          "InteractionType": "Action",
+          "Action": "Double Bubble"
+        },
+        {
+          "DataId": 2008341,
+          "Position": [283.986, -86.003, -245.911],
+          "InteractionType": "Action",
+          "Action": "Double Bubble"
+        },
+        {
+          "DataId": 2008342,
+          "Position": [327.834, -64.338, -195.309],
+          "InteractionType": "Action",
+          "Action": "Double Bubble"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1019181,
+          "Position": [321.492, -120.384, -274.525],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}
