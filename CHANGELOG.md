@@ -11,6 +11,7 @@
 - Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
 - Fix: Wrath Combo keeps control for the whole fight. It stopped after a few seconds since the plugin got its new name.
 - Fix: Enemies that can't be reached or hurt no longer hold up a run; after a minute it walks on.
+- Feature: The game no longer logs you out for being idle while a run or plan waits.
 - Feature: A run of a single quest carries on after a problem too, up to three times for each part of the quest.
 - Feature: The server info bar shows what is running. Click it for the quest window, right-click it for the run log.
 - Feature: At the end of a session, the run log sums up quests, duties, FATEs, levels and gil.
