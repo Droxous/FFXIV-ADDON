@@ -1,4 +1,1 @@
-- Feature: New plan goal "Sightseeing log": goes to the spots of the log and does their emotes. The first 80 spots need a time of day and a weather, so it goes there when both fit and does other goals in between.
-- Feature: Better gear in your bags is moved to the Armoury Chest and put on, for jobs that fight. Pieces that can still be sold and relic weapons are left alone.
-- Feature: When the gear you wear has a higher item level than your gear set, the set is updated, so switching jobs no longer puts the old gear back on. You can turn this off under "Between quests" in the settings.
-- Change: When it gets stuck while following an NPC, it walks back and around, like on every other way. When the NPC is out of sight, it goes on to where the NPC was leading.
+- Feature: A plan can go on where it stopped, with everything it had already counted. After an update, a reload, a crash or a lost connection, a chat message tells you about it. Press "Continue" in the Plan window or type "/tireless plan continue" within 24 hours.
