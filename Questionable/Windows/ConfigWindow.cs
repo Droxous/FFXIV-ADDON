@@ -13,6 +13,7 @@ internal sealed class ConfigWindow
     private readonly ProfilesConfigComponent _profilesConfigComponent;
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly StopConditionComponent _stopConditionComponent;
+    private readonly RecoveryConfigComponent _recoveryConfigComponent;
     private readonly NotificationConfigComponent _notificationConfigComponent;
     private readonly GameIcons _gameIcons;
     private readonly Genesis.MenuPage[] _pages;
@@ -29,6 +30,7 @@ internal sealed class ConfigWindow
     ProfileController profileController,
     DutyConfigComponent dutyConfigComponent,
     StopConditionComponent stopConditionComponent,
+    RecoveryConfigComponent recoveryConfigComponent,
     NotificationConfigComponent notificationConfigComponent,
     DebugConfigComponent debugConfigComponent,
     GameIcons gameIcons,
@@ -43,6 +45,7 @@ internal sealed class ConfigWindow
         _profileController = profileController;
         _pluginInterface = pluginInterface;
         _stopConditionComponent = stopConditionComponent;
+        _recoveryConfigComponent = recoveryConfigComponent;
         _notificationConfigComponent = notificationConfigComponent;
         _gameIcons = gameIcons;
 
@@ -58,6 +61,7 @@ internal sealed class ConfigWindow
             new(content, "Dungeons", _L("Dungeons & trials"), FontAwesomeIcon.Dragon),
             new(content, "QuestBattles", _L("Quest battles"), FontAwesomeIcon.UserShield),
             new(automation, "Stop", _L("Stopping"), FontAwesomeIcon.HandPaper),
+            new(automation, "Recovery", _L("Overnight"), FontAwesomeIcon.Moon),
             new(automation, "Notifications", _L("Alerts"), FontAwesomeIcon.Bullhorn),
             new(automation, "Retainers", _L("Retainers"), FontAwesomeIcon.Users),
             new(automation, "Profiles", _L("Profiles"), FontAwesomeIcon.IdCard),
@@ -214,6 +218,7 @@ internal sealed class ConfigWindow
             case "Dungeons": _dutyConfigComponent.DrawDuties(); break;
             case "QuestBattles": _dutyConfigComponent.DrawQuestBattles(); break;
             case "Stop": _stopConditionComponent.Draw(); break;
+            case "Recovery": _recoveryConfigComponent.Draw(); break;
             case "Notifications": _notificationConfigComponent.Draw(); break;
             case "Retainers": _generalConfigComponent.DrawRetainersPage(); break;
             case "Profiles": _profilesConfigComponent.Draw(); break;

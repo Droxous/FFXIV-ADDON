@@ -37,6 +37,7 @@ internal sealed partial class ActiveQuestComponent
     QuestStepsComponent questStepsComponent,
     QuestReporter questReporter,
     MappingTheRealmIpc mappingTheRealm,
+    RunKeeper runKeeper,
     ILogger<ActiveQuestComponent> logger)
 {
     [GeneratedRegex(@"\s\s+", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000, "en-US")]
@@ -48,7 +49,8 @@ internal sealed partial class ActiveQuestComponent
 
     private bool IsActive => questController.IsRunning || questController.HasExternalOperation ||
                              questController.AutomationType != QuestController.EAutomationType.Manual ||
-                             stopPolicy.EndingStatus != null || retainerPass.Status != null || characterRun.Status != null;
+                             stopPolicy.EndingStatus != null || retainerPass.Status != null || characterRun.Status != null ||
+                             runKeeper.IsWaiting;
 
     public void Draw(bool isMinimized)
     {
@@ -168,6 +170,15 @@ internal sealed partial class ActiveQuestComponent
 
     private void DrawCharacterRun()
     {
+        if (runKeeper.Status is { } waiting)
+        {
+            if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
+                runKeeper.Cancel();
+            if (ImGui.IsItemHovered())
+                QstWidgets.Tooltip(_L("Don't carry on by itself. The run stays stopped."));
+            DrawStatusText(waiting, QstTheme.Amber);
+        }
+
         if (stopPolicy.EndingStatus is { } ending)
         {
             if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
@@ -330,8 +341,9 @@ internal sealed partial class ActiveQuestComponent
         ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
         IEnumerable<string> names = SetAsideQuests.All.Keys
             .Select(x => questRegistry.TryGetQuest(x, out Quest? quest) ? quest.Info.Name : x.ToString());
-        QstWidgets.Tooltip(string.Join("\n", names) + "\n\n" +
-                         _L("These wait on a dungeon, trial or raid AutoDuty won't run. Run it yourself, or click to bring them back."));
+        QstWidgets.Tooltip(string.Join("\n", names) + "\n\n" + (SetAsideQuests.Failed.Count == 0
+            ? _L("These wait on a dungeon, trial or raid AutoDuty won't run. Run it yourself, or click to bring them back.")
+            : _L("These kept failing or wait on a duty AutoDuty won't run. The failed ones get another try later. Click to bring them all back now.")));
         if (ImGui.IsItemClicked())
             SetAsideQuests.Clear();
     }

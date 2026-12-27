@@ -1,0 +1,66 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+namespace Questionable.Windows.ConfigComponents;
+
+[RegisterSingleton]
+internal sealed class RecoveryConfigComponent(
+    IDalamudPluginInterface pluginInterface,
+    Configuration configuration,
+    TravelMemory travelMemory,
+    RunLogWindow runLogWindow) : ConfigComponent(pluginInterface, configuration)
+{
+    public void Draw()
+    {
+        bool enabled;
+        using (QstWidgets.Section(_L("Keep running")))
+        {
+            enabled = DrawSwitch(_L("Carry on after a problem"),
+                () => Configuration.Recovery.Enabled,
+                value => Configuration.Recovery.Enabled = value,
+                _L("Tries another way to get there, does the step again, and starts the run again if it still stops. Your own stops, stop conditions and a finished run always end it."));
+
+            using var disabled = ImRaii.Disabled(!enabled);
+            DrawNumber(_L("Give up after hours without progress"),
+                () => Configuration.Recovery.GiveUpHours,
+                value => Configuration.Recovery.GiveUpHours = value, 1, 24,
+                help: _L("Counted from the last quest step the game moved on from. What you set under Stopping runs once it gives up."));
+        }
+
+        using (ImRaii.Disabled(!enabled))
+        using (QstWidgets.Section(_L("Quests that keep failing")))
+        {
+            bool skip = DrawCheck(_L("Skip them for now and do other quests"),
+                () => Configuration.Recovery.SkipFailingQuests,
+                value => Configuration.Recovery.SkipFailingQuests = value,
+                _L("A quest that stops the run twice at the same point is put aside. It gets another try when nothing else is left."));
+            using var indent = ImRaii.PushIndent();
+            using var disabled = ImRaii.Disabled(!skip);
+            bool manual = DrawCheck(_L("Also skip steps that wait for you"),
+                () => Configuration.Recovery.SkipManualSteps,
+                value => Configuration.Recovery.SkipManualSteps = value,
+                _L("Some steps can only be done by hand. When nobody does one, the quest is skipped for now."));
+            using (ImRaii.Disabled(!manual))
+                DrawNumber(_L("Minutes to wait for you"),
+                    () => Configuration.Recovery.ManualStepMinutes,
+                    value => Configuration.Recovery.ManualStepMinutes = value, 1, 120);
+        }
+
+        using (ImRaii.Disabled(!enabled))
+        using (QstWidgets.Section(_L("Other plugins")))
+            DrawCheck(_L("Go on when a plugin is idle but never reported back"),
+                () => Configuration.Recovery.ConfirmIdlePlugins,
+                value => Configuration.Recovery.ConfirmIdlePlugins = value,
+                _L("After 90 seconds in which your character does nothing, a plugin that lost track of its work no longer blocks the run. Off: you confirm it by hand."));
+
+        using (QstWidgets.Section(_L("What it learned")))
+        {
+            ImGui.TextUnformatted(_LF("{0} places are reached another way than usual.", travelMemory.Count));
+            if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.ClipboardList, _L("Open the run log")))
+                runLogWindow.IsOpenAndUncollapsed = true;
+            ImGui.SameLine();
+            using (ImRaii.Disabled(travelMemory.Count == 0))
+                if (ImGuiComponentsLocal.CtrlIconButtonWithText(FontAwesomeIcon.Undo, _L("Forget these places"), _L("Hold CTRL to enable this button.")))
+                    travelMemory.Clear();
+        }
+    }
+}
