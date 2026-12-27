@@ -42,18 +42,21 @@ internal static class Fish
         private readonly IDataManager _dataManager;
         private readonly ILogger<Executor> _logger;
         private readonly IQuestGameState _gameState;
+        private readonly NavigationSwap _navigation;
         private Guid? _operationId;
         private long? _completedAt;
         private long? _objectivesMetAt;
+        private bool _isWaiting;
 
         public Executor(FeeshIpc feeshIpc, FishingState state, IDataManager dataManager,
-            ILogger<Executor> logger, IQuestGameState gameState)
+            ILogger<Executor> logger, IQuestGameState gameState, NavigationSwap navigation)
         {
             _feeshIpc = feeshIpc;
             _state = state;
             _dataManager = dataManager;
             _logger = logger;
             _gameState = gameState;
+            _navigation = navigation;
         }
 
         protected override bool Start()
@@ -65,11 +68,22 @@ internal static class Fish
                 throw new TaskException(_state.Block!.Value);
             if (HasCompletedObjectives(Task, _gameState))
                 return false;
-            if (Task.GatheredItem is not { } item)
+            if (Task.GatheredItem is null)
                 throw new NeedsPlayerException(_LE("This fishing step has no fish for Feesh to catch. Fish manually, then restart Questionable."));
             if (!_feeshIpc.IsAvailable())
                 throw NeedsPlayerException.PluginMissing("Feesh (WahTools)", _LE("fishing"));
 
+            _isWaiting = true;
+            BeginWhenReady();
+            return true;
+        }
+
+        private void BeginWhenReady()
+        {
+            if (Task.GatheredItem is not { } item || !_navigation.IsReadyToFish())
+                return;
+
+            _isWaiting = false;
             int missing = item.ItemCount - CountEligibleInInventory(item);
             FeeshStartResult result = _feeshIpc.StartCatch(item.ItemId, Math.Max(1, missing), item.Collectability, out string message);
             if (result is FeeshStartResult.Started or FeeshStartResult.Uncertain)
@@ -83,11 +97,16 @@ internal static class Fish
                     _ => _LE("Feesh did not confirm the catch job ({0}): {1}", result, message),
                 });
             _logger.LogInformation("Started Feesh catch job {Id} for quest {QuestId}", _operationId, Task.Quest?.Id);
-            return true;
         }
 
         public override ETaskResult Update()
         {
+            if (_isWaiting)
+            {
+                BeginWhenReady();
+                return ETaskResult.StillRunning;
+            }
+
             if (!_operationId.HasValue || _state.Id != _operationId)
                 throw new TaskException(_LE("Feesh is no longer fishing for Questionable"));
 
@@ -108,6 +127,9 @@ internal static class Fish
                 Release();
                 if (stoppedElsewhere)
                     throw new NeedsPlayerException(_LE("Feesh was stopped outside Questionable: {0}", message));
+                _logger.LogInformation("Feesh stopped early: {Message}", message);
+                if (_navigation.LacksOriginal)
+                    throw new NeedsPlayerException(NavigationSwap.LacksOriginalText);
                 throw new TaskException(_LE("Feesh stopped before the fishing objective was met: {0}", message));
             }
 

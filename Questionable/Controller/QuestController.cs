@@ -459,6 +459,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     public bool IsQuestWindowOpen => IsQuestWindowOpenFunction?.Invoke() ?? true;
     public Func<bool>? IsQuestWindowOpenFunction { private get; set; } = () => true;
 
+    // True while the tasks that are left have to wait.
+    internal Func<IEnumerable<ITask>, bool>? HoldsNextTask { private get; set; }
+
     public bool IsRunning => !_taskQueue.AllTasksComplete;
     public bool HasExternalOperation => _externalOperations.HasOperation;
 
@@ -1641,6 +1644,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             CheckNextTasks("Already in the quest battle");
             return;
         }
+
+        if (_taskQueue.CurrentTaskExecutor == null && HoldsNextTask?.Invoke(_taskQueue.RemainingTasks) == true)
+            return;
 
         if (AttuneStopDue)
         {

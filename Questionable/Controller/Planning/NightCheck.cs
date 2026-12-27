@@ -11,6 +11,7 @@ internal sealed class NightCheck(
     Planner planner,
     PluginConfigComponent plugins,
     PluginAdvice advice,
+    NavigationSwap navigation,
     IQuestGameState gameState,
     IClientState clientState,
     Configuration configuration)
@@ -58,7 +59,12 @@ internal sealed class NightCheck(
             Inventory.FreeSlots(), configuration.Plan.DeliverGearBelow > 0, gameState.Gil,
             [.. goals.Select(x => (Goal: GoalNames.Of(x), Check: planner.Check(x)))
                 .Where(x => x.Check.State == GoalCheck.EState.Blocked).Select(x => (x.Goal, x.Check.Note ?? _L("can't run now")))],
-            [.. advice.Find().Select(x => x.Text)]);
+            [
+                .. advice.Find().Select(x => x.Text),
+                .. navigation.LacksOriginal && goals.Any(x => GoalPlugins.For(x, JobLeveling.CurrentJob).Contains("WahTools"))
+                    ? [NavigationSwap.LacksOriginalText.Shown]
+                    : Array.Empty<string>(),
+            ]);
     }
 
     internal static List<string> Find(Facts facts)
