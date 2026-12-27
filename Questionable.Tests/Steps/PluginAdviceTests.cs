@@ -1,5 +1,8 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using Dalamud.Plugin;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Questionable.External;
 using Xunit;
 
@@ -14,6 +17,42 @@ public sealed class PluginAdviceTests
     {
         Assert.Single(PluginAdvice.ForNavigation(new(2, 0, 0, 4), settings: null));
         Assert.Empty(PluginAdvice.ForNavigation(new(2, 1, 0, 0), settings: null));
+    }
+
+    [Fact]
+    public void Fork_IsNamedAndChecked()
+    {
+        const string off = """{"Payload":{"StopOnStuck":true,"RetryOnStuck":false}}""";
+        Assert.Empty(PluginAdvice.ForNavigation(new(2, 2, 0, 0), settings: null, fork: true));
+        Assert.Single(PluginAdvice.ForNavigation(new(2, 1, 0, 0), settings: null, fork: true));
+        string advice = Assert.Single(PluginAdvice.ForNavigation(new(2, 2, 0, 0), off, fork: true));
+        Assert.StartsWith("Tireless Navigation", advice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LoadedFork_ReadsItsOwnFile()
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            string settings = Path.Combine(folder.FullName, "TirelessNavigation", "Navigation");
+            Directory.CreateDirectory(settings);
+            File.WriteAllText(Path.Combine(settings, "config.json"), """{"Payload":{"StopOnStuck":false}}""");
+            IExposedPlugin fork = Substitute.For<IExposedPlugin>();
+            fork.InternalName.Returns("TirelessNavigation");
+            fork.IsLoaded.Returns(true);
+            fork.Version.Returns(PluginAdvice.GoodFork);
+            IDalamudPluginInterface plugins = Substitute.For<IDalamudPluginInterface>();
+            plugins.InstalledPlugins.Returns([fork]);
+            plugins.ConfigFile.Returns(new FileInfo(Path.Combine(folder.FullName, "Tireless.json")));
+
+            PluginAdvice.Advice found = Assert.Single(new PluginAdvice(plugins, NullLogger<PluginAdvice>.Instance).Find());
+            Assert.Equal(PluginAdvice.Navigation, found.Plugin);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Theory]

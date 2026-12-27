@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using System.Text.Json;
+using Questionable.Windows.ConfigComponents;
 
 namespace Questionable.External;
 
@@ -14,6 +15,8 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
     internal const string Shopper = "Knightshopper";
     // Keeps farther away from corners and tries a second way around when it's caught on one.
     internal static readonly Version GoodNavigation = new(2, 0, 0, 5);
+    // Also frees itself in the air and under water.
+    internal static readonly Version GoodFork = new(2, 2, 0, 0);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
 
     private DateTime _nextCheck;
@@ -30,8 +33,13 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
 
         _nextCheck = now + CheckEvery;
         List<Advice> found = [];
-        if (VersionOf(Navigation) is { } navigation)
-            found.AddRange(ForNavigation(navigation, Read(Path.Combine(Navigation, "Navigation", "config.json"))).Select(x => new Advice(Navigation, x)));
+        foreach (string navigation in (string[])[Navigation, PluginConfigComponent.NavigationFork])
+        {
+            if (VersionOf(navigation) is { } version)
+                found.AddRange(ForNavigation(version, Read(Path.Combine(navigation, "Navigation", "config.json")),
+                    navigation != Navigation).Select(x => new Advice(Navigation, x)));
+        }
+
         if (VersionOf(Shopper) != null && (ShopperRefused || !MayAsk(Read($"{Shopper}.json"))))
             found.Add(new(Shopper, ShopperRefused ? ShopperText.Shown : _LF("Knightshopper may not let Questionable buy anything yet: {0} isn't on its list of allowed plugins. Add it there, and turn on both switches that allow purchases by other plugins (IPC).", Brand.Name)));
         return _found = found;
@@ -40,11 +48,13 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
     internal static LocalText ShopperText =>
         _LE("Knightshopper doesn't let Questionable buy anything. In Knightshopper's settings, turn on both switches that allow purchases by other plugins (IPC), and add {0} to its list of allowed plugins.", Brand.Name);
 
-    internal static List<string> ForNavigation(Version version, string? settings)
+    internal static List<string> ForNavigation(Version version, string? settings, bool fork = false)
     {
+        string name = fork ? "Tireless Navigation" : "MappingTheRealm";
+        Version good = fork ? GoodFork : GoodNavigation;
         List<string> found = [];
-        if (version < GoodNavigation)
-            found.Add(_LF("MappingTheRealm {0} gets caught on corners more often. Update it to {1} or newer in the plugin installer.", version, GoodNavigation));
+        if (version < good)
+            found.Add(_LF("{0} {1} gets stuck more often. Update it to {2} or newer in the plugin installer.", name, version, good));
 
         JsonElement payload = default;
         try
@@ -65,11 +75,11 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
             return found;
 
         if (payload.TryGetProperty("MovementStyle", out JsonElement style) && style.ValueKind == JsonValueKind.Number && style.TryGetInt32(out int number) && number > 0)
-            found.Add(_L("MappingTheRealm's movement style rounds off corners. Set it to Direct, or your character gets caught on them more often."));
+            found.Add(_LF("{0}'s movement style rounds off corners. Set it to Direct, or your character gets caught on them more often.", name));
         if (IsOff("StopOnStuck") || IsOff("RetryOnStuck"))
-            found.Add(_L("MappingTheRealm's own help against getting stuck is off. Turn on 'Stop when stuck' and 'Reroute when stuck' in its movement settings."));
+            found.Add(_LF("{0}'s own help against getting stuck is off. Turn on 'Stop when stuck' and 'Reroute when stuck' in its movement settings.", name));
         if (IsOff("AutoLoadNavmesh") || IsOff("AutoBuildNavmesh"))
-            found.Add(_L("MappingTheRealm doesn't load or build zone maps by itself, so runs stop in zones without one. Turn on both 'Automatically' switches for zone data in its settings."));
+            found.Add(_LF("{0} doesn't load or build zone maps by itself, so runs stop in zones without one. Turn on both 'Automatically' switches for zone data in its settings.", name));
         return found;
 
         bool IsOff(string name) => payload.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.False;
