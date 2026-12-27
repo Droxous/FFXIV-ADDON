@@ -42,6 +42,7 @@ internal sealed class CommandHandler : IDisposable
     private readonly NavCheck _navCheck;
     private readonly WhatsNewWindow _whatsNewWindow;
     private readonly RunLogWindow _runLogWindow;
+    private readonly PlanSchedule _schedule;
     private readonly Planner _planner;
     private readonly PlanWindow _planWindow;
 
@@ -78,6 +79,7 @@ internal sealed class CommandHandler : IDisposable
         NavCheck navCheck,
         WhatsNewWindow whatsNewWindow,
         RunLogWindow runLogWindow,
+        PlanSchedule schedule,
         Planner planner,
         PlanWindow planWindow,
         PathEditorWindow pathEditorWindow)
@@ -87,6 +89,7 @@ internal sealed class CommandHandler : IDisposable
         _navCheck = navCheck;
         _whatsNewWindow = whatsNewWindow;
         _runLogWindow = runLogWindow;
+        _schedule = schedule;
         _planner = planner;
         _planWindow = planWindow;
         _commandManager = commandManager;
@@ -197,6 +200,8 @@ internal sealed class CommandHandler : IDisposable
                         _planner.Start();
                         break;
                     case "stop":
+                        if (_schedule.IsAboutToStart)
+                            _schedule.SkipNext();
                         _planner.Cancel();
                         break;
                     case "skip":

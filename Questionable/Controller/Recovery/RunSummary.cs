@@ -4,6 +4,8 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 using Lumina.Excel.Sheets;
 using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
 
+using System.Text.Json;
+
 namespace Questionable.Controller.Recovery;
 
 // Counts what a session got done. A session goes on until nothing has run for a while.
@@ -15,6 +17,10 @@ internal sealed class RunSummary : IDisposable
         public bool Any => Quests + Fates + Duties + Deaths > 0 || Levels.Count > 0;
     }
 
+    internal sealed record Result(DateTime From, DateTime To, Totals Totals, TimeSpan Lost, int Problems);
+
+    private static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
+    private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SessionEnd = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(5);
 
@@ -29,6 +35,9 @@ internal sealed class RunSummary : IDisposable
     private readonly RunLog _runLog;
     private readonly PhoneAlert _phoneAlert;
     private readonly Configuration _configuration;
+    private readonly RunKeeper _runKeeper;
+    private readonly string _file;
+    private readonly ILogger<RunSummary> _logger;
     private readonly IDutyState.DutyCompletedDelegate _dutyCompleted;
 
     private DateTime? _startedAt;
@@ -44,10 +53,17 @@ internal sealed class RunSummary : IDisposable
     private int _deaths;
     private bool _dead;
     private Totals? _totals;
+    private TimeSpan _lost;
+    private DateTime _savedAt;
 
     public RunSummary(QuestController questController, FateHunt fateHunt, IQuestGameState gameState, IDataManager dataManager,
-        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration)
+        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert, Configuration configuration,
+        RunKeeper runKeeper, IDalamudPluginInterface pluginInterface, ILogger<RunSummary> logger)
     {
+        _runKeeper = runKeeper;
+        _file = Path.Combine(pluginInterface.GetPluginConfigDirectory(), "last-run.json");
+        _logger = logger;
+        Latest = Load();
         _questController = questController;
         _fateHunt = fateHunt;
         _gameState = gameState;
@@ -70,10 +86,14 @@ internal sealed class RunSummary : IDisposable
     // While a plan waits for its next goal, nothing runs, but it is the same session.
     internal Func<bool>? HasPlan { get; set; }
 
+    // The run that is going, or the last one that got something done or had problems.
+    internal Result? Latest { get; private set; }
+
     public string? Text => _totals is { Any: true } totals ? Describe(totals, _activeAt - (_startedAt ?? _activeAt)) : null;
 
     public void Dispose()
     {
+        Save();
         _phoneAlert.Summary = null;
         _questController.QuestCompleted -= OnQuestCompleted;
         _dutyState.DutyCompleted -= _dutyCompleted;
@@ -112,10 +132,22 @@ internal sealed class RunSummary : IDisposable
             return;
         }
 
-        if (!active)
+        // Reads are this far apart.
+        if (_runKeeper.IsWaiting || _questController.IsRecovering)
+            _lost += ReadEvery;
+        if (!active && !_runKeeper.IsWaiting)
             return;
 
         _totals = Read();
+        int problems = _runLog.ProblemsSince(_startedAt.Value);
+        if (_totals.Any || problems > 0)
+            Latest = new(_startedAt.Value, now, _totals, _lost, problems);
+        if (now - _savedAt >= SaveEvery)
+        {
+            _savedAt = now;
+            Save();
+        }
+
         int hours = _configuration.Notifications is { Enabled: true, PhoneProgressHours: var set } ? set : 0;
         if (hours <= 0 || now - _toldAt < TimeSpan.FromHours(hours))
             return;
@@ -132,6 +164,8 @@ internal sealed class RunSummary : IDisposable
         _gil = Gil();
         _fates = _fateHunt.Finished;
         _quests = _duties = _deaths = 0;
+        _lost = TimeSpan.Zero;
+        _savedAt = now;
         _totals = null;
     }
 
@@ -140,6 +174,35 @@ internal sealed class RunSummary : IDisposable
         if (Text is { } text)
             _runLog.Add(ERunEvent.Done, text);
         _startedAt = null;
+        Save();
+    }
+
+    private Result? Load()
+    {
+        try
+        {
+            return File.Exists(_file) ? JsonSerializer.Deserialize<Result>(File.ReadAllText(_file), Json) : null;
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(e, "Couldn't read the last run");
+            return null;
+        }
+    }
+
+    private void Save()
+    {
+        if (Latest == null)
+            return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
+            File.WriteAllText(_file, JsonSerializer.Serialize(Latest, Json));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(e, "Couldn't save the last run");
+        }
     }
 
     private Totals Read() => new(_quests, _fateHunt.Finished - _fates, _duties, _deaths, Gil() - _gil, Gained(_levels, _gameState.ClassJobLevels, JobName));

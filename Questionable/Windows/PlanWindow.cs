@@ -18,6 +18,7 @@ internal sealed class PlanWindow : LWindow
     private readonly GatheringData _gatheringData;
     private readonly PriorityPresets _presets;
     private readonly NightCheck _nightCheck;
+    private readonly PlanSchedule _schedule;
     private readonly FishGoal? _fish;
     private PlanGoal? _open;
     private string _search = string.Empty;
@@ -26,7 +27,8 @@ internal sealed class PlanWindow : LWindow
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck, IEnumerable<IGoalRunner> runners)
+        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
+        PlanSchedule schedule, IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
@@ -38,6 +40,7 @@ internal sealed class PlanWindow : LWindow
         _gatheringData = gatheringData;
         _presets = presets;
         _nightCheck = nightCheck;
+        _schedule = schedule;
         _fish = runners.OfType<FishGoal>().FirstOrDefault();
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -78,6 +81,14 @@ internal sealed class PlanWindow : LWindow
         ImGui.SameLine();
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.ClipboardList, _L("Run Log")))
             _runLogWindow.IsOpenAndUncollapsed = true;
+
+        if (!_planner.IsRunning && _schedule.Next is { } next)
+        {
+            Genesis.Widgets.TextWrapped(_LF("Starts by itself at {0}", next.ToString("g", CultureInfo.CurrentCulture)), QstTheme.Accent);
+            ImGui.SameLine();
+            if (ImGui.SmallButton(_L("Not this time")))
+                _schedule.SkipNext();
+        }
 
         if (_planner.Status is { } status)
             Genesis.Widgets.TextWrapped(status, QstTheme.Accent);
@@ -435,6 +446,8 @@ internal sealed class PlanWindow : LWindow
         if (Genesis.Widgets.NumberRow(_L("End the plan after hours"), ref hours, 0, 72, help: _L("0 means no limit. What you set under Stopping runs at the end.")))
             Set(() => plan.StopAfterHours = hours);
 
+        DrawSchedule(plan);
+
         bool levelForStory = plan.LevelForStory;
         if (Genesis.Widgets.SwitchRow(_L("Level up when quests need a higher level"), ref levelForStory,
                 _L("Levels in dungeons or FATEs until the next quest can be done, then goes back to quests.")))
@@ -470,6 +483,29 @@ internal sealed class PlanWindow : LWindow
                 if (ImGui.Selectable($"{Svc.Data.ItemName(food)}##{food}", plan.FoodId == food))
                     Set(() => plan.FoodId = food);
         }, _L("Eaten between dungeons, FATEs, hunts and gathering, for the extra EXP. Lists the food in your bags."));
+    }
+
+    private void DrawSchedule(Configuration.PlanConfiguration plan)
+    {
+        bool daily = plan.StartDaily;
+        if (Genesis.Widgets.SwitchRow(_L("Start the plan every day"), ref daily,
+                _L("The game has to be open with a character logged in. It keeps you logged in until then, and says so in chat a minute before it starts.")))
+            Set(() => plan.StartDaily = daily);
+        if (!daily)
+            return;
+
+        bool reset = plan.StartAtReset;
+        if (Genesis.Widgets.SwitchRow(_L("After the daily reset"), ref reset,
+                _LF("At {0} your time, when dailies and allowances come back.", GameResets.DailyLocal.ToString("t", CultureInfo.CurrentCulture))))
+            Set(() => plan.StartAtReset = reset);
+        if (reset)
+            return;
+
+        int hour = plan.StartMinute / 60, minute = plan.StartMinute % 60;
+        bool changed = Genesis.Widgets.NumberRow(_L("Start at this hour"), ref hour, 0, 23, format: "%02d");
+        changed |= Genesis.Widgets.NumberRow(_L("and minute"), ref minute, 0, 59, step: 5, format: "%02d");
+        if (changed)
+            Set(() => plan.StartMinute = hour * 60 + minute);
     }
 
     private void Set(Action change)

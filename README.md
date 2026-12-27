@@ -37,7 +37,8 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - When the story needs a higher level, it levels up first and then goes back to the story.
 - Between rounds it equips better gear, repairs, eats food for the extra EXP, extracts materia and sends out your retainers.
 - When your bags fill up, it can hand in dungeon gear at your Grand Company for seals. This is off at first: AutoRetainer decides what is handed in, so check its list of protected items before you turn it on.
-- At the end, `/tireless log` sums up the session: quests, FATEs, duties, levels and gil.
+- It can start by itself every day, after the daily reset or at a time you set.
+- `/tireless log` shows the last run on one screen: levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
 - The plan can run on each of your characters in turn.
 
 **Runs that keep going overnight** (Settings > Overnight):
@@ -135,7 +136,7 @@ Levequests, treasure maps and the Gold Saucer aren't included.
 
 ## Problems
 
-Report them on [this repository's issues page](https://github.com/Droxous/FFXIV-ADDON/issues), **not** to the authors of Questionable. Add the troubleshooting zip: click **Stuck?** (the life ring) in the quest window to make one. It holds the log and settings, with your character names removed.
+Report them on [this repository's issues page](https://github.com/Droxous/FFXIV-ADDON/issues), **not** to the authors of Questionable. Click **Copy problem report** in the run log (`/tireless log`) and paste it into the report, or add the troubleshooting zip: click **Stuck?** (the life ring) in the quest window to make one. Both hold the log and settings, with your character names removed.
 
 ## Building it yourself
 

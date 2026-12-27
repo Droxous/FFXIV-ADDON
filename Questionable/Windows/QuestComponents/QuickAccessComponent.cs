@@ -14,6 +14,9 @@ internal sealed class QuickAccessComponent
     BossModIpc bossModIpc,
     SatisfyIpc satisfy,
     PlanWindow planWindow,
+    Planner planner,
+    RunLog runLog,
+    RunSummary runSummary,
     DailiesController dailiesController,
     Configuration configuration,
     ICommandManager commandManager,
@@ -115,6 +118,30 @@ internal sealed class QuickAccessComponent
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             QstWidgets.Tooltip(tooltip);
         return clicked;
+    }
+
+    // The same as report.txt in the zip.
+    internal string ReportText() => TroubleshootingReport.Build(BuildReport(auto: false, problem: null));
+
+    private const int RunLogLines = 80;
+
+    private List<string> DescribePlan()
+    {
+        Configuration.PlanConfiguration plan = Configuration.Instance().Plan;
+        List<string> lines = [];
+        if (runSummary.Latest is { } latest)
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"Last run: {latest.From:yyyy-MM-dd HH:mm} to {latest.To:yyyy-MM-dd HH:mm}, {latest.Problems} problems, {(int)latest.Lost.TotalMinutes} min lost, {RunSummary.Describe(latest.Totals, latest.To - latest.From)}"));
+        if (planner.Status is { } status)
+            lines.Add(status);
+        foreach (Configuration.PlanGoal goal in plan.Goals)
+        {
+            PlanProgress.Entry? entry = planner.Progress?.Entries.FirstOrDefault(x => x.Goal == goal);
+            // Commands can hold anything.
+            string name = goal.Kind == EGoal.Command ? GoalNames.Of(goal.Kind) : GoalNames.Of(goal);
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"- {goal.Kind}: {name}{(goal.Enabled ? "" : " (off)")}, limit {goal.Count}x {goal.Minutes} min{(entry == null ? "" : $" | {entry.Count} done, {entry.Failures} failures, {(int)entry.Worked.TotalMinutes} min, {(entry.Finished ? "finished" : entry.NotBefore is { } at ? $"on hold until {at:HH:mm}" : "open")}, {entry.Note ?? "-"}")}"));
+        }
+
+        return lines;
     }
 
     internal void Export(bool auto, ProblemEventArgs? problem = null)
@@ -276,7 +303,7 @@ internal sealed class QuickAccessComponent
     private TroubleshootingReport.Input BuildReport(bool auto, ProblemEventArgs? problem)
     {
         Configuration config = Configuration.Instance();
-        IPlayerCharacter player = (IPlayerCharacter)objectTable[0]!;
+        IPlayerCharacter? player = objectTable[0] as IPlayerCharacter;
         QuestController.QuestProgress? progress = questController.CurrentQuest;
         QuestStep? step = progress?.FindStep();
         string? path = progress == null ? null : PathFingerprint(progress.Quest);
@@ -291,7 +318,7 @@ internal sealed class QuickAccessComponent
                 : $"Step: {step.InteractionType}, target {step.DataId?.ToString(CultureInfo.InvariantCulture) ?? "none"}, territory {TerritoryData.GetNameAndId(step.TerritoryId)}",
             progress == null ? null : $"Game quest state: {questFunctions.GetQuestProgressInfo(progress.Quest.Id)?.ToString() ?? "not accepted"}",
             $"State: {questController.AutomationType}, {(questController.IsRunning ? "running" : "idle")} | task: {questController.ToStatString()} | status: {questController.DebugState ?? "-"} | executor: {questController.CurrentTaskState ?? "-"}{(questController.HasExternalOperation ? " | plugin operation active" : "")}",
-            string.Create(CultureInfo.InvariantCulture, $"Character: {player.ClassJob.Value.Abbreviation} {player.Level} | {TerritoryData.GetNameAndId(clientState.TerritoryType)} | {player.Position.ToInternalString()} | target {targetManager.Target?.BaseId.ToString(CultureInfo.InvariantCulture) ?? "none"} | flags: {DescribeConditions()}"),
+            player == null ? "Character: not logged in" : string.Create(CultureInfo.InvariantCulture, $"Character: {player.ClassJob.Value.Abbreviation} {player.Level} | {TerritoryData.GetNameAndId(clientState.TerritoryType)} | {player.Position.ToInternalString()} | target {targetManager.Target?.BaseId.ToString(CultureInfo.InvariantCulture) ?? "none"} | flags: {DescribeConditions()}"),
             DescribePlugins(),
             $"MappingTheRealm: {mappingTheRealm.GetStatus() ?? "-"}{(mappingTheRealm.WaitsForOthers() ? " (another caller's route)" : "")}",
             TroubleshootingReport.DescribeFailure(movementController.LastFailure, DateTimeOffset.UtcNow,
@@ -322,9 +349,11 @@ internal sealed class QuickAccessComponent
             Tasks = questController.TaskList(),
             StepJson = step == null ? null : StepJson(step),
             Settings = TroubleshootingReport.ChangedSettings(config),
+            Plan = DescribePlan(),
+            RunLog = [.. runLog.Entries.TakeLast(RunLogLines).Select(x => x.Line)],
             Log = recentLog.GetEntries(),
             // Log lines can name alts.
-            PrivateTexts = [player.Name.TextValue, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName,
+            PrivateTexts = [player?.Name.TextValue ?? string.Empty, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName,
                 .. autoRetainer.GetCharacters().Select(x => x.Name)],
             NowUtc = DateTime.UtcNow,
         };

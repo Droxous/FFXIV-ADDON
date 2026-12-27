@@ -143,7 +143,7 @@ internal static class EquipRecommended
         public override string ToString() => "EquipRecommended";
     }
 
-    internal sealed unsafe class EquipExecutor(IChatGui chatGui, ICondition condition, Configuration config, StylistIpc stylist,
+    internal sealed unsafe class EquipExecutor(IChatGui chatGui, ICondition condition, IDataManager dataManager, Configuration config, StylistIpc stylist,
         ILogger<EquipExecutor> logger, TimeProvider? timeProvider = null)
         : TaskExecutor<EquipTask>
     {
@@ -153,6 +153,12 @@ internal static class EquipRecommended
         private DateTime _continueAt = DateTime.MinValue;
         private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
         private long? _stylistBusySince;
+        private static readonly TimeSpan EquipTime = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan MoveTime = TimeSpan.FromSeconds(3);
+        private List<uint> _wanted = [];
+        private DateTime _equipBy = DateTime.MinValue;
+        private DateTime _checkAt = DateTime.MinValue;
+        private bool _madeRoom;
         // A missing Stylist must not overwrite the saved preference.
         private EGearsetUpdateSource _source;
 
@@ -163,6 +169,9 @@ internal static class EquipRecommended
             _putSetOn = false;
             _weaponChecks = 0;
             _continueAt = DateTime.MinValue;
+            _wanted = [];
+            _equipBy = _checkAt = DateTime.MinValue;
+            _madeRoom = false;
             if (condition[ConditionFlag.InCombat])
                 return false;
 
@@ -237,6 +246,15 @@ internal static class EquipRecommended
             {
                 case EGearsetUpdateSource.Vanilla:
                     RecommendEquipModule* recommendedEquipModule = RecommendEquipModule.Instance();
+                    if (DateTime.Now < _checkAt)
+                        return ETaskResult.StillRunning;
+                    if (_checkAt != DateTime.MinValue)
+                    {
+                        _checkAt = DateTime.MinValue;
+                        recommendedEquipModule->SetupForClassJob(PlayerState.Instance()->CurrentClassJobId);
+                        return ETaskResult.StillRunning;
+                    }
+
                     if (recommendedEquipModule->IsUpdating)
                         return ETaskResult.StillRunning;
 
@@ -245,12 +263,32 @@ internal static class EquipRecommended
                         if (!IsRecommendedGearEquipped())
                         {
                             chatGui.Print(_L("Equipping recommended gear."), CommandHandler.MessageTag, CommandHandler.TagColor);
+                            _wanted = RecommendedIds();
+                            _equipBy = DateTime.Now + EquipTime;
                             recommendedEquipModule->EquipRecommendedGear();
                             _continueAt = DateTime.Now.AddSeconds(0.25);
                         }
 
                         _gearChecked = true;
                         return ETaskResult.StillRunning;
+                    }
+
+                    // The game says nothing when a full Armoury Chest refuses the change.
+                    if (_wanted.Count > 0 && !_wanted.All(IsWorn))
+                    {
+                        if (DateTime.Now < _equipBy)
+                            return ETaskResult.StillRunning;
+                        if (!_madeRoom && ArmouryRoom.Make(dataManager))
+                        {
+                            _madeRoom = true;
+                            _gearChecked = false;
+                            _wanted = [];
+                            _checkAt = DateTime.Now + MoveTime;
+                            return ETaskResult.StillRunning;
+                        }
+
+                        logger.LogInformation("Not all of the recommended gear could be put on");
+                        _wanted = [];
                     }
 
                     break;
@@ -324,34 +362,24 @@ internal static class EquipRecommended
             return DateTime.Now >= _continueAt ? FinishWeapon() : ETaskResult.StillRunning;
         }
 
-        private bool IsRecommendedGearEquipped()
+        private static bool IsRecommendedGearEquipped() => RecommendedIds().All(IsWorn);
+
+        private static List<uint> RecommendedIds()
         {
-            RecommendEquipModule* recommendedEquipModule = RecommendEquipModule.Instance();
-            InventoryManager* inventoryManager = InventoryManager.Instance();
-            InventoryContainer* equippedItems =
-                inventoryManager->GetInventoryContainer(InventoryType.EquippedItems);
-            foreach (Pointer<InventoryItem> recommendedItemPtr in recommendedEquipModule->RecommendedItems)
-            {
-                InventoryItem* recommendedItem = recommendedItemPtr.Value;
-                if (recommendedItem == null || recommendedItem->ItemId == 0)
-                    continue;
+            List<uint> ids = [];
+            foreach (Pointer<InventoryItem> item in RecommendEquipModule.Instance()->RecommendedItems)
+                if (item.Value != null && item.Value->ItemId != 0)
+                    ids.Add(item.Value->ItemId);
+            return ids;
+        }
 
-                bool isEquipped = false;
-                for (int i = 0; i < equippedItems->Size; ++i)
-                {
-                    InventoryItem equippedItem = equippedItems->Items[i];
-                    if (equippedItem.ItemId != 0 && equippedItem.ItemId == recommendedItem->ItemId)
-                    {
-                        isEquipped = true;
-                        break;
-                    }
-                }
-
-                if (!isEquipped)
-                    return false;
-            }
-
-            return true;
+        private static bool IsWorn(uint itemId)
+        {
+            InventoryContainer* equipped = InventoryManager.Instance()->GetInventoryContainer(InventoryType.EquippedItems);
+            for (int i = 0; i < equipped->Size; ++i)
+                if (equipped->Items[i].ItemId == itemId)
+                    return true;
+            return false;
         }
 
         public override bool ShouldInterruptOnDamage() => true;
