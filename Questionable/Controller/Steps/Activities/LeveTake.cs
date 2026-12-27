@@ -65,7 +65,7 @@ internal static class LeveTake
                 return ETaskResult.TaskComplete;
             }
 
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
             {
                 yesno.Yes();
                 return ETaskResult.StillRunning;

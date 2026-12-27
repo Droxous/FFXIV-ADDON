@@ -74,7 +74,7 @@ internal static class JumboCactpot
 
         private bool Answer()
         {
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
             {
                 yesno.Yes();
                 if (_typed)

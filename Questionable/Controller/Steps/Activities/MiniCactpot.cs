@@ -108,7 +108,7 @@ internal static class MiniCactpot
 
         private bool Answer()
         {
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
                 yesno.Yes();
             else if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectIconString>(out var list) && list.IsAddonReady)
             {

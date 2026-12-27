@@ -105,7 +105,7 @@ internal static class LeveGather
             if (movement.Destination != null)
                 movement.Stop();
             // Offers the way back to the levemete.
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
             {
                 yesno.Yes();
                 _nextTry = DateTime.Now.AddSeconds(3);
@@ -132,7 +132,7 @@ internal static class LeveGather
                 if (confirm != null && confirm->IsEnabled)
                     confirm->ClickAddonButton(difficulty);
             }
-            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            else if (YesNoWindow.TryGet(out var yesno))
                 yesno.Yes();
             else if (GenericHelpers.TryGetAddonMaster<AddonMaster.JournalDetail>(out var detail) && detail.IsAddonReady && detail.CanInitiate)
                 detail.Initiate();

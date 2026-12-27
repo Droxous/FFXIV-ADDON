@@ -60,7 +60,7 @@ internal static class TreasureDig
             if (DateTime.Now > _giveUpAt)
                 throw new TaskException(_LF("The treasure of the {0} couldn't be reached or opened.", Task.Spot.Name));
 
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
             {
                 _quietSince = null;
                 yesno.Yes();
