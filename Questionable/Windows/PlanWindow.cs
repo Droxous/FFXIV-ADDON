@@ -17,6 +17,7 @@ internal sealed class PlanWindow : LWindow
     private readonly RunLogWindow _runLogWindow;
     private readonly GatheringData _gatheringData;
     private readonly PriorityPresets _presets;
+    private readonly NightCheck _nightCheck;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private List<uint> _food = [];
@@ -24,7 +25,7 @@ internal sealed class PlanWindow : LWindow
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets)
+        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
@@ -35,6 +36,7 @@ internal sealed class PlanWindow : LWindow
         _runLogWindow = runLogWindow;
         _gatheringData = gatheringData;
         _presets = presets;
+        _nightCheck = nightCheck;
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -44,6 +46,7 @@ internal sealed class PlanWindow : LWindow
         DrawTop();
         DrawGoals();
         DrawAdd();
+        DrawNightCheck();
         DrawOptions();
     }
 
@@ -123,6 +126,7 @@ internal sealed class PlanWindow : LWindow
 
         change();
         _configuration.Save();
+        _nightCheck.Refresh();
     }
 
     private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries);
@@ -374,6 +378,22 @@ internal sealed class PlanWindow : LWindow
         }
     }
 
+    private void DrawNightCheck()
+    {
+        if (_planner.IsRunning || _configuration.Plan.Goals.Count == 0 || _nightCheck.Warnings is not { } warnings)
+            return;
+
+        using var section = QstWidgets.Section(_L("Before you leave it alone"));
+        if (warnings.Count == 0)
+        {
+            Genesis.Widgets.TextWrapped(_L("Nothing found that would stop the plan."), QstTheme.TextMuted);
+            return;
+        }
+
+        foreach (string warning in warnings)
+            Genesis.Widgets.TextWrapped(warning, QstTheme.Amber);
+    }
+
     private void DrawOptions()
     {
         using var section = QstWidgets.Section(_L("Options"));
@@ -424,5 +444,6 @@ internal sealed class PlanWindow : LWindow
     {
         change();
         _configuration.Save();
+        _nightCheck.Refresh();
     }
 }

@@ -29,6 +29,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
+- Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
 - **Ready-made plans** gives you lists to start from, such as a night of story or a daily routine.
 - Each goal can have a limit: a number of times, minutes, or a level.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.

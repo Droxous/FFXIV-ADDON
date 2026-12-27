@@ -36,7 +36,8 @@ internal sealed class SideQuestGoal(
         List<ElementId> wanted = Wanted(goal);
         if (wanted.Count == 0)
             return GoalCheck.Done(_L("No quests left"));
-        return Pick(Candidates(wanted), clientState.TerritoryType) != null
+        // Stops at the first one it finds; looking at all of them takes a moment.
+        return Candidates(wanted).Any()
             ? GoalCheck.Ready
             : GoalCheck.Blocked(_LF("The other {0} quests need a higher level, the main story or you.", wanted.Count));
     }
