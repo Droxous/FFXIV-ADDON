@@ -13,10 +13,10 @@ internal static class PlanTemplates
     [
         new(_L("Story overnight"), _L("Quests all night, and levels in dungeons whenever the story needs it. After the story come the dungeon unlocks."),
             () => [new() { Kind = EGoal.Story }, new() { Kind = EGoal.SideQuests }]),
-        new(_L("Daily routine"), _L("Society dailies, hunt bills, Custom Deliveries and the week's tomestones, then quests."),
+        new(_L("Daily routine"), _L("Society dailies, Cactpot tickets, hunt bills, Custom Deliveries and the week's tomestones, then quests."),
             () =>
             [
-                new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Deliveries },
+                new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Cactpot }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Deliveries },
                 new() { Kind = EGoal.Tomestones }, new() { Kind = EGoal.Story },
             ]),
         new(_L("Level up"), _L("Levels your current job to 100 in dungeons and FATEs."),

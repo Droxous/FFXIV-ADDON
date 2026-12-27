@@ -19,4 +19,5 @@ internal enum EGoal
     Tomestones = 11,
     Fish = 12,
     Leves = 13,
+    Cactpot = 14,
 }

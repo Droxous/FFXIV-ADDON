@@ -58,6 +58,8 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskExecutor<HuntStep.Task, HuntStep.Executor>();
         serviceCollection.AddTaskExecutor<HuntBoard.Task, HuntBoard.Executor>();
         serviceCollection.AddTaskExecutor<LeveTake.Task, LeveTake.Executor>();
+        serviceCollection.AddTaskExecutor<MiniCactpot.Task, MiniCactpot.Executor>();
+        serviceCollection.AddTaskExecutor<JumboCactpot.Task, JumboCactpot.Executor>();
         serviceCollection.AddTaskExecutor<LeveGather.Task, LeveGather.Executor>();
         serviceCollection.AddTaskExecutor<LeveHandIn.Task, LeveHandIn.Executor>();
         serviceCollection.AddTaskExecutor<QuestCleanUp.WaitForMount, QuestCleanUp.WaitForMountExecutor>();

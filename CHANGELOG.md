@@ -1,4 +1,5 @@
 - Feature: A plan can do levequests for crafters, Miner, Botanist and Fisher until your allowances run out.
+- Feature: A plan can play the daily Mini Cactpot, and buy and collect the weekly Jumbo Cactpot tickets.
 - Feature: The run log has a button that copies a problem report: what went wrong, where, your plan, changed settings and plugin versions.
 - Feature: The run log shows the last run on one screen: time, levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
 - Feature: A plan can start by itself every day, after the daily reset or at a time you set.
