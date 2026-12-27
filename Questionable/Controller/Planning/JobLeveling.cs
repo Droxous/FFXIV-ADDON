@@ -7,7 +7,7 @@ using Questionable.Controller.Steps.Shared;
 
 namespace Questionable.Controller.Planning;
 
-// Levels a job in the best dungeon it can run with NPCs, and in FATEs when there is none. Gatherers gather.
+// Levels a job in the best dungeon it can run with NPCs, and in FATEs when there is none. Gatherers gather, crafters craft.
 [RegisterSingleton]
 internal sealed class JobLeveling(
     StoryCatchUp storyCatchUp,
@@ -15,6 +15,8 @@ internal sealed class JobLeveling(
     FateHunt fates,
     GatheringData gatheringData,
     GatherChillIpc gatherChill,
+    ArtisanIpc artisan,
+    CraftPick craftPick,
     ZoneEntry zoneEntry,
     IDataManager dataManager,
     Configuration configuration,
@@ -26,6 +28,7 @@ internal sealed class JobLeveling(
         Dungeon,
         Fates,
         Gather,
+        Craft,
     }
 
     // Below this a dungeon gives next to nothing.
@@ -55,8 +58,11 @@ internal sealed class JobLeveling(
     {
         Job job = wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
         bool gathers = IsGatherer(job);
-        if (CombatController.CantFight(job) && !gathers)
-            return GoalCheck.Blocked(_LF("{0} can't be leveled here, only combat jobs, Miner and Botanist.", job));
+        bool crafts = job.IsCrafter();
+        if (CombatController.CantFight(job) && !gathers && !crafts)
+            return GoalCheck.Blocked(_LF("{0} can't be leveled here.", job));
+        if (crafts && CraftGoal.CheckArtisan(artisan) is { } blocked)
+            return blocked;
         if (gathers && !gatherChill.IsAvailable())
             return GoalCheck.Blocked(_L("Gathering needs the Gather & Chill plugin."));
         if (gathers && Inventory.FreeSlots() < GatherGoal.KeepFree)
@@ -67,7 +73,7 @@ internal sealed class JobLeveling(
             return GoalCheck.Blocked(_LF("{0} isn't unlocked yet.", job));
         if (level >= Math.Min(target, MaxLevel))
             return GoalCheck.Done(_LF("{0} is level {1}", job, level));
-        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: !gathers).Any(x => x.ClassJob == job)
+        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: !gathers && !crafts).Any(x => x.ClassJob == job)
             ? GoalCheck.Ready
             : GoalCheck.Blocked(_LF("No gearset found for {0}", job));
     }
@@ -85,6 +91,8 @@ internal sealed class JobLeveling(
         int level = LevelOf(job);
         if (IsGatherer(job))
             return CreateGathering(job, level);
+        if (job.IsCrafter())
+            return CreateCrafting(job, level);
 
         TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
             ? null
@@ -127,6 +135,19 @@ internal sealed class JobLeveling(
         {
             Tasks = [new EquipRecommended.EquipTask(), .. round.Tasks],
             Ended = ok => Remember((EWay.Gather, spot.ItemId), name, ok),
+        };
+    }
+
+    private GoalRound? CreateCrafting(Job job, int level)
+    {
+        if (craftPick.For(job, level).FirstOrDefault(x => !ShouldAvoid((EWay.Craft, x.ItemId))) is not { } item)
+            return null;
+
+        int until = Inventory.Count(item.ItemId) + CraftPick.Runs * item.Yield;
+        return new(_LF("Crafting {0}", item.Name))
+        {
+            Tasks = [new EquipRecommended.EquipTask(), .. CraftOrder.Tasks(job, item.ItemId, until, item.Name, switchJob: false)],
+            Ended = ok => Remember((EWay.Craft, item.ItemId), item.Name, ok),
         };
     }
 

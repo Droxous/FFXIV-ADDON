@@ -14,4 +14,5 @@ internal enum EGoal
     Deliveries = 6,
     Command = 7,
     Gather = 8,
+    Craft = 9,
 }
