@@ -145,14 +145,21 @@ internal static class MoveTo
         GameFunctions gameFunctions,
         IObjectTable objectTable) : TaskExecutor<WaitNearTask>
     {
-        protected override bool Start() => true;
+        // Right after arriving, people may not be there yet.
+        private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+        private DateTime _giveUpAt;
+
+        protected override bool Start()
+        {
+            _giveUpAt = DateTime.Now + Patience;
+            return true;
+        }
 
         public override ETaskResult Update()
         {
-            IGameObject? gameObject = gameFunctions.FindObjectByDataId(Task.DataId);
-            if (gameObject == null ||
-                (gameObject.Position - objectTable[0]!.Position).Length() > Task.StopDistance)
-                throw new TaskException(_LE("Couldn't find the target nearby, and the step has no position to walk to."));
+            IGameObject? gameObject = objectTable[0] == null ? null : gameFunctions.FindObjectByDataId(Task.DataId);
+            if (gameObject == null || Vector3.Distance(gameObject.Position, objectTable[0]!.Position) > Task.StopDistance)
+                return DateTime.Now < _giveUpAt ? ETaskResult.StillRunning : throw new TaskException(_LE("Couldn't find the target nearby, and the step has no position to walk to."));
 
             return ETaskResult.TaskComplete;
         }

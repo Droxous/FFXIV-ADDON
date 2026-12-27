@@ -48,6 +48,7 @@ internal sealed class CombatController : IDisposable
     private bool _wasInCombat;
     private DateTime? _noTargetSince;
     private bool _noTargetLogged;
+    private readonly FightWatch _fightWatch = new();
 
     public CombatController(
         IEnumerable<ICombatModule> combatModules,
@@ -159,6 +160,7 @@ internal sealed class CombatController : IDisposable
                 combatData.SpawnType is EEnemySpawnType.QuestInterruption or EEnemySpawnType.FinishCombatIfAny;
             _noTargetSince = null;
             _noTargetLogged = false;
+            _fightWatch.Begin();
             ResetTracking();
             _pendingCleanup = null;
             return true;
@@ -169,6 +171,8 @@ internal sealed class CombatController : IDisposable
             throw;
         }
     }
+
+    internal bool WalksOn => _fightWatch.WalksOn(DateTime.Now);
 
     public EStatus Update()
     {
@@ -196,6 +200,17 @@ internal sealed class CombatController : IDisposable
         if (_currentFight == null)
             return EStatus.Complete;
         CountKillOfLastTarget();
+
+        // Fights the quest itself asks for can have long phases where nothing gets hurt.
+        if (_currentFight.Data.SpawnType is EEnemySpawnType.QuestInterruption or EEnemySpawnType.FinishCombatIfAny &&
+            _condition[ConditionFlag.InCombat] &&
+            _fightWatch.IsHopeless(_targetManager.Target?.GameObjectId, (_targetManager.Target as IBattleNpc)?.CurrentHp ?? 0, DateTime.Now))
+        {
+            _logger.LogWarning("Nothing was hurt for {Seconds} s, walking on instead; target: {Target}",
+                (int)FightWatch.Limit.TotalSeconds, _targetManager.Target?.Name.ToString() ?? "none");
+            _movementController.Stop();
+            return EStatus.Complete;
+        }
 
         if (_movementController.IsPathRunning ||
             _movementController.StartedAt > DateTime.Now.AddSeconds(-1))

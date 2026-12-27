@@ -90,15 +90,7 @@ internal abstract class MiniTaskController<T> : IDisposable
         }
         catch (Exception e)
         {
-            if (TryFailOptionalGroup(e, currentExecutor.CurrentTask))
-                return;
-
-            OnTaskFailure(e, currentExecutor.CurrentTask);
-            string msg = ReportFailure(e, currentExecutor.CurrentTask, starting: false);
-            if (!_taskQueue.CancelFailed && TryHandleTaskFailure(e, currentExecutor.CurrentTask))
-                return;
-            Stop("Task failed to update");
-            _notifyOnFailure(msg);
+            FailTask(e, currentExecutor.CurrentTask);
             return;
         }
 
@@ -197,6 +189,19 @@ internal abstract class MiniTaskController<T> : IDisposable
                 Stop("Task end");
                 return;
         }
+    }
+
+    private void FailTask(Exception e, ITask task)
+    {
+        if (TryFailOptionalGroup(e, task))
+            return;
+
+        OnTaskFailure(e, task);
+        string msg = ReportFailure(e, task, starting: false);
+        if (!_taskQueue.CancelFailed && TryHandleTaskFailure(e, task))
+            return;
+        Stop("Task failed to update");
+        _notifyOnFailure(msg);
     }
 
     private static LogLevel LogLevelFor(ITask task) =>
@@ -326,8 +331,11 @@ internal abstract class MiniTaskController<T> : IDisposable
     public virtual IList<string> GetRemainingTaskNames() => _taskQueue.RemainingTasks.Select(x => x.ToString() ?? "?").ToList();
 
     // A crafter or gatherer can only keep going and hope to get away.
-    private bool IsHelpless() => _condition[ConditionFlag.InCombat] && Svc.Objects?[0] is IPlayerCharacter player &&
-                                 CombatController.CantFight((Job)player.ClassJob.RowId);
+    protected bool IsHelpless() => _condition[ConditionFlag.InCombat] && (WalksOn || Svc.Objects?[0] is IPlayerCharacter player &&
+                                 CombatController.CantFight((Job)player.ClassJob.RowId));
+
+    // After a fight that got nowhere.
+    protected virtual bool WalksOn => false;
 
     public void InterruptQueueWithCombat()
     {
@@ -340,7 +348,7 @@ internal abstract class MiniTaskController<T> : IDisposable
         bool inCombat = _condition[ConditionFlag.InCombat];
         if (IsHelpless())
         {
-            _logger.LogInformation("Attacked on a job that can't fight, carrying on");
+            _logger.LogInformation("Attacked, but fighting back is no use here, carrying on");
             return;
         }
 
@@ -386,6 +394,12 @@ internal abstract class MiniTaskController<T> : IDisposable
             return;
         }
 
+        if (_taskQueue.CurrentTaskExecutor is { } executor && IsCancelledTooOften(DateTime.Now))
+        {
+            FailTask(new TaskException(_LE("the game cancelled it {0} times in a row", MaxCancels)), executor.CurrentTask);
+            return;
+        }
+
         _logger.LogWarning("Interrupted, attempting to redo previous tasks (not in combat)");
 
         if (!_taskQueue.InterruptWith([new WaitAtEnd.WaitDelay()]))
@@ -394,6 +408,23 @@ internal abstract class MiniTaskController<T> : IDisposable
             return;
         }
         LogTasksAfterInterruption();
+    }
+
+    private const int MaxCancels = 8;
+    private static readonly TimeSpan CancelsWithin = TimeSpan.FromMinutes(3);
+    private readonly Queue<DateTime> _cancels = new();
+
+    // Without an end the same tasks would start over for as long as the game refuses them.
+    internal bool IsCancelledTooOften(DateTime now)
+    {
+        _cancels.Enqueue(now);
+        while (_cancels.TryPeek(out DateTime first) && now - first > CancelsWithin)
+            _cancels.Dequeue();
+        if (_cancels.Count < MaxCancels)
+            return false;
+
+        _cancels.Clear();
+        return true;
     }
 
     private void LogTasksAfterInterruption()
