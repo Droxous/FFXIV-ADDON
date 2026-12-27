@@ -298,16 +298,14 @@ internal sealed class PathDataUpdater : IDisposable, IAsyncDisposable
             return;
         }
 
-        if (!string.IsNullOrEmpty(manifest.BundleSha256))
+        // A missing checksum counts as a wrong one: nothing unchecked may replace the built-in paths.
+        string actualSha = Convert.ToHexString(SHA256.HashData(zipBytes));
+        if (!string.Equals(actualSha, manifest.BundleSha256, StringComparison.OrdinalIgnoreCase))
         {
-            string actualSha = Convert.ToHexString(SHA256.HashData(zipBytes));
-            if (!string.Equals(actualSha, manifest.BundleSha256, StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("Path data bundle checksum mismatch; retrying");
-                Status = _L("Download failed (checksum mismatch)") + string.Create(CultureInfo.CurrentCulture, $" ({retryCount})");
-                await RetryAfterDelayAsync(retryCount).ConfigureAwait(false);
-                return;
-            }
+            _logger.LogWarning("Path data bundle checksum mismatch; retrying");
+            Status = _L("Download failed (checksum mismatch)") + string.Create(CultureInfo.CurrentCulture, $" ({retryCount})");
+            await RetryAfterDelayAsync(retryCount).ConfigureAwait(false);
+            return;
         }
 
         string bundlePath = PathDataBundle.GetFilePath(_pluginInterface);

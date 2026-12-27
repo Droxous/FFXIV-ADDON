@@ -170,6 +170,7 @@ public sealed class PathDataUpdaterLifetimeTests
         DataVersion = version,
         MinPluginDataFormat = PathDataFormat.CurrentVersion,
         BundleUrl = "https://github.com/PunishXIV/Questionable/releases/download/paths-testing/bundle.zip",
+        BundleSha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Bundle)),
     });
     private static HttpResponseMessage Response(HttpRequestMessage request) => new(HttpStatusCode.OK)
     {

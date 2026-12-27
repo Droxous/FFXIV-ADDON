@@ -189,7 +189,8 @@ internal static class Craft
         uint PartRecipe = 0,
         bool Crafted = false,
         bool Readied = false,
-        bool Restocked = false) : ITask
+        bool Restocked = false,
+        Job Crafter = Job.ADV) : ITask
     {
         public uint? ItemId => Step.ItemId;
         public int? ItemCount => Step.ItemCount;
@@ -352,7 +353,7 @@ internal static class Craft
                 throw new TaskException(_LE("Player state is unavailable; cannot select a crafting job"));
             Job job = questWork != null && questWork.ClassJob.IsCrafter()
                 ? questWork.ClassJob
-                : (Job)playerState->CurrentClassJobId;
+                : Task.Crafter != Job.ADV ? Task.Crafter : (Job)playerState->CurrentClassJobId;
             uint recipeId = SelectRecipe(job, [.. recipeLookup.ByCrafter().Select(x => x.RowId)]);
 
             if (recipeId == 0)
@@ -523,7 +524,9 @@ internal static class Craft
         {
             QuestProgressInfo? questWork = questFunctions.GetQuestProgressInfo(Task.Quest.Id);
             PlayerState* playerState = PlayerState.Instance();
+            // Gathering the materials leaves the player on another job.
             Job job = questWork != null && questWork.ClassJob.IsCrafter() ? questWork.ClassJob
+                : Task.Crafter != Job.ADV ? Task.Crafter
                 : playerState != null ? (Job)playerState->CurrentClassJobId : Job.ADV;
             Dictionary<Job, short> levels = classJobUtils.GetJobGearSets(combatOnly: false)
                 .GroupBy(x => x.ClassJob).ToDictionary(x => x.Key, x => x.First().Level);
@@ -554,7 +557,7 @@ internal static class Craft
                 [.. plan.Where(x => x.Source == CraftPlan.ESource.Retainers).Select(x => (x.ItemId, x.Amount))];
             if (fromRetainers.Length > 0)
             {
-                _next = Task with { Restocked = true };
+                _next = Task with { Restocked = true, Crafter = job };
                 return
                 [
                     SummoningBell.GoTo(configuration.General.RetainerBell, out uint[] bellIds),
@@ -572,7 +575,7 @@ internal static class Craft
                 tasks.Add(new WaitAtEnd.WaitDelay());
             }
 
-            _next = Task with { Prepared = true };
+            _next = Task with { Prepared = true, Crafter = job };
             return tasks;
         }
 
