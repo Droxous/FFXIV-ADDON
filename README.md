@@ -30,6 +30,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Grand Company missions | The day's supply and provisioning missions: crafts, gathers and fishes what they ask for and hands it in for EXP and seals |
 | Collectables | Crafts or gathers collectables for your level and trades them in for scrips and EXP |
 | Aetherytes | Attunes to every aetheryte and aethernet shard you are missing, in all zones you can teleport to |
+| Sightseeing log | Goes to the spots of the sightseeing log and does their emotes, at the time of day and in the weather a spot needs |
 | Buy items | Buys an item until you have enough, or whenever a currency is nearly full, through Knightshopper. Pays with gil, seals, tomestones, scrips and more. |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
 | Catch fish | Catches a fish until you have enough, through Feesh |
@@ -136,6 +137,8 @@ These parts depend on things that can only be checked in the game:
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
 - **Grand Company missions** and **collectables:** handing them in.
+- **Sightseeing log:** reaching every spot, and whether the first log opens fully by itself after its first 20 spots.
+- **Gear:** moving better pieces from the bags to the Armoury Chest, and saving better gear into the gear set.
 - **Aetherytes** and **Buy items:** buying with rarer currencies above all.
 - **Invisible walls:** how quickly they are noticed and how well it gets around them.
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.

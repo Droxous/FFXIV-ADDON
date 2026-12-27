@@ -25,7 +25,7 @@ public sealed class EquipRecommendedTests
     public EquipRecommendedTests()
     {
         _configuration.General.GearsetUpdateSource = EGearsetUpdateSource.Stylist;
-        _executor = new(Substitute.For<IChatGui>(), _condition, Substitute.For<IDataManager>(), _configuration, null!, new GearCheck(),
+        _executor = new(Substitute.For<IChatGui>(), _condition, Substitute.For<IDataManager>(), _configuration, null!, new GearCheck(), null!,
             NullLogger<EquipRecommended.EquipExecutor>.Instance, _clock);
         _condition[ConditionFlag.InCombat].Returns(true);
         Assert.False(_executor.Start(new EquipRecommended.EquipTask()));
@@ -57,6 +57,30 @@ public sealed class EquipRecommendedTests
         // High quality.
         Assert.Equal([1_000_005u], EquipRecommended.NotWorn([1_000_005], [5]));
     }
+
+    [Fact]
+    public void GearSet_OnlySavedWhenBetter()
+    {
+        Assert.True(EquipRecommended.IsBetterSet([110, 100], [100, 100]));
+        Assert.False(EquipRecommended.IsBetterSet([100, 100], [100, 100]));
+        // Something was taken off.
+        Assert.False(EquipRecommended.IsBetterSet([110, 0], [100, 100]));
+        // A crystal says nothing about the gear.
+        Assert.False(EquipRecommended.IsBetterSet([.. Enumerable.Repeat(100, 13), 50], [.. Enumerable.Repeat(100, 13), 1]));
+    }
+
+    [Theory]
+    [InlineData(false, 2, true, 50, 120, true)]
+    // It could be sold.
+    [InlineData(true, 2, true, 50, 120, false)]
+    // An unfinished relic.
+    [InlineData(false, 4, true, 50, 120, false)]
+    [InlineData(false, 4, false, 50, 120, true)]
+    // Too high a level, or no better.
+    [InlineData(false, 2, true, 51, 120, false)]
+    [InlineData(false, 2, true, 50, 100, false)]
+    public void BagPiece_OnlyWhenSafeAndBetter(bool tradable, int rarity, bool weapon, int level, int itemLevel, bool expected) =>
+        Assert.Equal(expected, BagGear.IsBetter(tradable, rarity, weapon, level, playerLevel: 50, itemLevel, wornLevel: 100));
 
     [Fact]
     public void PuttingOn_IsNoChange()

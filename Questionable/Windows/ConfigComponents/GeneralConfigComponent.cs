@@ -370,7 +370,13 @@ internal sealed class GeneralConfigComponent : ConfigComponent
         DrawSwitch(_L("Put on new gear right away"),
             () => Configuration.General.EquipNewGear,
             value => Configuration.General.EquipNewGear = value,
-            _L("After a reward, a coffer or a level-up, puts on the recommended gear before the next quest step. Off: only before fights and duties, and when a quest asks for it."));
+            _L("After a reward, a coffer or a level-up, puts on the recommended gear before the next quest step. Off: only before fights and duties, and when a quest asks for it.") + " " +
+            _L("Better pieces in your bags count too, unless they can still be sold."));
+
+        DrawSwitch(_L("Save better gear into the gear set"),
+            () => Configuration.General.SaveNewGear,
+            value => Configuration.General.SaveNewGear = value,
+            _L("Updates the gear set of your current job when the gear you wear has a higher item level than the set, so the next job switch puts it on again. Off: update your gear sets yourself."));
 
         DrawSwitch(_L("Collect free job gear"),
             () => Configuration.General.CollectJobGear,

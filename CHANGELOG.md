@@ -1,4 +1,4 @@
-- Feature: The run summary shows what the time was spent on: travel, loading, fights, duties, talking and crafting, waiting and retries. Problem reports add the steps that waited longest.
-- Feature: When the best dungeon is a few levels old, leveling tries both dungeons and FATEs and keeps the one that really gives more XP per hour, with travel, waiting and failures counted in. The run log tells you which one and why.
-- Change: Before a plan goal leaves a zone, or while it waits for a FATE, other goals with something to do in that zone go first. This covers mark bills, hunting logs and aetherytes.
-- Change: The hunting log goes to the zone with the most missing enemies first, and marks, log enemies and aetherytes in the same zone are done nearest first.
+- Feature: New plan goal "Sightseeing log": goes to the spots of the log and does their emotes. The first 80 spots need a time of day and a weather, so it goes there when both fit and does other goals in between.
+- Feature: Better gear in your bags is moved to the Armoury Chest and put on, for jobs that fight. Pieces that can still be sold and relic weapons are left alone.
+- Feature: When the gear you wear has a higher item level than your gear set, the set is updated, so switching jobs no longer puts the old gear back on. You can turn this off under "Between quests" in the settings.
+- Change: When it gets stuck while following an NPC, it walks back and around, like on every other way. When the NPC is out of sight, it goes on to where the NPC was leading.
