@@ -481,7 +481,7 @@ internal static class Travel
                 options = WalkOptions;
             if (Task.StayInZone)
                 options = (options ?? new()) with { UseAetherytes = false, UseWarps = false, UseChocoboPorter = false, StayInZone = here };
-            options = TravelLadder.Apply(_ladder.Current, options);
+            options = MappingTheRealmIpc.WithoutJumps(TravelLadder.Apply(_ladder.Current, options), walls.SkipsJumps);
             if (!_standTried && !_escort && !questMount && Stands(Task) && _ladder.Current is not (ETravelTry.OtherTarget or ETravelTry.Nearby))
             {
                 _standTried = true;
@@ -649,10 +649,7 @@ internal static class Travel
                 WallWatch.EResult wall = walls.Update();
                 if (wall == WallWatch.EResult.Avoided)
                 {
-                    // A spot beside the NPC may be behind the wall, so it's looked for again.
-                    if (_standing)
-                        _standTried = false;
-                    Restart(TimeSpan.FromSeconds(0.5));
+                    GoAround();
                     return ETaskResult.StillRunning;
                 }
 
@@ -669,6 +666,13 @@ internal static class Travel
 
             if (_route is not { IsCompleted: true })
                 return ETaskResult.StillRunning;
+
+            if (_route.IsFaulted && !_onTicket && _zone == Task.TerritoryId && MappingTheRealmIpc.FailureCode(_route.Exception) is var code &&
+                (walls.GaveUp(code) || walls.AllowJumps(code)))
+            {
+                GoAround();
+                return ETaskResult.StillRunning;
+            }
 
             if (_onTicket && !_route.IsCanceled)
             {
@@ -781,6 +785,8 @@ internal static class Travel
             }
 
             LogArrival();
+            if (walls.SkipsJumps && _ladder.Tries == 1)
+                memory.Learn(_spot, ETravelTry.NoJumps);
             walls.End(arrived: true);
             if (_ladder.Tries > 1)
             {
@@ -791,8 +797,17 @@ internal static class Travel
             return ETaskResult.TaskComplete;
         }
 
+        private void GoAround()
+        {
+            // A spot beside the NPC may be behind the wall, so it's looked for again.
+            if (_standing)
+                _standTried = false;
+            Restart(TimeSpan.FromSeconds(0.5));
+        }
+
         internal static string WayName(ETravelTry way) => way switch
         {
+            ETravelTry.NoJumps => _L("without jumps"),
             ETravelTry.OnGround => _L("without flying"),
             ETravelTry.OtherTarget => _L("by its other known position"),
             ETravelTry.NoShortcuts => _L("without aethernet or shortcuts"),

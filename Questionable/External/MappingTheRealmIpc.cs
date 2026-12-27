@@ -104,10 +104,10 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
         return Track(() => _followObject(objectId, min, max, false, Queued(null)));
     }
 
-    public Task Approach(ulong objectId, float distance)
+    public Task Approach(ulong objectId, float distance, MovementOptions? options = null)
     {
         LastCall = "FollowObject";
-        return Track(() => _followObject(objectId, distance * 0.9f, distance, true, Queued(null)));
+        return Track(() => _followObject(objectId, distance * 0.9f, distance, true, Queued(options)));
     }
 
     public Task TravelToVesperBay()
@@ -178,6 +178,9 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
 
     internal static MovementOptions? WithoutFlight(MovementOptions? options, bool neverFly) =>
         neverFly ? (options ?? new()) with { UseFlight = false } : options;
+
+    internal static MovementOptions? WithoutJumps(MovementOptions? options, bool skip) =>
+        skip ? (options ?? new()) with { UseJumps = false } : options;
 
     internal static MovementOptions? WithMount(MovementOptions? options, uint mount) => mount switch
     {
@@ -258,6 +261,8 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
         public bool? UseMountRoulette { get; init; }
         public uint? MountId { get; init; }
         public bool? UseFlight { get; init; }
+        // Also drops from ledges.
+        public bool? UseJumps { get; init; }
         public bool? UseSprint { get; init; }
         public uint? MinMountDistance { get; init; }
         public uint? MinRunDistance { get; init; }

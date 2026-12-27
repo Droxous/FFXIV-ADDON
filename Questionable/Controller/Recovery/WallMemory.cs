@@ -12,7 +12,7 @@ internal sealed class WallMemory : IDisposable
     internal sealed record Wall(uint TerritoryId, float X, float Z, float Radius, bool InFlight);
 
     internal const int MaxWalls = 300;
-    internal const float FirstRadius = 3;
+    internal const float FirstRadius = 1.5f;
     // Yalms a route through the circle counts as longer, so one with no other way through still works.
     private const float Penalty = 250;
     // MappingTheRealm keeps 0.6 yalms away from the circle, and the character has to start outside.
@@ -39,7 +39,7 @@ internal sealed class WallMemory : IDisposable
 
     public int Count => _walls.Count;
 
-    // Right in front of the character, and larger each time in a row, because a wall is wider than one spot.
+    // Right in front of the character. Small at first, because the right way can be next to it, and larger each time in a row.
     internal static Wall Ahead(uint territoryId, Vector3 position, float rotation, bool inFlight, int hits)
     {
         float radius = FirstRadius * MathF.Pow(2, Math.Clamp(hits, 0, 3));
@@ -85,7 +85,7 @@ internal sealed class WallMemory : IDisposable
         Save();
     }
 
-    public void Release(Wall wall)
+    private void Release(Wall wall)
     {
         if (!_walls.Contains(wall) && _areas.Remove(wall, out string? id))
             _mappingTheRealm?.EndAvoid(id);
@@ -93,7 +93,7 @@ internal sealed class WallMemory : IDisposable
 
     public void Clear()
     {
-        Wall[] walls = [.. _walls];
+        Wall[] walls = [.. _areas.Keys];
         _walls.Clear();
         foreach (Wall wall in walls)
             Release(wall);
