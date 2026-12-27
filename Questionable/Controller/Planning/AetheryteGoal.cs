@@ -14,6 +14,7 @@ internal sealed class AetheryteGoal(
     AetheryteFunctions aetheryteFunctions,
     ZoneEntry zoneEntry,
     IClientState clientState,
+    IObjectTable objectTable,
     IDataManager dataManager) : IGoalRunner
 {
     private readonly HashSet<EAetheryteLocation> _failed = [];
@@ -28,10 +29,14 @@ internal sealed class AetheryteGoal(
         : _failed.Count > 0 ? GoalCheck.Blocked(_LF("{0} couldn't be reached.", string.Join(", ", _failed.Select(AetheryteData.NameOf))))
         : GoalCheck.Done(_L("Attuned to everything in the zones you can go to"));
 
+    public bool HasWorkHere(PlanGoal goal) => Missing().Any(x => aetheryteData.TerritoryIds[x] == clientState.TerritoryType);
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         uint here = clientState.TerritoryType;
+        Vector3 from = objectTable[0]?.Position ?? Vector3.Zero;
         if (Missing().OrderByDescending(x => aetheryteData.TerritoryIds[x] == here).ThenBy(x => aetheryteData.TerritoryIds[x])
+                .ThenBy(x => aetheryteData.TerritoryIds[x] == here ? Vector3.Distance(aetheryteData.Locations[x], from) : 0)
                 .Cast<EAetheryteLocation?>().FirstOrDefault() is not { } next)
             return null;
 

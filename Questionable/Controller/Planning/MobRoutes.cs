@@ -32,6 +32,16 @@ internal sealed class MobRoutes(MobSightings sightings, MobSpots spots, QuestReg
         return HuntRoute.Create(known, from, zone);
     }
 
+    // To the nearest place it is known at, as the crow flies.
+    public float Distance(uint territoryId, uint nameId, Vector2? area = null)
+    {
+        Vector3 from = objectTable[0]?.Position ?? Vector3.Zero;
+        IEnumerable<Vector3> known = sightings.Get(territoryId, nameId).Concat(spots.Of(nameId, territoryId).Select(x => new Vector3(x.X, 0, x.Z)));
+        if (area is { } name)
+            known = known.Append(new(name.X, 0, name.Y));
+        return known.Select(x => HuntRoute.Flat(x, from)).DefaultIfEmpty(float.MaxValue).Min();
+    }
+
     // Seen by the player counts more than what others noted.
     internal static List<Vector3> Merge(IEnumerable<Vector3> seen, IEnumerable<Vector3> listed)
     {

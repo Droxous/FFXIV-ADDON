@@ -13,6 +13,8 @@ internal interface IGoalRunner
     }
 
     GoalCheck Check(PlanGoal goal);
+    // Whether its next round needs no trip to another zone.
+    bool HasWorkHere(PlanGoal goal) => false;
     // Null: nothing could be found to do.
     GoalRound? CreateRound(PlanGoal goal);
 }
