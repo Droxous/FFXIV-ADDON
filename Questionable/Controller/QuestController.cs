@@ -541,18 +541,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (IsQuestingStopped)
             return;
 
-        try
-        {
-            UpdateCurrentQuest();
-        }
-        catch (TeleportLockedException e)
-        {
-            // Comes back on every frame until the player unlocks it.
-            if (AutomationType != EAutomationType.Manual)
-                StopHelpless(e.Message);
-            DebugState = e.Message;
-            return;
-        }
+        UpdateCurrentQuest();
 
         if (UpdateStopAndDeath())
             return;

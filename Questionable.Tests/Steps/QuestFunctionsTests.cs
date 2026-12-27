@@ -3,6 +3,7 @@ using Dalamud.Plugin.Services;
 using ECommons.ExcelServices;
 using NSubstitute;
 using Questionable.Controller;
+using Questionable.Controller.Steps.Movement;
 using Questionable.Data;
 using Questionable.Domain;
 using Questionable.Functions;
@@ -24,7 +25,7 @@ public sealed class QuestFunctionsTests
     public QuestFunctionsTests()
     {
         NoPluginsInstalled.Ensure();
-        _functions = new QuestFunctions(_catalog, _state, new AlliedSocietyData(), new Configuration(), Substitute.For<IChatGui>());
+        _functions = new QuestFunctions(_catalog, _state, new AlliedSocietyData(), new Configuration());
     }
 
     private static QuestInfo Daily(ushort id, EAlliedSociety society) => TestQuestInfo.Create(id)
@@ -332,6 +333,55 @@ public sealed class QuestFunctionsTests
         _state.Complete.Add(1);
         Assert.False(_functions.IsReadyToAcceptQuest(new QuestId(1)));
         Assert.True(_functions.IsReadyToAcceptQuest(new QuestId(2)));
+    }
+
+    [Fact]
+    public void LockedGates_StillPickQuest()
+    {
+        GuideShows(3870);
+        _state.LockedAetherytes.Add(EAetheryteLocation.GridaniaWhiteWolfGate);
+        Assert.Equal(new QuestId(802), _functions.GetCurrentQuest().CurrentQuest);
+
+        _state.LockedAetherytes.Add(EAetheryteLocation.GridaniaBlueBadgerGate);
+        Assert.Equal(new QuestId(3870), _functions.GetCurrentQuest().CurrentQuest);
+    }
+
+    // "Proof of Might" is due, and the story's next quest isn't accepted yet.
+    [Theory]
+    [InlineData(439)]
+    [InlineData(802)]
+    public void GateQuestFailed_StoryGoesOn(int failed)
+    {
+        GuideShows(743);
+        _state.TerritoryType = 153;
+        _state.Aetherytes[153] = [EAetheryteLocation.SouthShroudQuarrymill];
+        _state.LockedAetherytes.UnionWith([EAetheryteLocation.GridaniaWhiteWolfGate, EAetheryteLocation.GridaniaBlueBadgerGate]);
+        _state.CurrentClassJobId = (byte)Job.LNC;
+        _catalog.ClassJobQuests.Add((QuestInfo)_catalog.Add(TestQuestInfo.Create(439)).Info);
+        _state.Accepted.Add(439);
+        Assert.Equal(new QuestId(439), _functions.GetCurrentQuest().CurrentQuest);
+
+        SetAsideQuests.AddFailed(new QuestId((ushort)failed), 0);
+        try
+        {
+            Assert.Equal(new QuestId(743), _functions.GetCurrentQuest().CurrentQuest);
+        }
+        finally
+        {
+            SetAsideQuests.Remove(new QuestId((ushort)failed));
+        }
+    }
+
+    [Theory]
+    [InlineData(439, true, 1)]
+    [InlineData(439, false, 0)]
+    [InlineData(743, true, 0)]
+    public void MissingShards_OnlyForGateQuests(int questId, bool gatesLocked, int expected)
+    {
+        HashSet<EAetheryteLocation> locked = [EAetheryteLocation.GridaniaBotanist, EAetheryteLocation.GridaniaWhiteWolfGate];
+        if (gatesLocked)
+            locked.Add(EAetheryteLocation.GridaniaBlueBadgerGate);
+        Assert.Equal(expected, GridaniaGates.Missing(new QuestId((ushort)questId), x => !locked.Contains(x)).Count);
     }
 
     private void GuideShows(ushort questId, ushort level = 1)

@@ -73,8 +73,9 @@ public sealed class EquipRecommendedTests
     [InlineData(false, 2, true, 50, 120, true)]
     // It could be sold.
     [InlineData(true, 2, true, 50, 120, false)]
-    // An unfinished relic.
+    // A relic, and an unfinished one.
     [InlineData(false, 4, true, 50, 120, false)]
+    [InlineData(false, 1, true, 50, 120, false)]
     [InlineData(false, 4, false, 50, 120, true)]
     // Too high a level, or no better.
     [InlineData(false, 2, true, 51, 120, false)]

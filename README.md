@@ -121,6 +121,7 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 | `/tireless start` | Starts doing quests |
 | `/tireless plan` | Opens the plan |
 | `/tireless plan start` | Starts the plan |
+| `/tireless plan continue` | Goes on with the last plan where it stopped, for example after an update or a crash |
 | `/tireless plan skip` | Goes on with the plan's next goal |
 | `/tireless stop` | Stops everything |
 | `/tireless log` | Shows what went wrong during your runs |

@@ -86,6 +86,14 @@ internal sealed class PlanWindow : LWindow
                 QstWidgets.Tooltip(_planner.CanStart
                     ? _L("Does the goals below from top to bottom. When one can't go on, the next one gets its turn.")
                     : _L("Add a goal, log in and stop the current run first."));
+            if (_planner.CanContinue)
+            {
+                ImGui.SameLine();
+                if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Redo, _L("Continue")))
+                    _planner.Continue();
+                if (ImGui.IsItemHovered())
+                    QstWidgets.Tooltip(_L("Goes on with the last plan where it stopped, with everything it had already counted. Goals you changed since then start over."));
+            }
         }
 
         ImGui.SameLine();

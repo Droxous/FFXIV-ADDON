@@ -13,7 +13,6 @@ internal sealed class QuestFunctions
     IQuestGameState state,
     AlliedSocietyData alliedSocietyData,
     Configuration configuration,
-    IChatGui chatGui,
     AutoSnipe? autoSnipe = null)
 {
     internal static readonly int[] WhiteWolfGateQuests = [439, 1080, 3870, 33];
@@ -99,15 +98,9 @@ internal sealed class QuestFunctions
         else if (WhiteWolfGateQuests.Contains(currentQuest.Value) &&
                  !state.IsAetheryteUnlocked(EAetheryteLocation.GridaniaWhiteWolfGate))
         {
+            // The quest's own tasks attune to the missing shards first (439).
             if (!state.IsAetheryteUnlocked(EAetheryteLocation.GridaniaBlueBadgerGate))
-            {
-                if (EzThrottler.Throttle("QuestFunctions.WhiteWolfGate", 600_000))
-                    chatGui.Print(_L("This quest uses the White Wolf Gate, which requires that you unlock all aethernet shards in Gridania.\n") +
-                                   _L("This should have happened as part of the quest \"Close to Home\" if starting in Gridania, or \"The Ul'dahn/Lominsan Envoy\" for the other cities.\n") +
-                                   _L("Please unlock the aethernet shards, or complete the current quest sequence manually before continuing."),
-                               CommandHandler.MessageTag, CommandHandler.TagColor);
-                throw new TeleportLockedException("Required aethernet shard not unlocked");
-            }
+                return internalQuest;
 
             QuestId broadeningHorizons = new(802);
             return new(broadeningHorizons, state.GetQuestSequence(broadeningHorizons.Value), questState);
@@ -259,7 +252,7 @@ internal sealed class QuestFunctions
         }
 
         ElementId? priorityQuest = skipPriority ? null : ChocoboFirst() ?? NextPriorityQuests
-            .Where(x => x.IsAvailable && !SetAsideQuests.Contains(x.QuestId, state.GetQuestSequence(x.QuestId.Value)))
+            .Where(x => x.IsAvailable && !IsSetAside(x.QuestId))
             .Select(x => x.QuestId)
             .FirstOrDefault();
         if (priorityQuest != null)
@@ -633,7 +626,8 @@ internal sealed class QuestFunctions
     private bool HasTeleport(uint? territory) =>
         territory is { } zone && QuestSelectionController.CityZones(zone).SelectMany(state.AetherytesIn).Any(state.IsAetheryteUnlocked);
 
-    private bool IsSetAside(ElementId questId) => SetAsideQuests.Contains(questId, GetQuestSequence(questId));
+    private bool IsSetAside(ElementId questId) => SetAsideQuests.Contains(questId, GetQuestSequence(questId)) ||
+        StandIn(questId) is { } standIn && SetAsideQuests.Contains(standIn, GetQuestSequence(standIn));
 
     private IEnumerable<(uint From, uint To)> ZoneChanges(Quest quest)
     {
@@ -1140,19 +1134,4 @@ internal sealed class QuestFunctions
     public EGrandCompanyRank GetGrandCompanyRank() => (EGrandCompanyRank)state.GrandCompanyRank;
 
     public bool IsMainScenarioComplete() => IsQuestComplete(catalog.LastMainScenarioQuestId);
-}
-
-public class TeleportLockedException : Exception
-{
-    public TeleportLockedException()
-    {
-    }
-
-    public TeleportLockedException(string message, Exception innerException) : base(message, innerException)
-    {
-    }
-
-    public TeleportLockedException(string message) : base(message)
-    {
-    }
 }
