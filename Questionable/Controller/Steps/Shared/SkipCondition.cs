@@ -273,7 +273,7 @@ internal static class SkipCondition
                 IGameObject? gameObject = gameFunctions.FindObjectByDataId(step.DataId.Value);
                 if (gameObject == null)
                 {
-                    if ((step.Position.GetValueOrDefault() - objectTable[0]!.Position).Length() < 100)
+                    if (clientState.TerritoryType == step.TerritoryId && (step.Position.GetValueOrDefault() - objectTable[0]!.Position).Length() < 100)
                     {
                         logger.LogInformation("Skipping step, object is not nearby (but we are)");
                         return true;

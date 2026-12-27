@@ -108,7 +108,11 @@ internal sealed class CraftworksSupplyController : IDisposable
             if (_tries >= 2)
             {
                 if (_tries++ == 2)
-                    _logger.LogWarning("{Addon} is still open after delivering twice; leaving it", name);
+                {
+                    _logger.LogWarning("{Addon} is still open after delivering twice; closing it", name);
+                    addon->Close(true);
+                    _questController.Stop("Delivery failed");
+                }
                 return;
             }
 
@@ -151,6 +155,8 @@ internal sealed class CraftworksSupplyController : IDisposable
             _logger.LogWarning("{Addon} wants item {ItemId}, but none is in the bags", name, itemId);
             _chatGui.PrintError(_LF("Stopped: this delivery needs {0}, and you have none in your inventory. Get one, then press Start.",
                 _dataManager.ItemName(itemId)), CommandHandler.MessageTag, CommandHandler.TagColor);
+            // Left open, it would keep the run from going on with another quest.
+            addon->Close(true);
             _questController.Stop("Delivery item missing");
             return;
         }

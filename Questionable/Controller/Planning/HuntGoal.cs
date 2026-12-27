@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using Questionable.Controller.Steps.Activities;
+using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Movement;
 using PlanGoal = Questionable.Configuration.PlanGoal;
 
@@ -17,7 +18,7 @@ internal sealed class HuntGoal(
     IObjectTable objectTable) : IGoalRunner
 {
     private static readonly TimeSpan BoardWait = TimeSpan.FromHours(2);
-    private readonly Dictionary<uint, DateTime> _triedBoards = [];
+    private readonly Dictionary<(ulong Character, uint Expansion), DateTime> _triedBoards = [];
 
     public EGoal Kind => EGoal.Hunts;
 
@@ -36,7 +37,7 @@ internal sealed class HuntGoal(
     {
         if (NextBoard(out bool loading) is { } next)
         {
-            _triedBoards[next.Expansion] = DateTime.Now;
+            _triedBoards[(CharacterRun.CurrentId ?? 0, next.Expansion)] = DateTime.Now;
             return new(_L("Taking mark bills"))
             {
                 Tasks =
@@ -61,7 +62,7 @@ internal sealed class HuntGoal(
         int left = hunt.KillsLeft(mark);
         return new(_LF("Hunting {0}", mark.Name))
         {
-            Tasks = [new HuntStep.Task(mark, CreateRoute(mark))],
+            Tasks = [new HuntStep.Task(mark, CreateRoute(mark)), new Combat.Recheck()],
             Count = () => left - hunt.KillsLeft(mark),
         };
     }
@@ -102,7 +103,7 @@ internal sealed class HuntGoal(
         loading = false;
         foreach (uint expansion in hunt.NewBills.Select(hunt.ExpansionOf).OfType<uint>().Distinct())
         {
-            if (_triedBoards.TryGetValue(expansion, out DateTime at) && DateTime.Now - at < BoardWait)
+            if (_triedBoards.TryGetValue((CharacterRun.CurrentId ?? 0, expansion), out DateTime at) && DateTime.Now - at < BoardWait)
                 continue;
             HuntBoards.Board? board = boards.Find(expansion, out loading);
             if (loading)

@@ -439,6 +439,7 @@ internal sealed class Configuration : IPluginConfiguration
         public int ManualStepMinutes { get; set; } = 10;
         public int GiveUpHours { get; set; } = 6;
         public bool ConfirmIdlePlugins { get; set; } = true;
+        public bool LogBackIn { get; set; }
     }
 
     internal sealed class PlanConfiguration

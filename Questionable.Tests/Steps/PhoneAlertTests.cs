@@ -54,6 +54,17 @@ public sealed class PhoneAlertTests
     }
 
     [Fact]
+    public async Task EndOfRun_IsAlwaysSent()
+    {
+        (PhoneAlert alert, Recorder sent) = Create("https://example.com/topic");
+
+        await alert.Send("text", always: true);
+        await alert.Send("text", always: true);
+
+        Assert.Equal(2, sent.Sent.Count);
+    }
+
+    [Fact]
     public async Task Discord_GetsJson()
     {
         (PhoneAlert alert, Recorder sent) = Create("https://discord.com/api/webhooks/1/abc");

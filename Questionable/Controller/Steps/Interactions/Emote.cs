@@ -54,7 +54,7 @@ internal static class Emote
         protected override ETaskResult UpdateInternal()
         {
             if (!_emoteFired)
-                return ETaskResult.RetryStep;
+                throw new TaskException(_LE("Couldn't find {0} to use an emote on", Task.DataId));
 
             return ETaskResult.TaskComplete;
         }

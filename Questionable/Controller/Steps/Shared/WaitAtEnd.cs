@@ -46,7 +46,7 @@ internal static class WaitAtEnd
 
                 case EInteractionType.Duty when !autoDuty.CanRunDuty(step.DutyOptions):
                 case EInteractionType.SinglePlayerDuty when !bossModIpc.CanRunQuestBattle(quest.Id, step.SinglePlayerDutyOptions):
-                    return [new EndAutomation()];
+                    return [new EndAutomation(), Next(quest, sequence)];
 
                 case EInteractionType.WalkTo:
                 case EInteractionType.Jump:

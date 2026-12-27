@@ -24,12 +24,20 @@ internal sealed class HuntBoards(IDataManager dataManager, MappingTheRealmIpc ma
 
     private static readonly string[] Names = ["hunt board", "nuts board"];
 
+    private static readonly TimeSpan LoadAgain = TimeSpan.FromMinutes(2);
     private Task<List<Board>>? _boards;
+    private DateTime _loadedAt;
 
     // Null while they are still being looked up.
     public Board? Find(uint expansion, out bool loading)
     {
-        _boards ??= Load();
+        // MappingTheRealm may not have been ready for it.
+        if (_boards == null || _boards.IsCompleted && !(_boards.IsCompletedSuccessfully && _boards.Result.Count > 0) && DateTime.Now - _loadedAt > LoadAgain)
+        {
+            _loadedAt = DateTime.Now;
+            _boards = Load();
+        }
+
         loading = !_boards.IsCompleted;
         if (!_boards.IsCompletedSuccessfully)
             return null;
@@ -59,9 +67,11 @@ internal sealed class HuntBoards(IDataManager dataManager, MappingTheRealmIpc ma
                 .Where(x => Names.Any(name => x.Singular.ExtractText().Contains(name, StringComparison.OrdinalIgnoreCase)))
                 .Select(x => x.RowId),
         ];
+        // All are asked for before the first wait, because what follows it can run on another thread.
+        List<(uint Id, Task<(uint TerritoryId, Vector3 Position)[]> Found)> searches = [.. ids.Select(x => (x, mappingTheRealm.GetLocations(x)))];
         List<Board> boards = [];
-        foreach (uint id in ids)
-            foreach ((uint territory, Vector3 position) in await mappingTheRealm.GetLocations(id).ConfigureAwait(false))
+        foreach ((uint id, Task<(uint TerritoryId, Vector3 Position)[]> found) in searches)
+            foreach ((uint territory, Vector3 position) in await found.ConfigureAwait(false))
                 boards.Add(new(id, territory, position));
         return boards;
     }

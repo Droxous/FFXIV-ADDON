@@ -277,6 +277,7 @@ internal static class JobGear
         private static unsafe void Finish()
         {
             Active = false;
+            GameUi.OpenMenus.Close();
             if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("FreeShop", out var freeShop) && freeShop->IsVisible)
                 freeShop->FireCallbackInt(-1);
         }

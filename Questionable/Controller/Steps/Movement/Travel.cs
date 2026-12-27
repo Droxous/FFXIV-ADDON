@@ -78,6 +78,9 @@ internal static class Travel
         private static readonly TimeSpan StandStill = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan TargetWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(75);
+        private static readonly TimeSpan StrayLimit = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan ZoneLimit = TimeSpan.FromMinutes(12);
+        private const float CloserBy = 5;
         private static readonly TimeSpan TeleportLimit = TimeSpan.FromSeconds(25);
         private const float NearbyRadius = 4;
         private static readonly MappingTheRealmIpc.MovementOptions WalkOptions = new() { UseMount = false, UseSprint = false };
@@ -146,6 +149,9 @@ internal static class Travel
         private bool _teleportLoading;
         private Vector3 _hangAt;
         private DateTime? _hangSince;
+        private float _closest;
+        private DateTime _closerAt;
+        private DateTime _cancelledAt;
 
         protected override bool Start()
         {
@@ -160,6 +166,7 @@ internal static class Travel
             _leaderAt = null;
             _stoodAt = null;
             _spots = null;
+            _cancelledAt = DateTime.MinValue;
             _missingSince = null;
             _farTried = false;
             _teleportSince = null;
@@ -245,6 +252,7 @@ internal static class Travel
             _landing = false;
             _waiting = true;
             _hangSince = null;
+            StartMeasuring();
             _readyAfter = DateTime.Now + settle;
         }
 
@@ -334,6 +342,25 @@ internal static class Travel
 
             return DateTime.Now - _hangSince > HangLimit;
         }
+
+        private void StartMeasuring() => (_closest, _closerAt) = (float.MaxValue, DateTime.Now);
+
+        // Running in circles or back and forth never stands still long enough to count as hanging.
+        private bool Strays()
+        {
+            if (!configuration.Recovery.Enabled || mappingTheRealm.WaitsForOthers() || condition[ConditionFlag.BoundByDuty])
+            {
+                StartMeasuring();
+                return false;
+            }
+
+            bool here = clientState.TerritoryType == Task.TerritoryId;
+            if (here && Goal is { } goal && objectTable[0]?.Position is { } position && Vector3.Distance(position, goal) is var gap && gap < _closest - CloserBy)
+                (_closest, _closerAt) = (gap, DateTime.Now);
+            return IsStray(here && Goal != null, DateTime.Now - _closerAt);
+        }
+
+        internal static bool IsStray(bool knowsGoal, TimeSpan noCloser) => noCloser > (knowsGoal ? StrayLimit : ZoneLimit);
 
         internal static bool IsFarOff(Task task, bool escort, float gap) =>
             task is { Position: not null, Walk: false, StopWithin: 0 } && !escort && gap > task.Range + 10;
@@ -538,6 +565,7 @@ internal static class Travel
             if (clientState.TerritoryType != _zone)
             {
                 _zone = clientState.TerritoryType;
+                StartMeasuring();
                 // A restart here cancelled MappingTheRealm's next aethernet step.
                 if (KeepsRoute(_route is { IsCompleted: false }, mappingTheRealm.IsOwnRouteRunning()))
                     return ETaskResult.StillRunning;
@@ -572,10 +600,11 @@ internal static class Travel
             if (mappingTheRealm.IsOwnRouteRunning())
             {
                 _started = true;
-                if (Hangs() && !TryOtherWay("no movement"))
+                bool hangs = Hangs();
+                if ((hangs || Strays()) && !TryOtherWay(hangs ? "no movement" : "getting no closer"))
                 {
                     mappingTheRealm.Stop();
-                    throw new TaskException(_LE("MappingTheRealm stopped moving on the way to {0}", TerritoryData.GetNameAndId(Task.TerritoryId)));
+                    throw new TaskException(_LE("MappingTheRealm got no closer to {0}", TerritoryData.GetNameAndId(Task.TerritoryId)));
                 }
 
                 return ETaskResult.StillRunning;
@@ -636,6 +665,15 @@ internal static class Travel
             if (_route is { IsFaulted: true } faulted)
                 throw new TaskException(_LE("MappingTheRealm couldn't reach {0} ({1}): {2}", TerritoryData.GetNameAndId(Task.TerritoryId),
                     Call, faulted.Exception!.GetBaseException().Message));
+
+            // Another plugin or a reload can cancel it too, so only a second time in a row counts as the player's wish.
+            if (_route is { IsCanceled: true } && configuration.Recovery.Enabled && DateTime.Now - _cancelledAt > TimeSpan.FromMinutes(1))
+            {
+                _cancelledAt = DateTime.Now;
+                logger.LogWarning("The route was cancelled, starting it once more");
+                Restart(TimeSpan.FromSeconds(3));
+                return ETaskResult.StillRunning;
+            }
 
             if (_route is { IsCanceled: true })
                 throw new NeedsPlayerException(_LE("The route was cancelled in MappingTheRealm. Press Start to carry on.")) { ByPlayer = true };

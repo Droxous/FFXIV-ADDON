@@ -20,6 +20,7 @@ internal sealed class QuestStopPolicy
 
     private readonly Configuration _configuration;
     private readonly Action<string> _notifyOnFailure;
+    private readonly Action<string> _notifyEnd;
     private readonly Action<string> _notify;
     private readonly Action<string> _runCommand;
     private readonly IChatGui _chatGui;
@@ -36,19 +37,20 @@ internal sealed class QuestStopPolicy
         : this(configuration, notifications.NotifyOnFailure, notifications.Notify,
             command => Run(command, commands.ProcessCommand, chatFunctions.ExecuteCommand), chatGui, logger,
             () => pluginInterface.SavePluginConfig(configuration), () => lifestream.IsBusy,
-            () => lifestream.IsLoaded(), lifestream.GoHome)
+            () => lifestream.IsLoaded(), lifestream.GoHome, notifications.NotifyEnd)
     {
     }
 
     internal QuestStopPolicy(Configuration configuration, Action<string> notifyOnFailure, Action<string> notify,
         Action<string> runCommand, IChatGui chatGui, ILogger<QuestStopPolicy> logger, Action? saveConfig = null,
-        Func<bool>? isTraveling = null, Func<bool>? hasLifestream = null, Action? goHome = null)
+        Func<bool>? isTraveling = null, Func<bool>? hasLifestream = null, Action? goHome = null, Action<string>? notifyEnd = null)
     {
         _isTraveling = isTraveling ?? (() => false);
         _hasLifestream = hasLifestream ?? (() => true);
         _goHome = goHome ?? (() => { });
         _configuration = configuration;
         _notifyOnFailure = notifyOnFailure;
+        _notifyEnd = notifyEnd ?? notifyOnFailure;
         _notify = notify;
         _runCommand = runCommand;
         _chatGui = chatGui;
@@ -82,6 +84,13 @@ internal sealed class QuestStopPolicy
 
     internal bool EndsList { get; set; }
 
+    // Nothing can be done at the title screen, so only the alert is sent.
+    internal void ApplyLoggedOut(string text)
+    {
+        TryRun(() => _notifyEnd(text), "stop notification");
+        StopHandler?.Invoke(false);
+    }
+
     public void Apply(string label, bool wasAutomatic, bool finished = false, EEndAction? endAction = null,
         bool idle = false, bool requested = false)
     {
@@ -110,7 +119,7 @@ internal sealed class QuestStopPolicy
         }
 
         if (!requested || _configuration.Notifications.NotifyOnRequestedStop)
-            TryRun(() => _notifyOnFailure(_L("Automatic questing has stopped.")), "stop notification");
+            TryRun(() => _notifyEnd(_LF("Automatic questing has stopped: {0}", label)), "stop notification");
 
         if (requested || (!finished && !stop.RunAfterProblemStop))
         {

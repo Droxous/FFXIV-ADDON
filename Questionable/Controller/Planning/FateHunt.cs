@@ -56,6 +56,12 @@ internal sealed class FateHunt(
                 {
                     Tasks = [new FateStep.Task(fate.Id, fate.Name), new Combat.Recheck()],
                     Count = () => Finished - finished,
+                    // One that was too strong would be picked again right away.
+                    Ended = ok =>
+                    {
+                        if (!ok)
+                            Avoid(fate.Id);
+                    },
                 };
             }
 

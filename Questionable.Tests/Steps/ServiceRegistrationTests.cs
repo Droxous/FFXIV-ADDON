@@ -28,6 +28,28 @@ public sealed class ServiceRegistrationTests
             $"Unregistered {implementation.Name} requested by: {string.Join(", ", consumers.Select(t => t.FullName))}");
     }
 
+    // A service nobody registers, or two that need each other, would keep the plugin from loading.
+    [Fact]
+    public void AllServices_CanBeCreated()
+    {
+        IServiceCollection services = new ServiceCollection();
+        services.AddLogging();
+        foreach (var parameter in typeof(QuestionablePlugin).GetConstructors().Single().GetParameters())
+            services.AddSingleton(parameter.ParameterType, _ => null!);
+        // The rest of what QuestionablePlugin adds itself.
+        services.AddSingleton(new Dalamud.Interface.Windowing.WindowSystem("Test"));
+        services.AddSingleton(new Configuration());
+        services.AddQuestionable();
+        services.AddSingleton(typeof(Questionable.AutoGen.QuestGameData), _ => null!);
+        services.AddSingleton(typeof(Questionable.Validation.IQuestValidator), _ => null!);
+        services.AddSingleton(typeof(Questionable.Utils.RecentLog), _ => null!);
+        services.AddSingleton(typeof(Lazy<QuestController>), _ => null!);
+        services.AddSingleton(typeof(Lazy<Questionable.Controller.Planning.Planner>), _ => null!);
+        services.AddSingleton(typeof(Lazy<OperationCoordinator>), _ => null!);
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+    }
+
     [Fact]
     public void ContextMenu_ResolvesWithoutGatherChill()
     {

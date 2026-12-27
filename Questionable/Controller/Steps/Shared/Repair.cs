@@ -197,6 +197,7 @@ internal static class Repair
         private static unsafe void Finish()
         {
             Active = false;
+            GameUi.OpenMenus.Close();
             if (GenericHelpers.TryGetAddonByName<AtkUnitBase>("Repair", out var repair) && repair->IsVisible)
                 repair->Close(true);
         }
