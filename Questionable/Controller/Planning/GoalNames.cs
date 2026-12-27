@@ -17,18 +17,20 @@ internal static class GoalNames
         EGoal.Dailies => _L("Society dailies"),
         EGoal.Deliveries => _L("Custom Deliveries"),
         EGoal.Gather => _L("Gather items"),
+        EGoal.Craft => _L("Craft items"),
         _ => _L("Command"),
     };
 
     public static string Explain(EGoal kind) => kind switch
     {
         EGoal.Story => _L("Your priority quests, then the story, like the Start button."),
-        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Miner and Botanist gather. Wears better gear and repairs in between."),
+        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Miner and Botanist gather, crafters craft. Wears better gear and repairs in between."),
         EGoal.Dungeon => _L("Runs one dungeon with Duty Support as often as you like."),
         EGoal.Fates => _L("Travels between zones for your level and joins FATEs."),
         EGoal.Hunts => _L("Picks up mark bills and hunts what is on them."),
         EGoal.Dailies => _L("Today's quests of the allied societies ticked in Journal Progress."),
         EGoal.Gather => _L("Gathers an item with Gather & Chill until you have as many as you want."),
+        EGoal.Craft => _L("Crafts an item with Artisan until you have as many as you want. Buys and gathers what is missing, and crafts the parts."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };
@@ -38,6 +40,7 @@ internal static class GoalNames
         EGoal.LevelJob => _LF("Level {0} to {1}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString(), goal.Level),
         EGoal.Dungeon when goal.DutyId != 0 => TerritoryData.CfcName(goal.DutyId) ?? Of(goal.Kind),
         EGoal.Gather when goal.ItemId != 0 => _LF("Gather {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
+        EGoal.Craft when goal.ItemId != 0 => _LF("Craft {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
         EGoal.Command when goal.Command.Length > 0 => goal.Command.Split('\n')[0].Trim(),
         _ => Of(goal.Kind),
     };

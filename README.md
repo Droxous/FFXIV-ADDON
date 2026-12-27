@@ -17,13 +17,14 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Goal | What it does |
 |---|---|
 | Quests | Your priority quests, then the story, like the Start button |
-| Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather. |
+| Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft. |
 | Dungeon | One dungeon with Duty Support, as often as you like |
 | FATEs | Travels between the zones for your level and joins FATEs |
 | Hunt bills | Takes the bills at the hunt boards and hunts the marks |
 | Society dailies | Today's quests of the allied societies you ticked |
 | Custom Deliveries | This week's deliveries, through Satisfy |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
+| Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
 - Each goal can have a limit: a number of times, minutes, or a level.
@@ -79,7 +80,7 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 |---|---|
 | [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons.** |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering |
-| [Artisan](https://github.com/PunishXIV/Artisan) | Crafting quests |
+| [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing quests, through its Feesh module |
 | [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items. Allow Questionable in its IPC settings. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |

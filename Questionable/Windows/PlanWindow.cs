@@ -19,6 +19,7 @@ internal sealed class PlanWindow : LWindow
     private PlanGoal? _open;
     private string _search = string.Empty;
     private List<uint> _food = [];
+    private List<(uint ItemId, string Name)>? _crafts;
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
@@ -164,12 +165,16 @@ internal sealed class PlanWindow : LWindow
                 DrawItem(goal);
                 break;
 
+            case EGoal.Craft:
+                DrawCraft(goal);
+                break;
+
             case EGoal.Command:
                 DrawCommand(goal);
                 return;
         }
 
-        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather))
+        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft))
         {
             int count = goal.Count;
             if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
@@ -191,10 +196,10 @@ internal sealed class PlanWindow : LWindow
             if (ImGui.Selectable(_L("Current job"), goal.JobId == 0))
                 Set(() => goal.JobId = 0);
             foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: false)
-                         .Where(x => !CombatController.CantFight(x.ClassJob) || JobLeveling.IsGatherer(x.ClassJob)).DistinctBy(x => x.ClassJob))
+                         .Where(x => !CombatController.CantFight(x.ClassJob) || JobLeveling.IsGatherer(x.ClassJob) || x.ClassJob.IsCrafter()).DistinctBy(x => x.ClassJob))
                 if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
                     Set(() => goal.JobId = (uint)job);
-        }, _L("Combat jobs, Miner and Botanist are listed when they have a gearset."));
+        }, _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill."));
     }
 
     private void DrawDungeon(PlanGoal goal) =>
@@ -227,7 +232,30 @@ internal sealed class PlanWindow : LWindow
                 if (ImGui.Selectable($"{name} ({spot.Job}, {_LF("level {0}", spot.Level)})##{spot.ItemId}", goal.ItemId == spot.ItemId))
                     Set(() => goal.ItemId = spot.ItemId);
         }, _L("Items from nodes that are always there."));
+        DrawAmount(goal);
+    }
 
+    private void DrawCraft(PlanGoal goal)
+    {
+        Genesis.Widgets.ComboRow(_L("Item"), goal.ItemId == 0 ? _L("Pick one") : Svc.Data.ItemName(goal.ItemId), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _search = string.Empty;
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
+            _crafts ??= [.. Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Recipe>().Where(x => x.ItemResult.RowId != 0)
+                .Select(x => (x.ItemResult.RowId, Name: x.ItemResult.ValueNullable?.Name.ExtractText() ?? string.Empty))
+                .Where(x => x.Name.Length > 0).DistinctBy(x => x.RowId).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)];
+            foreach ((uint item, string name) in _crafts
+                         .Where(x => x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase)).Take(50))
+                if (ImGui.Selectable($"{name}##{item}", goal.ItemId == item))
+                    Set(() => goal.ItemId = item);
+        }, _L("Parts, vendor materials and gathered materials are taken care of. For others, bring them yourself."));
+        DrawAmount(goal);
+    }
+
+    private void DrawAmount(PlanGoal goal)
+    {
         int count = goal.ItemCount;
         if (Genesis.Widgets.NumberRow(_L("Until you have"), ref count, 1, 9999, step: 10))
             Set(() => goal.ItemCount = count);
