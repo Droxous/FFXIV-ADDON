@@ -310,6 +310,7 @@ public sealed class QuestionablePlugin(
         serviceProvider.GetRequiredService<RetainerPass>();
         serviceProvider.GetRequiredService<RunKeeper>();
         serviceProvider.GetRequiredService<Planner>();
+        serviceProvider.GetRequiredService<MobSightings>();
         serviceProvider.GetRequiredService<PluginSwitch>();
         serviceProvider.GetRequiredService<ErrorZip>();
         serviceProvider.GetRequiredService<BossModPresetCleanup>();

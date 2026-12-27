@@ -5,7 +5,7 @@ using PlanGoal = Questionable.Configuration.PlanGoal;
 namespace Questionable.Controller.Planning;
 
 [RegisterSingleton<IGoalRunner, FatesGoal>(Duplicate = DuplicateStrategy.Append)]
-internal sealed class FatesGoal(FateHunt fates, JobLeveling leveling) : IGoalRunner
+internal sealed class FatesGoal(FateHunt fates) : IGoalRunner
 {
     public EGoal Kind => EGoal.Fates;
 
@@ -19,5 +19,5 @@ internal sealed class FatesGoal(FateHunt fates, JobLeveling leveling) : IGoalRun
     }
 
     public GoalRound? CreateRound(PlanGoal goal) =>
-        fates.CreateRound(JobLeveling.LevelOf(JobLeveling.CurrentJob), goal.TerritoryId, leveling.RepairTasks());
+        fates.CreateRound(JobLeveling.LevelOf(JobLeveling.CurrentJob), goal.TerritoryId);
 }

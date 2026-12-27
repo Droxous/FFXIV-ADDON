@@ -3,8 +3,6 @@
 using Dalamud.Game.ClientState.Fates;
 using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Interactions;
-using Questionable.Controller.Steps.Movement;
-using Questionable.Model.Common.Converter;
 
 namespace Questionable.Controller.Planning;
 
@@ -14,13 +12,11 @@ internal sealed class FateHunt(
     IFateTable fateTable,
     IObjectTable objectTable,
     IClientState clientState,
-    AetheryteData aetheryteData,
-    AetheryteFunctions aetheryteFunctions,
+    ZoneEntry zoneEntry,
     ILogger<FateHunt> logger)
 {
     private static readonly TimeSpan QuietLimit = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan AvoidFor = TimeSpan.FromMinutes(30);
-    private const float Arrival = 20;
 
     private readonly Dictionary<ushort, DateTime> _avoid = [];
     private int _zone;
@@ -36,18 +32,9 @@ internal sealed class FateHunt(
     public bool CanRun(int level, uint territoryId) => ZonesFor(level, territoryId).Count > 0;
 
     private List<uint> ZonesFor(int level, uint territoryId) =>
-        [.. (territoryId != 0 ? [territoryId] : FateZones.For(level)).Where(x => x == clientState.TerritoryType || AetheryteIn(x) != null)];
+        [.. (territoryId != 0 ? [territoryId] : FateZones.For(level)).Where(zoneEntry.CanEnter)];
 
-    private EAetheryteLocation? AetheryteIn(uint territoryId)
-    {
-        foreach ((EAetheryteLocation location, uint territory) in aetheryteData.TerritoryIds)
-            if (territory == territoryId && AetheryteConverter.IsLargeAetheryte(location) &&
-                aetheryteData.Locations.ContainsKey(location) && aetheryteFunctions.IsAetheryteUnlocked(location))
-                return location;
-        return null;
-    }
-
-    public GoalRound? CreateRound(int level, uint territoryId, IReadOnlyList<ITask> before)
+    public GoalRound? CreateRound(int level, uint territoryId)
     {
         List<uint> zones = ZonesFor(level, territoryId);
         if (zones.Count == 0)
@@ -67,25 +54,20 @@ internal sealed class FateHunt(
                     fate.Id, fate.Name, fate.Level, fate.Progress, fate.Distance);
                 return new(_LF("FATE: {0}", fate.Name))
                 {
-                    Tasks = [.. before, new FateStep.Task(fate.Id, fate.Name), new Combat.Recheck()],
+                    Tasks = [new FateStep.Task(fate.Id, fate.Name), new Combat.Recheck()],
                     Count = () => Finished - finished,
                 };
             }
 
             _quietSince ??= DateTime.Now;
             if (zones.Count == 1 || DateTime.Now - _quietSince < QuietLimit)
-                return new(_L("Waiting for a FATE")) { Tasks = [.. before, new FateStep.Wait(TimeSpan.FromSeconds(10))] };
+                return new(_L("Waiting for a FATE")) { Tasks = [new FateStep.Wait(TimeSpan.FromSeconds(10))] };
         }
 
         _zone = zones.IndexOf(here) is >= 0 and var index ? index + 1 : 0;
         uint next = zones[_zone % zones.Count];
-        if (AetheryteIn(next) is not { } aetheryte)
-            return null;
-
-        return new(_LF("Going to {0}", TerritoryData.GetNameAndId(next)))
-        {
-            Tasks = [.. before, new Travel.Task(next, aetheryteData.Locations[aetheryte], null, Arrival)],
-        };
+        return zoneEntry.TravelTo(next) is not { } travel ? null
+            : new(_LF("Going to {0}", TerritoryData.GetNameAndId(next))) { Tasks = [travel] };
     }
 
     private bool ShouldAvoid(ushort fateId) => _avoid.TryGetValue(fateId, out DateTime until) && DateTime.Now < until;
