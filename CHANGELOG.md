@@ -1,3 +1,7 @@
+- Bug fix: Melee jobs and tanks no longer stay at a distance and only throw things. When the combat plugin doesn't walk up to the enemy, the plugin does it after 1.5 seconds.
+- New feature: In fights outside of duties it uses Second Wind, Bloodbath and Rampart when your health gets low. In an emergency it also drinks the best healing potion in your bags, in quest battles too. You can turn the potions off in the settings.
+- Improvement: It rests until your health is back before it starts a quest's fight.
+- Improvement: When you are defeated, the run log says by which enemies, how long the fight took and how long you were too far away to attack.
 - Improvement: All the fixes from Questionable 16.1.0.5 are in, fitted to the route recovery of this plugin:
 - Bug fix: No more stops with "There is no free spot near the NPC", and no more standing too far away from NPCs on steps, ledges, balconies or in the water.
 - Bug fix: On the way to a quest NPC, the plugin no longer goes to the wrong side of a wall or the floor below first.

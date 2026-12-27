@@ -55,6 +55,7 @@ internal sealed class CombatController : IDisposable
     private DateTime? _noTargetSince;
     private bool _noTargetLogged;
     private readonly FightWatch _fightWatch = new();
+    private readonly ReachWatch _reachWatch = new();
 
     public CombatController(
         IEnumerable<ICombatModule> combatModules,
@@ -89,6 +90,7 @@ internal sealed class CombatController : IDisposable
     }
 
     public bool IsRunning => _currentFight != null;
+    public bool IsOutOfReach => _reachWatch.IsOut;
 
     private static readonly Dictionary<ECombatModule, (string Name, string InternalName)> CombatPlugins = new()
     {
@@ -168,6 +170,7 @@ internal sealed class CombatController : IDisposable
             _noTargetSince = null;
             _noTargetLogged = false;
             _fightWatch.Begin();
+            _reachWatch.Begin();
             ResetTracking();
             _pendingCleanup = null;
             return true;
@@ -251,7 +254,7 @@ internal sealed class CombatController : IDisposable
             else if (!nextTarget.Equals(target) && (nextTargetPriority > currentTargetPriority || currentTargetPriority == 0))
                 SetTarget(nextTarget);
             // Another enemy may be nearer, but this one is fought to the end.
-            else if (!IsMovingOrShouldMove(target))
+            else if (!ClosesIn(target) && !IsMovingOrShouldMove(target))
                 _currentFight!.Module.Update(target);
         }
         else
@@ -666,6 +669,47 @@ internal sealed class CombatController : IDisposable
 
         return false;
     }
+
+    // Melee fighters otherwise only throw things (939).
+    private bool ClosesIn(IGameObject target)
+    {
+        if (_currentFight is not { Module.MovesPlayer: true } fight || _objectTable[0] is not IPlayerCharacter player || _condition[ConditionFlag.Mounted])
+            return false;
+
+        float distance = Vector3.Distance(player.Position, target.Position);
+        float size = player.HitboxRadius + target.HitboxRadius;
+        float reach = ReachOf(player.ClassJob.ValueNullable?.Role ?? 0);
+        if (!ModuleWalks(movesPlayer: true, fight.Data.SpawnType == EEnemySpawnType.FateEnemies, distance) ||
+            !_reachWatch.NeedsWalk(target.GameObjectId, distance - size, reach, player.IsCasting || MayDodge(player.Position), DateTime.Now))
+            return false;
+
+        _logger.LogInformation("The combat plugin stays {Distance:0.0} yalms away from {Target}, walking up to it", distance - size, target.Name);
+        try
+        {
+            _movementController.NavigateTo(EMovementType.Combat, dataId: null, target.Position, new()
+            {
+                StopDistance = reach - 0.5f + size,
+                VerticalStopDistance = float.MaxValue,
+                TargetId = target.GameObjectId,
+                Optional = true,
+            });
+        }
+        catch (MovementController.PathfindingException e)
+        {
+            _logger.LogWarning(e, "Couldn't walk up to the enemy");
+            return false;
+        }
+
+        return true;
+    }
+
+    // Tanks and melee need to stand beside the enemy.
+    internal static float ReachOf(byte role) => role is 3 or 4 ? 25 : 3;
+
+    // The combat plugin stays out of an area on purpose while something is cast at it.
+    private bool MayDodge(Vector3 position) => _objectTable.OfType<IBattleNpc>().Any(x =>
+        x.IsCasting && x.StatusFlags.HasFlag(StatusFlags.InCombat) && Vector3.Distance(x.Position, position) < ModuleRange(fate: false) &&
+        Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(x.CastActionId) is { CastType: > 1 });
 
     // Boss Mod only plans 30y around the player (1122), but all of a FATE, where a route of ours fights its movement and fails (1204).
     internal static float ModuleRange(bool fate) => fate ? MaxTargetRange : 30f;

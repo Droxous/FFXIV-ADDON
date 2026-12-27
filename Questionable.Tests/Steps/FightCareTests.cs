@@ -1,0 +1,52 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using Questionable.Controller;
+using Questionable.Controller.Steps.Interactions;
+using Questionable.Controller.Steps.Shared;
+using Xunit;
+using EHeal = Questionable.Controller.FightCare.EHeal;
+
+namespace Questionable.Tests.Steps;
+
+public sealed class FightCareTests
+{
+    [Theory]
+    [InlineData(Job.DRG, 41, 0.9f, 3, false, new EHeal[0])]
+    [InlineData(Job.DRG, 41, 0.6f, 3, false, new[] { EHeal.Bloodbath })]
+    [InlineData(Job.LNC, 10, 0.4f, 1, false, new[] { EHeal.SecondWind })]
+    [InlineData(Job.DRG, 41, 0.3f, 3, false, new[] { EHeal.Bloodbath, EHeal.SecondWind, EHeal.Potion })]
+    [InlineData(Job.PLD, 41, 0.75f, 3, false, new[] { EHeal.Rampart })]
+    [InlineData(Job.PLD, 41, 0.75f, 1, false, new EHeal[0])]
+    [InlineData(Job.BLM, 41, 0.3f, 1, false, new[] { EHeal.Potion })]
+    [InlineData(Job.DRG, 41, 0.3f, 1, true, new[] { EHeal.Potion })]
+    internal void LowHealth_PicksHeals(Job job, int level, float health, int attackers, bool questBattle, EHeal[] expected) =>
+        Assert.Equal(expected, FightCare.Wanted(health, attackers, job, level, questBattle));
+
+    [Theory]
+    [InlineData(0.32f, 160u, 2000u, 160u)]
+    [InlineData(0.2f, 8800u, 2000u, 400u)]
+    public void Potion_LimitedByShareAndMost(float share, uint most, uint maxHealth, uint expected) =>
+        Assert.Equal(expected, FightCare.Restored(share, most, maxHealth));
+
+    [Fact]
+    public void Defeat_SaysHowItWent() =>
+        Assert.Equal("Defeated as DRG level 41 after 38 s. Enemies: Ixal (40), Ixal (41). Too far away to attack for 30 s.",
+            FightCare.Describe(new("DRG", 41, ["Ixal (40)", "Ixal (41)"], 38, 30)));
+
+    [Theory]
+    [InlineData(0.8f, false, 0, false)]
+    [InlineData(0.6f, false, 0, true)]
+    [InlineData(0.9f, true, 10, true)]
+    [InlineData(0.96f, true, 10, false)]
+    [InlineData(0.5f, true, 41, false)]
+    public void Rest_UntilHealthy(float health, bool resting, int seconds, bool expected) =>
+        Assert.Equal(expected, Rest.IsNeeded(health, resting, TimeSpan.FromSeconds(seconds)));
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(2, 3)]
+    [InlineData(3, 25)]
+    [InlineData(4, 25)]
+    public void Reach_DependsOnRole(byte role, float expected) => Assert.Equal(expected, CombatController.ReachOf(role));
+}
