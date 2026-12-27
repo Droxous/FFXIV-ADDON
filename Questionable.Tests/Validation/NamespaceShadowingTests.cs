@@ -10,8 +10,8 @@ public class NamespaceShadowingTests
     public void MainAssembly_HasNoTypesInModelNamespace()
     {
         // Reflection needs the game's files, so read the metadata instead.
-        string path = Path.Combine(AppContext.BaseDirectory, "Questionable.dll");
-        Assert.True(File.Exists(path), $"Questionable.dll not found at {path}");
+        string path = Path.Combine(AppContext.BaseDirectory, "Tireless.dll");
+        Assert.True(File.Exists(path), $"Tireless.dll not found at {path}");
 
         using FileStream stream = File.OpenRead(path);
         using PEReader pe = new PEReader(stream);

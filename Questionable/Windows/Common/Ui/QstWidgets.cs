@@ -181,7 +181,7 @@ internal static class QstWidgets
 
     private static readonly string Version = $"v{typeof(QstWidgets).Assembly.GetName().Version!.ToString(4)}";
 
-    public static Genesis.MenuTexts MenuTexts => new("Questionable", _L("Search settings"), _L("No settings found"),
+    public static Genesis.MenuTexts MenuTexts => new(Brand.Name, _L("Search settings"), _L("No settings found"),
         _L("Collapse menu"), _L("Expand menu"), _L("Widen the window to search settings"));
 
     public static Genesis.SideMenu.PageScope MenuPage(Genesis.SideMenu menu, string title, Action? themeChanged = null)

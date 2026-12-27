@@ -427,16 +427,11 @@ internal sealed class GeneralConfigComponent : ConfigComponent
 
     private void DrawRecovery()
     {
-        using IDisposable section = QstWidgets.Section(_L("Recovery and reports"));
+        using IDisposable section = QstWidgets.Section(_L("Recovery"));
         DrawNumber(_L("Deaths on one step before stopping"),
             () => Configuration.General.DeathLimit,
             value => Configuration.General.DeathLimit = value, 1, 10,
             help: _L("After a death Questionable returns and retries the step; it stops once you die this many times on the same step."));
-
-        DrawSwitch(_L("Share quest results to help fix paths"),
-            () => Configuration.Reports.Share == true,
-            value => Configuration.Reports.Share = value,
-            _L("After each quest Questionable runs, it sends whether the path worked. If it stopped, also the step, what went wrong, plugin versions and its last ten actions. When a quest errors, it also uploads the troubleshooting zip (Questionable's logs and settings, with your character names removed), kept for 30 days. Never your account or IP address. Reports are kept for 180 days."));
     }
 
     private void DrawOptionalQuests()
@@ -612,11 +607,6 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                 () => Configuration.PathData.AutoUpdate,
                 value => Configuration.PathData.AutoUpdate = value,
                 _L("Downloads newer quest/gathering paths without needing a full plugin update."));
-
-            DrawCheck(_L("Show community quest results"),
-                () => Configuration.Reports.ShowCounts,
-                value => Configuration.Reports.ShowCounts = value,
-                _L("Shows how often each quest's path worked for others in the last 30 days: green works, orange needs more reports, red has problems, grey has no data. Sends nothing about you."));
 
             if (ImGui.Button(_L("Check for path updates now")))
                 _pathDataUpdater.CheckForUpdatesManually();

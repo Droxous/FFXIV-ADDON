@@ -9,7 +9,7 @@ namespace Questionable.Controller;
 internal sealed class CommandHandler : IDisposable
 {
     public const ushort TagColor = 576;
-    public static readonly string MessageTag = $"QST v{typeof(QuestionablePlugin).Assembly.GetName().Version!.ToString(4)}";
+    public static readonly string MessageTag = $"{Brand.Name} v{typeof(QuestionablePlugin).Assembly.GetName().Version!.ToString(4)}";
     private readonly IChatGui _chatGui;
     private readonly IClientState _clientState;
 
@@ -116,11 +116,16 @@ internal sealed class CommandHandler : IDisposable
         {
             HelpMessage = string.Join($"{Environment.NewLine}\t", help)
         });
+        _commandManager.AddHandler(Brand.Command, new(ProcessCommand)
+        {
+            HelpMessage = _L("Same as /qst"),
+        });
     }
 
     public void Dispose()
     {
         _commandManager.RemoveHandler("/qst");
+        _commandManager.RemoveHandler(Brand.Command);
         _clientState.Logout -= OnLogout;
     }
 

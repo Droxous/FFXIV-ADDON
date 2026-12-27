@@ -34,6 +34,7 @@ internal sealed class QuestReporter
     private readonly DalamudLinkPayload? _reportLink;
     private readonly ConditionalWeakTable<QuestRoot, string> _fingerprints = new();
     private readonly HashSet<ElementId> _problemSent = [];
+    private readonly bool _connected = true;
     private EProblemKind? _pending;
     private ReportApi.Body? _offered;
     private readonly object _statusLock = new();
@@ -53,6 +54,7 @@ internal sealed class QuestReporter
             () => ProfileController.CurrentContentId, logger,
             pluginInterface, chatGui)
     {
+        _connected = ReportApi.HasServer;
     }
 
     internal QuestReporter(Configuration configuration, Func<ReportApi.Body, Task<bool>> send,
@@ -77,7 +79,7 @@ internal sealed class QuestReporter
         _reportLink = chatGui?.AddChatLinkHandler(ReportLinkId, (_, _) => SendOffered());
     }
 
-    private bool Sharing => _configuration.Reports.Share == true;
+    private bool Sharing => _connected && _configuration.Reports.Share == true;
 
     public void Problem(EProblemKind kind) => _pending = kind;
 
@@ -267,7 +269,7 @@ internal sealed class QuestReporter
 
     private void Offer(ReportApi.Body body)
     {
-        if (_chatGui == null || _reportLink == null)
+        if (!_connected || _chatGui == null || _reportLink == null)
             return;
 
         _offered = body;

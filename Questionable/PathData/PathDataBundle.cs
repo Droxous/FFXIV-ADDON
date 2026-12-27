@@ -14,6 +14,12 @@ internal static class PathDataBundle
         PropertyNameCaseInsensitive = true,
     };
 
+    // The quest paths this build shipped with.
+    public static ZipArchive? OpenBuiltIn() =>
+        typeof(PathDataBundle).Assembly.GetManifestResourceStream("Questionable.PathData.paths.zip") is { } stream
+            ? new ZipArchive(stream, ZipArchiveMode.Read)
+            : null;
+
     public static string GetDirectory(IDalamudPluginInterface pluginInterface) =>
         Path.Combine(pluginInterface.ConfigDirectory.FullName, "PathData");
 

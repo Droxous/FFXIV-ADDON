@@ -22,7 +22,7 @@ internal sealed class NotificationMasterIpc(IDalamudPluginInterface pluginInterf
         PlaySound(config.Sound);
 
         if (config.ShowTrayMessage)
-            _api.DisplayTrayNotification("Questionable", message);
+            _api.DisplayTrayNotification(Brand.Name, message);
 
         if (config.FlashTaskbar)
             _api.FlashTaskbarIcon();

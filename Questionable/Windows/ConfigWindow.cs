@@ -224,7 +224,7 @@ internal sealed class ConfigWindow
             case "Profiles": _profilesConfigComponent.Draw(); break;
             case "Plugins": _pluginConfigComponent.DrawPage(); break;
             case "Advanced": _debugConfigComponent.Draw(); break;
-            case "About": PunishLib.ImGuiMethods.AboutTab.Draw("Questionable"); break;
+            case "About": AboutPage.Draw(); break;
         }
     }
 }

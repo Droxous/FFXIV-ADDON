@@ -25,7 +25,6 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
     private readonly QuestController _questController;
     private readonly QuickAccessComponent _quickAccessComponent;
     private readonly RemainingTasksComponent _remainingTasksComponent;
-    private readonly ReportWarningComponent _reportWarningComponent;
     private readonly TerritoryData _territoryData;
     private readonly PluginConfigComponent _pluginConfigComponent;
 
@@ -45,14 +44,13 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
         CreationUtilsComponent creationUtilsComponent,
         QuickAccessComponent quickAccessComponent,
         RemainingTasksComponent remainingTasksComponent,
-        ReportWarningComponent reportWarningComponent,
         IFramework framework,
         InteractionUiController interactionUiController,
         ConfigWindow configWindow,
         JournalProgressWindow journalProgressWindow,
         QueueComponent queueComponent,
         PluginConfigComponent pluginConfigComponent)
-        : base((configuration.Advanced.Debug ? "(!) " : "") + $"QST v{PluginVersion.ToString(4)}###Questionable",
+        : base((configuration.Advanced.Debug ? "(!) " : "") + $"{Brand.Name} v{PluginVersion.ToString(4)}###Questionable",
             ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoFocusOnAppearing)
     {
         _pluginInterface = pluginInterface;
@@ -67,7 +65,6 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
         _creationUtilsComponent = creationUtilsComponent;
         _quickAccessComponent = quickAccessComponent;
         _remainingTasksComponent = remainingTasksComponent;
-        _reportWarningComponent = reportWarningComponent;
         _framework = framework;
         _interactionUiController = interactionUiController;
         _pluginConfigComponent = pluginConfigComponent;
@@ -167,12 +164,6 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
     {
         try
         {
-            if (_configuration.Reports.Share == null)
-            {
-                using (QstWidgets.Card(highlighted: true))
-                    _reportWarningComponent.Draw();
-            }
-
             List<string> notices = [];
             string missing = _pluginConfigComponent.MissingRequiredPlugins();
             if (missing.Length != 0)

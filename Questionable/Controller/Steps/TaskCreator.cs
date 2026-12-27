@@ -44,7 +44,7 @@ internal sealed class TaskCreator
                 !prevSequence.Steps.Any(x => x is { InteractionType: EInteractionType.Duty or EInteractionType.SinglePlayerDuty }))
             {
                 _chatGui.PrintError(
-                    _LF("Path for quest '{0}' ({1}) does not contain sequence {2}, please report this: https://github.com/PunishXIV/Questionable/discussions/20", quest.Info.Name, quest.Id, sequenceNumber),
+                    _LF("Path for quest '{0}' ({1}) does not contain sequence {2}.", quest.Info.Name, quest.Id, sequenceNumber),
                     CommandHandler.MessageTag, CommandHandler.TagColor);
             }
 

@@ -80,7 +80,7 @@ internal sealed class QuestRegistry : IDisposable
         _cfcSteps.Clear();
         _lowPriorityCfcQuests.Clear();
 
-        if (!LoadFromBundle())
+        if (!LoadFromBundle() && !LoadBuiltIn())
             _logger.LogWarning("Bundled quests were not loaded, we have no quests!");
         bool withProject = _configuration.Advanced.Debug || Svc.PluginInterface.IsDev
 #if DEBUG
@@ -275,27 +275,7 @@ internal sealed class QuestRegistry : IDisposable
                 return false;
             }
 
-            int loaded = 0, failed = 0;
-            foreach (ZipArchiveEntry entry in archive.Entries)
-            {
-                if (!entry.FullName.StartsWith(PathDataBundle.QuestPathPrefix, StringComparison.Ordinal) ||
-                    !entry.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                try
-                {
-                    using Stream stream = entry.Open();
-                    LoadQuestFromStream(entry.Name, stream, Quest.ESource.DownloadedBundle);
-                    ++loaded;
-                }
-                catch (Exception e)
-                {
-                    ++failed;
-                    _logger.LogWarning(e, "Failed to load quest '{Entry}' from downloaded bundle (skipped)",
-                        entry.FullName);
-                }
-            }
-
+            (int loaded, int failed) = LoadFromArchive(archive, Quest.ESource.DownloadedBundle);
             _logger.LogInformation("Loaded {Loaded} quests from downloaded path bundle (data version {DataVersion}){Failed}",
                 loaded, manifest.DataVersion, failed > 0 ? string.Create(CultureInfo.InvariantCulture, $", {failed} skipped") : string.Empty);
         }
@@ -305,6 +285,50 @@ internal sealed class QuestRegistry : IDisposable
             return false;
         }
         return true;
+    }
+
+    private bool LoadBuiltIn()
+    {
+        try
+        {
+            using ZipArchive? archive = PathDataBundle.OpenBuiltIn();
+            if (archive == null)
+                return false;
+
+            (int loaded, int failed) = LoadFromArchive(archive, Quest.ESource.Assembly);
+            _logger.LogInformation("Loaded {Loaded} built-in quests, {Failed} skipped", loaded, failed);
+            return loaded > 0;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to load the built-in quest paths");
+            return false;
+        }
+    }
+
+    private (int Loaded, int Failed) LoadFromArchive(ZipArchive archive, Quest.ESource source)
+    {
+        int loaded = 0, failed = 0;
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            if (!entry.FullName.StartsWith(PathDataBundle.QuestPathPrefix, StringComparison.Ordinal) ||
+                !entry.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            try
+            {
+                using Stream stream = entry.Open();
+                LoadQuestFromStream(entry.Name, stream, source);
+                ++loaded;
+            }
+            catch (Exception e)
+            {
+                ++failed;
+                _logger.LogWarning(e, "Failed to load quest '{Entry}' from the path bundle (skipped)",
+                    entry.FullName);
+            }
+        }
+        return (loaded, failed);
     }
 
     private void LoadCfcIds()
