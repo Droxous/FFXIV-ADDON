@@ -27,6 +27,7 @@ internal sealed class RunSummary : IDisposable
     private readonly ICondition _condition;
     private readonly IFramework _framework;
     private readonly RunLog _runLog;
+    private readonly PhoneAlert _phoneAlert;
     private readonly IDutyState.DutyCompletedDelegate _dutyCompleted;
 
     private DateTime? _startedAt;
@@ -43,7 +44,7 @@ internal sealed class RunSummary : IDisposable
     private Totals? _totals;
 
     public RunSummary(QuestController questController, FateHunt fateHunt, IQuestGameState gameState, IDataManager dataManager,
-        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog)
+        IDutyState dutyState, IClientState clientState, ICondition condition, IFramework framework, RunLog runLog, PhoneAlert phoneAlert)
     {
         _questController = questController;
         _fateHunt = fateHunt;
@@ -54,8 +55,10 @@ internal sealed class RunSummary : IDisposable
         _condition = condition;
         _framework = framework;
         _runLog = runLog;
+        _phoneAlert = phoneAlert;
         _dutyCompleted = _ => _duties++;
 
+        _phoneAlert.Summary = () => Text;
         _questController.QuestCompleted += OnQuestCompleted;
         _dutyState.DutyCompleted += _dutyCompleted;
         _framework.Update += Update;
@@ -68,6 +71,7 @@ internal sealed class RunSummary : IDisposable
 
     public void Dispose()
     {
+        _phoneAlert.Summary = null;
         _questController.QuestCompleted -= OnQuestCompleted;
         _dutyState.DutyCompleted -= _dutyCompleted;
         _framework.Update -= Update;

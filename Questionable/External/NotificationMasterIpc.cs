@@ -3,7 +3,7 @@
 namespace Questionable.External;
 
 [RegisterSingleton]
-internal sealed class NotificationMasterIpc(IDalamudPluginInterface pluginInterface, Configuration configuration) : Ipc
+internal sealed class NotificationMasterIpc(IDalamudPluginInterface pluginInterface, Configuration configuration, PhoneAlert phoneAlert) : Ipc
 {
     public override string InternalName => "NotificationMaster";
     public override bool IsReady() => IpcInvoke.SafeFunc(() => IsLoaded() && Enabled, fallback: false);
@@ -16,6 +16,8 @@ internal sealed class NotificationMasterIpc(IDalamudPluginInterface pluginInterf
     public void Notify(string message)
     {
         var config = configuration.Notifications;
+        if (config.Enabled)
+            _ = phoneAlert.Send(message);
         if (!config.Enabled || !Enabled || config.OnlyWhenUnfocused && _api.IsGameWindowActivated())
             return;
 

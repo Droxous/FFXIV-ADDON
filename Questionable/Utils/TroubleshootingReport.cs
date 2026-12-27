@@ -160,6 +160,8 @@ internal static class TroubleshootingReport
             ("Duties", configuration.Duties, defaults.Duties),
             ("QuestBattles", configuration.SinglePlayerDuties, defaults.SinglePlayerDuties),
             ("Notifications", configuration.Notifications, defaults.Notifications),
+            ("Recovery", configuration.Recovery, defaults.Recovery),
+            ("Plan", configuration.Plan, defaults.Plan),
             ("Advanced", configuration.Advanced, defaults.Advanced),
         ];
 
