@@ -31,6 +31,18 @@ public sealed class DailiesPlanTests
     }
 
     [Fact]
+    public void Fate_WaitsUntilRestIsDone()
+    {
+        var plan = new DailiesPlan([EAlliedSociety.Kobolds]);
+        var fate = Daily(1, EAlliedSociety.Kobolds, accepted: true, sequence: 255) with { NeedsFate = true, WorkLeft = true };
+        var other = Daily(2, EAlliedSociety.Kobolds, accepted: true, sequence: 255, x: 500);
+
+        Assert.Equal(other, plan.Choose([fate, other], 12, 154, Vector3.Zero));
+        plan.Complete(other.Id);
+        Assert.Equal(fate, plan.Choose([fate, other], 12, 154, Vector3.Zero));
+    }
+
+    [Fact]
     public void Preview_BlockedRankUpStopsDailies()
     {
         var plan = new DailiesPlan([EAlliedSociety.Pelupelu]);

@@ -75,7 +75,7 @@ internal sealed class FateHunt(
         return zoneEntry.RoundTo(next);
     }
 
-    private bool ShouldAvoid(ushort fateId) => _avoid.TryGetValue(fateId, out DateTime until) && DateTime.Now < until;
+    internal bool ShouldAvoid(ushort fateId) => _avoid.TryGetValue(fateId, out DateTime until) && DateTime.Now < until;
 
     private List<FatePick.Option> Options()
     {
@@ -85,10 +85,12 @@ internal sealed class FateHunt(
         return
         [
             .. fateTable.Where(x => x.State == FateState.Running)
-                .Select(x => new FatePick.Option(x.FateId, x.Name.TextValue, x.Level, x.Progress, x.TimeRemaining, x.HasBonus,
-                    Vector3.Distance(x.Position, here), FateDelivery.ItemOf(x) != 0, IsForCrafters(x))),
+                .Select(x => OptionFor(x, here)),
         ];
     }
+
+    internal FatePick.Option OptionFor(IFate fate, Vector3 from) => new(fate.FateId, fate.Name.TextValue, fate.Level, fate.Progress,
+        fate.TimeRemaining, fate.HasBonus, Vector3.Distance(fate.Position, from), FateDelivery.ItemOf(fate) != 0, IsForCrafters(fate));
 
     // The Firmament's and Cosmic Exploration's: crafters and gatherers bring materials there.
     private static bool IsForCrafters(IFate fate) =>

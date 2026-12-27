@@ -149,12 +149,31 @@ public sealed class DailiesSafetyTests
         Assert.False(_functions.KeepDaily(quest, 2));
     }
 
+    private Quest LoadDisabled(bool repeatable = false)
+    {
+        Quest quest = Load(1336, EAlliedSociety.Kobolds, repeatable);
+        quest.Root.Disabled = true;
+        quest.FindSequence(0)!.Steps.Insert(0, new QuestStep { InteractionType = EInteractionType.Instruction });
+        return quest;
+    }
+
+    [Fact]
+    public void FateDaily_IsAutomatic()
+    {
+        foreach (ushort id in SocietyFates.All.Keys)
+        {
+            Quest quest = Load(id, EAlliedSociety.Kobolds, repeatable: true);
+            Assert.True(_functions.CanQueueSociety(quest.Id));
+            Assert.False(QuestFunctions.NeedsPlayer(quest, autoSnipe: false));
+            QuestStep fate = Assert.Single(quest.AllSteps(), x => SocietyFates.IsStep(quest.Id, x.Step)).Step;
+            Assert.Equal(SocietyFates.Of(quest.Id)!.ItemId, fate.ItemId);
+        }
+    }
+
     [Fact]
     public void DisabledFate_IsNotAutomatic()
     {
-        Quest quest = Load(1336, EAlliedSociety.Kobolds);
-        Assert.True(quest.Root.Disabled);
-        Assert.Equal(EInteractionType.Instruction, quest.FindSequence(0)!.Steps[0].InteractionType);
+        Quest quest = LoadDisabled();
         Assert.False(_functions.CanQueueSociety(quest.Id));
         Assert.Contains("disabled", DailiesController.GetBlockReason(quest, (QuestInfo)quest.Info, false, true)!, System.StringComparison.Ordinal);
         Assert.NotNull(quest.FindSequence(0));
@@ -163,7 +182,7 @@ public sealed class DailiesSafetyTests
     [Fact]
     public void DisabledFate_AcceptOnlySkipsNotice()
     {
-        Quest quest = Load(1336, EAlliedSociety.Kobolds, repeatable: true);
+        Quest quest = LoadDisabled(repeatable: true);
         var registry = (QuestRegistry)RuntimeHelpers.GetUninitializedObject(typeof(QuestRegistry));
         typeof(QuestRegistry).GetField("_quests", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(registry, new Dictionary<ElementId, Quest> { [quest.Id] = quest });
@@ -182,7 +201,7 @@ public sealed class DailiesSafetyTests
     [Fact]
     public void DisabledFate_TurnInOnceDone()
     {
-        Quest quest = Load(1336, EAlliedSociety.Kobolds, repeatable: true);
+        Quest quest = LoadDisabled(repeatable: true);
         Assert.False(_functions.OnlyTurnInLeft(quest, 255));
         _state.Accepted.Add(1336);
         Assert.False(_functions.OnlyTurnInLeft(quest, 255));

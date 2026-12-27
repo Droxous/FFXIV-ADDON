@@ -12,6 +12,8 @@ internal static class Combat
         {
             if (step.InteractionType != EInteractionType.Combat)
                 yield break;
+            if (SocietyFates.IsStep(quest.Id, step))
+                yield break;
             if (!step.EnemySpawnType.HasValue)
                 throw new ArgumentException($"{nameof(step.EnemySpawnType)} is missing", nameof(step));
 

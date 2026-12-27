@@ -137,6 +137,7 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskFactoryAndExecutor<Combat.Task, Combat.Factory, Combat.Executor>();
         serviceCollection.AddTaskExecutor<Combat.Recheck, Combat.RecheckExecutor>();
         serviceCollection.AddTaskFactoryAndExecutor<Meld.Task, Meld.Factory, Meld.Executor>();
+        serviceCollection.AddTaskFactoryAndExecutor<SocietyFate.Task, SocietyFate.Factory, SocietyFate.Executor>();
         serviceCollection.AddTaskFactoryAndExecutor<TrialLeve.Accept, TrialLeve.Factory, TrialLeve.AcceptExecutor>();
         serviceCollection
             .AddTaskFactoryAndExecutor<Duty.OpenDutyFinderTask, Duty.Factory, Duty.OpenDutyFinderExecutor>();

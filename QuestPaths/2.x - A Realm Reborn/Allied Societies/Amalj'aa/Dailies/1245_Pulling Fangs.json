@@ -1,17 +1,12 @@
 ﻿{
   "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
   "Author": "skiaz",
-  "Disabled": true,
-  "Comment": "This is a FATE Allied Society Quest\nThere are other FATEs that spawn in the\narea that may need to be cleared first\nbefore the correct FATE will spawn.\nThis quest requires manual interaction.",
+  "Comment": "Needs the FATE \"Quenching the Flame\". Waits up to 20 minutes for it and does other FATEs nearby meanwhile.",
   "QuestSequence": [
     {
       "Sequence": 0,
       "TerritoryId": 146,
       "Steps": [
-        {
-          "InteractionType": "Instruction",
-          "Comment": "This quest path is disabled. By continuing, you acknowledge that it is currently unsupported."
-        },
         {
           "DataId": 1005552,
           "Position": [86.92553, 15.260843, -355.6889],
@@ -30,7 +25,15 @@
           "Position": [547.38745, 7.599617, -36.96097],
           "InteractionType": "Combat",
           "EnemySpawnType": "FateEnemies",
-          "KillEnemyDataIds": [2501]
+          "KillEnemyDataIds": [2501],
+          "ItemId": 7001,
+          "SkipConditions": {
+            "StepIf": {
+              "Item": {
+                "NotInInventory": false
+              }
+            }
+          }
         },
         {
           "DataId": 1005552,

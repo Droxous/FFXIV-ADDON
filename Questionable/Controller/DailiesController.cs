@@ -177,7 +177,7 @@ internal sealed class DailiesController(
                 entries.Add(new(id, society, info.IsRepeatable, accepted, ready && hasJob, info.AlliedSocietyRank,
                     sequence, target?.TerritoryId ?? 0, target?.Position, craftReady, blocked,
                     current?.Quest.Id == id && accepted && quest != null && questFunctions.KeepDaily(quest, sequence),
-                    info.IsRepeatable && info.AlliedSocietyRank == newRank, workLeft));
+                    info.IsRepeatable && info.AlliedSocietyRank == newRank, workLeft, SocietyFates.Of(id) != null));
             }
 
             if (locked && entries.Count == added && lockedReason != null)

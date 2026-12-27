@@ -134,7 +134,7 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 
 These parts depend on things that can only be checked in the game:
 
-- **FATEs:** picking enemies, level sync, and picking up and handing in items where a FATE asks for them. FATEs for crafters and gatherers are skipped.
+- **FATEs:** picking enemies, level sync, and picking up and handing in items where a FATE asks for them. FATEs for crafters and gatherers are skipped. Nine society quests wait up to 20 minutes for the FATE they need.
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.

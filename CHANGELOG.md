@@ -1,1 +1,1 @@
-- Feature: The 13 crafter class quests that want materia in a crafted piece, like "The Lance's Lesson", now attach it by themselves. The materia has to be in your bags and "Waking the Spirit" done; otherwise it stops and says what is missing.
+- Feature: Nine society quests that need a FATE, like "Pulling Fangs", are no longer left out. The plugin waits up to 20 minutes for the FATE, does others nearby meanwhile, and keeps these quests for last. If the FATE doesn't come up, dailies carry on without it.
