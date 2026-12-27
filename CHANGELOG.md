@@ -1,2 +1,2 @@
-- Change: Problem reports include the version, log lines and failed routes of Tireless Navigation, the fork of MappingTheRealm.
-- Bug fix: Installing missing plugins no longer adds MappingTheRealm next to Tireless Navigation. Both would answer the same calls.
+- Bug fix: Quest items that show up a moment after a fight are waited for instead of skipped, so you no longer have to reload the quest data to pick them up.
+- Bug fix: When all steps are done but the quest doesn't move on, what comes after the last fight or item is done again after 10 seconds, also in quest stages with a fight. After three tries without success it counts as a problem instead of going on forever.

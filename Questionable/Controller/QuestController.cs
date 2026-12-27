@@ -632,11 +632,14 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         ITask? task = _taskQueue.CurrentTaskExecutor?.CurrentTask;
         // After the last step the queue is empty, so IsRunning alone would never redo it.
         bool redoSequence = CurrentQuest is { Step: CompletedStep } finished && task == null &&
-                            StuckWatch.CanRedoSequence(finished.FindSequence());
+                            StuckWatch.RedoFrom(finished.FindSequence(), tries: 0) != null;
         if (AutomationType != EAutomationType.Automatic ||
             !(IsRunning || redoSequence) || CurrentQuest is not { } current || _objectTable[0] is not { } player)
         {
-            _stuckWatch.Reset();
+            if (AutomationType == EAutomationType.Manual)
+                _stuckWatch.Forget();
+            else
+                _stuckWatch.Reset();
             return false;
         }
 
@@ -646,7 +649,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         bool playerHandsIn = _configuration.Advanced.PreventQuestCompletion && stepType == EInteractionType.CompleteQuest;
         bool paused = playerHandsIn || IsStuckPaused() || !(redoSequence || StuckWatch.CanRetry(stepType, task));
         StuckWatch.EResult result = _stuckWatch.Update((current.Quest.Id, current.Sequence, current.Step),
-            task, player.Position, paused, maxTries);
+            task, player.Position, paused, maxTries, finished: redoSequence);
         if (result != StuckWatch.EResult.None && stepType == EInteractionType.CompleteQuest &&
             _gameFunctions.TurnInBlocker(current.Quest.Id) is { } blocker)
         {
@@ -665,9 +668,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                         Stop("Daily retry blocked");
                     return true;
                 }
-                _stopPolicy.ReportStuckRetry(current, _stuckWatch.Tries, maxTries);
+                _stopPolicy.ReportStuckRetry(current, _stuckWatch.Tries, maxTries, StuckWatch.DelayFor(redoSequence, _stuckWatch.Tries - 1));
                 if (redoSequence)
-                    current.SetStep(0);
+                    current.SetStep(StuckWatch.RedoFrom(current.FindSequence(), _stuckWatch.Tries) ?? 0);
                 ExecuteNextStep();
                 return true;
             case StuckWatch.EResult.Stop:
@@ -1570,11 +1573,11 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     {
         lock (_progressLock)
         {
-            if (CurrentQuest is { Step: CompletedStep } current && StuckWatch.CanRedoSequence(current.FindSequence()))
+            if (CurrentQuest is { Step: CompletedStep } current && StuckWatch.RedoFrom(current.FindSequence(), tries: 2) is { } step)
             {
                 _logger.LogInformation("Sequence {Sequence} of {QuestId} finished without the game moving on (game: {Progress}), redoing it",
                     current.Sequence, current.Quest.Id, _questFunctions?.GetQuestProgressInfo(current.Quest.Id)?.ToString() ?? "not accepted");
-                current.SetStep(0);
+                current.SetStep(step);
             }
         }
     }

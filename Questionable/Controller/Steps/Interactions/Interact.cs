@@ -90,6 +90,11 @@ internal static class Interact
         mounted && !isGatheringPoint && tries < MaxUnmountTries;
 
     internal static readonly TimeSpan PeaceWait = TimeSpan.FromSeconds(20);
+    internal static readonly TimeSpan ObjectWait = TimeSpan.FromSeconds(6);
+
+    // What a killed enemy leaves behind shows up a moment later. Other tasks look for something that may well be gone.
+    internal static bool WaitsForObject(EInteractionType type, TimeSpan waited) =>
+        type != EInteractionType.None && waited < ObjectWait;
 
     // Nobody talks to a character in combat, and that lasts a few seconds longer than the last enemy.
     // Many objects can be used all the same, so they are only waited for after a refusal.
@@ -225,6 +230,7 @@ internal static class Interact
         private int _busyTries;
         private bool _refusedInCombat;
         private DateTime? _peaceSince;
+        private DateTime? _missingSince;
         private string? _refused;
         private EInteractionState _interactionState = EInteractionState.None;
         private bool _needsUnmount;
@@ -261,7 +267,16 @@ internal static class Interact
 
             IGameObject? gameObject = gameFunctions.FindObjectByDataId(Task.DataId);
             if (gameObject == null)
-                return ETaskResult.StillRunning;
+                return _missingSince is { } since && !WaitsForObject(Task.InteractionType, DateTime.Now - since)
+                    ? SkipMissing()
+                    : ETaskResult.StillRunning;
+
+            if (_missingSince != null)
+            {
+                _missingSince = null;
+                logger.LogInformation("{DataId} is there now", Task.DataId);
+                return Prepare(gameObject) ? ETaskResult.StillRunning : ETaskResult.TaskComplete;
+            }
 
             if (WaitForPeace(gameObject))
                 return ETaskResult.StillRunning;
@@ -322,6 +337,12 @@ internal static class Interact
 
             TriggerInteraction(gameObject);
             return ETaskResult.StillRunning;
+        }
+
+        private ETaskResult SkipMissing()
+        {
+            logger.LogWarning("No game object with dataId {DataId}, going on without it", Task.DataId);
+            return ETaskResult.TaskComplete;
         }
 
         private bool WaitForPeace(IGameObject gameObject)
@@ -613,6 +634,7 @@ internal static class Interact
             _busyTries = 0;
             _refusedInCombat = false;
             _peaceSince = null;
+            _missingSince = null;
             _refused = null;
             _landingTries = 0;
             _reportedStillMounted = false;
@@ -620,10 +642,17 @@ internal static class Interact
             IGameObject? gameObject = gameFunctions.FindObjectByDataId(Task.DataId);
             if (gameObject == null)
             {
-                logger.LogWarning("No game object with dataId {DataId}", Task.DataId);
-                return false;
+                bool waits = WaitsForObject(Task.InteractionType, TimeSpan.Zero);
+                logger.LogWarning("No game object with dataId {DataId}, waiting for it: {Waits}", Task.DataId, waits);
+                _missingSince = DateTime.Now;
+                return waits;
             }
 
+            return Prepare(gameObject);
+        }
+
+        private bool Prepare(IGameObject gameObject)
+        {
             if (!gameObject.IsTargetable && Task.SkipConditions is { Never: false, NotTargetable: true })
             {
                 logger.LogInformation("Not interacting with {DataId} because it is not targetable (but skippable)",
