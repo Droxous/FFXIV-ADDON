@@ -2,6 +2,7 @@
 // Initial version reviewed and owned by @Droxous
 using ECommons.ExcelServices;
 using Questionable.Controller.Steps.Activities;
+using Questionable.Windows.ConfigComponents;
 using PlanGoal = Questionable.Configuration.PlanGoal;
 
 namespace Questionable.Windows;
@@ -13,7 +14,6 @@ internal sealed class PlanWindow : LWindow
     private readonly Planner _planner;
     private readonly ClassJobUtils _classJobUtils;
     private readonly TerritoryData _territoryData;
-    private readonly AutoDutyProvider _autoDuty;
     private readonly RunLogWindow _runLogWindow;
     private readonly GatheringData _gatheringData;
     private readonly PriorityPresets _presets;
@@ -21,28 +21,36 @@ internal sealed class PlanWindow : LWindow
     private readonly PlanSchedule _schedule;
     private readonly FishGoal? _fish;
     private readonly TreasureMaps _treasureMaps;
+    private readonly DutyRuns _dutyRuns;
+    private readonly ItemOffers _offers;
+    private readonly PluginConfigComponent _plugins;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private List<uint> _food = [];
     private List<(uint ItemId, string Name)>? _crafts;
+    private List<(uint ItemId, string Name)>? _drops;
+    private List<(ItemOffers.Offer Offer, string Name)> _sold = [];
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
-        PlanSchedule schedule, TreasureMaps treasureMaps, IEnumerable<IGoalRunner> runners)
+        RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
+        PlanSchedule schedule, TreasureMaps treasureMaps, DutyRuns dutyRuns, ItemOffers offers, PluginConfigComponent plugins,
+        IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
         _planner = planner;
         _classJobUtils = classJobUtils;
         _territoryData = territoryData;
-        _autoDuty = autoDuty;
         _runLogWindow = runLogWindow;
         _gatheringData = gatheringData;
         _presets = presets;
         _nightCheck = nightCheck;
         _schedule = schedule;
         _treasureMaps = treasureMaps;
+        _dutyRuns = dutyRuns;
+        _offers = offers;
+        _plugins = plugins;
         _fish = runners.OfType<FishGoal>().FirstOrDefault();
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -131,6 +139,8 @@ internal sealed class PlanWindow : LWindow
                     change = () => goals.RemoveAt(index);
 
                 DrawState(goal);
+                if (goal.Enabled)
+                    _plugins.DrawMissing(goal);
                 if (_open == goal)
                     DrawGoalOptions(goal);
             }
@@ -149,7 +159,7 @@ internal sealed class PlanWindow : LWindow
         _nightCheck.Refresh();
     }
 
-    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot);
+    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot or EGoal.Aetherytes or EGoal.WondrousTails);
 
     private void DrawState(PlanGoal goal)
     {
@@ -203,7 +213,12 @@ internal sealed class PlanWindow : LWindow
                 DrawSideQuests(goal);
                 break;
 
+            case EGoal.Buy:
+                DrawBuy(goal);
+                break;
+
             case EGoal.Tomestones:
+            case EGoal.HuntingLog:
                 DrawJob(goal, fightersOnly: true);
                 break;
 
@@ -216,12 +231,17 @@ internal sealed class PlanWindow : LWindow
                 DrawJob(goal, LeveGoal.HasLeves, _L("Jobs are listed when they have a gearset. Crafters need Artisan, and Fisher needs Feesh."));
                 break;
 
+            case EGoal.Collectables:
+                DrawJob(goal, CollectablesGoal.Fits, _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh."));
+                DrawScrips(goal);
+                break;
+
             case EGoal.Command:
                 DrawCommand(goal);
                 return;
         }
 
-        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish))
+        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish or EGoal.Buy or EGoal.HuntingLog))
         {
             int count = goal.Count;
             if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
@@ -253,7 +273,8 @@ internal sealed class PlanWindow : LWindow
         }, help);
     }
 
-    private void DrawDungeon(PlanGoal goal) =>
+    private void DrawDungeon(PlanGoal goal)
+    {
         Genesis.Widgets.ComboRow(_L("Dungeon"), TerritoryData.CfcName(goal.DutyId) ?? _L("Pick one"), () =>
         {
             if (ImGui.IsWindowAppearing())
@@ -261,12 +282,72 @@ internal sealed class PlanWindow : LWindow
             ImGui.SetNextItemWidth(-1);
             ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
             foreach (TerritoryData.CfcData duty in _territoryData.AllCfcs
-                         .Where(x => x.Name.Length > 0 && _territoryData.HasDutySupport(x.Id) && _autoDuty.HasPath(x.Id) &&
-                                     x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase))
+                         .Where(x => _dutyRuns.IsOffered(x) && x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase))
                          .OrderBy(x => x.RequiredLevel))
                 if (ImGui.Selectable($"{duty.RequiredLevel}: {duty.Name}##{duty.Id}", goal.DutyId == duty.Id))
                     Set(() => goal.DutyId = duty.Id);
-        }, _L("Duties with Duty Support that AutoDuty has a path for."));
+        }, _configuration.Duties.RunUnsynced
+            ? _L("Duties that AutoDuty has a path for. Those without Duty Support are run unsynced, alone.")
+            : _L("Duties with Duty Support that AutoDuty has a path for. For older ones, allow unsynced runs in the duty settings."));
+
+        Genesis.Widgets.ComboRow(_L("Until you have"), goal.ItemId == 0 ? _L("Doesn't matter") : Svc.Data.ItemName(goal.ItemId), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _search = string.Empty;
+            if (ImGui.Selectable(_L("Doesn't matter"), goal.ItemId == 0))
+                Set(() => goal.ItemId = 0);
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
+            if (_search.Trim().Length < 3)
+                return;
+
+            _drops ??= [.. Svc.Data.GetExcelSheet<Lumina.Excel.Sheets.Item>().Select(x => (x.RowId, Name: x.Name.ExtractText())).Where(x => x.Name.Length > 0)];
+            foreach ((uint item, string name) in _drops
+                         .Where(x => x.Name.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)).Take(50))
+                if (ImGui.Selectable($"{name}##{item}", goal.ItemId == item))
+                    Set(() => (goal.ItemId, goal.ItemCount) = (item, 1));
+        }, _L("Runs the dungeon until this is in your bags or armoury. Which dungeon drops it is up to you."));
+        if (goal.ItemId != 0)
+            DrawAmount(goal);
+    }
+
+    private void DrawBuy(PlanGoal goal)
+    {
+        Genesis.Widgets.ComboRow(_L("Pay with"), goal.CurrencyId == 0 ? _L("Pick one") : BuyGoal.NameOf(goal.CurrencyId), () =>
+        {
+            foreach (uint currency in _offers.Currencies)
+                if (ImGui.Selectable($"{BuyGoal.NameOf(currency)}##{currency}", goal.CurrencyId == currency))
+                    Set(() => (goal.CurrencyId, goal.ItemId) = (currency, 0));
+        });
+        using (ImRaii.Disabled(goal.CurrencyId == 0))
+            Genesis.Widgets.ComboRow(_L("Item"), goal.ItemId == 0 ? _L("Pick one") : Svc.Data.ItemName(goal.ItemId), () =>
+            {
+                if (ImGui.IsWindowAppearing())
+                {
+                    _search = string.Empty;
+                    _sold = [.. _offers.For(goal.CurrencyId).OrderBy(x => x.Price).DistinctBy(x => x.ItemId)
+                        .Select(x => (x, Svc.Data.ItemName(x.ItemId))).OrderBy(x => x.Item2, StringComparer.CurrentCultureIgnoreCase)];
+                }
+
+                ImGui.SetNextItemWidth(-1);
+                ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
+                foreach ((ItemOffers.Offer offer, string name) in _sold
+                             .Where(x => x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase)).Take(50))
+                    if (ImGui.Selectable($"{name} ({offer.Price})##{offer.ItemId}", goal.ItemId == offer.ItemId))
+                        Set(() => goal.ItemId = offer.ItemId);
+            }, _L("The price is behind the name. Some shops only sell to you after a quest."));
+
+        if (goal.CurrencyId is not (0 or ItemOffers.Gil))
+        {
+            bool spends = BuyGoal.Spends(goal);
+            if (Genesis.Widgets.SwitchRow(_L("Only spend what would go over the limit"), ref spends,
+                    _L("Buys as many as it can once the currency is at 80% of what you can hold.")))
+                Set(() => goal.ItemCount = spends ? 0 : 99);
+        }
+
+        if (!BuyGoal.Spends(goal))
+            DrawAmount(goal);
+    }
 
     private void DrawItem(PlanGoal goal)
     {
@@ -361,6 +442,19 @@ internal sealed class PlanWindow : LWindow
         int count = goal.ItemCount;
         if (Genesis.Widgets.NumberRow(_L("Until you have"), ref count, 1, 9999, step: 10))
             Set(() => goal.ItemCount = count);
+    }
+
+    private void DrawScrips(PlanGoal goal)
+    {
+        string any = _L("Any");
+        Genesis.Widgets.ComboRow(_L("Which scrips"), goal.CurrencyId == 0 ? any : BuyGoal.NameOf(goal.CurrencyId), () =>
+        {
+            if (ImGui.Selectable(any, goal.CurrencyId == 0))
+                Set(() => goal.CurrencyId = 0);
+            foreach (uint scrip in ItemOffers.AllScrips)
+                if (ImGui.Selectable($"{BuyGoal.NameOf(scrip)}##{scrip}", goal.CurrencyId == scrip))
+                    Set(() => goal.CurrencyId = scrip);
+        }, _L("Orange scrips need level 100. Add a goal that buys items to spend them."));
     }
 
     private void DrawZone(PlanGoal goal) =>

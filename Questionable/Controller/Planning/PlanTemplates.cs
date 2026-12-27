@@ -13,19 +13,20 @@ internal static class PlanTemplates
     [
         new(_L("Story overnight"), _L("Quests all night, and levels in dungeons whenever the story needs it. After the story come the dungeon unlocks."),
             () => [new() { Kind = EGoal.Story }, new() { Kind = EGoal.SideQuests }]),
-        new(_L("Daily routine"), _L("Society dailies, Cactpot tickets, hunt bills, Custom Deliveries and the week's tomestones, then quests."),
+        new(_L("Daily routine"), _L("Society dailies, Cactpot tickets, hunt bills, Grand Company supplies, Custom Deliveries, Wondrous Tails and the week's tomestones, then quests."),
             () =>
             [
-                new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Cactpot }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Deliveries },
-                new() { Kind = EGoal.Tomestones }, new() { Kind = EGoal.Story },
+                new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Cactpot }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Supply },
+                new() { Kind = EGoal.Deliveries }, new() { Kind = EGoal.WondrousTails }, new() { Kind = EGoal.Tomestones }, new() { Kind = EGoal.Story },
             ]),
         new(_L("Level up"), _L("Levels your current job to 100 in dungeons and FATEs."),
             () => [new() { Kind = EGoal.LevelJob }]),
-        new(_L("Unlock everything"), _L("Dungeons, aether currents for flying, all jobs and Custom Deliveries."),
+        new(_L("Unlock everything"), _L("Dungeons, aether currents for flying, all jobs, Custom Deliveries, aetherytes, and Grand Company ranks with their hunting logs."),
             () =>
             [
                 Quests("DutyUnlocks"), Quests("AetherCurrents1"), Quests("AetherCurrents2"), Quests("AetherCurrents3"),
                 Quests("AetherCurrents4"), Quests("AetherCurrents5"), Quests("JobUnlocks"), Quests("CustomDeliveries"),
+                new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.HuntingLog },
             ]),
     ];
 

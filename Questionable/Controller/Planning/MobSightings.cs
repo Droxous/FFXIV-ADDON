@@ -24,6 +24,7 @@ internal sealed class MobSightings : IDisposable
 
     private readonly string? _file;
     private readonly HuntFunctions? _hunt;
+    private readonly HuntingLog? _log;
     private readonly IFramework? _framework;
     private readonly IClientState? _clientState;
     private readonly IObjectTable? _objectTable;
@@ -34,11 +35,12 @@ internal sealed class MobSightings : IDisposable
     private DateTime _nextSave;
     private bool _changed;
 
-    public MobSightings(IDalamudPluginInterface pluginInterface, HuntFunctions hunt, IFramework framework, IClientState clientState,
-        IObjectTable objectTable, ILogger<MobSightings> logger)
+    public MobSightings(IDalamudPluginInterface pluginInterface, HuntFunctions hunt, HuntingLog log, IFramework framework,
+        IClientState clientState, IObjectTable objectTable, ILogger<MobSightings> logger)
         : this(Path.Combine(pluginInterface.GetPluginConfigDirectory(), "mob-sightings.json"), logger)
     {
         _hunt = hunt;
+        _log = log;
         _framework = framework;
         _clientState = clientState;
         _objectTable = objectTable;
@@ -92,7 +94,7 @@ internal sealed class MobSightings : IDisposable
             return;
 
         foreach (IBattleNpc npc in _objectTable!.OfType<IBattleNpc>())
-            if (_hunt!.IsHunted(npc.NameId))
+            if (_hunt!.IsHunted(npc.NameId) || _log!.IsWanted(npc.NameId))
                 Add(_clientState.TerritoryType, npc.NameId, npc.Position);
 
         if (now < _nextSave)

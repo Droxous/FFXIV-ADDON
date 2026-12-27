@@ -54,6 +54,18 @@ internal sealed class JobLeveling(
         craftPick.Begin();
     }
 
+    // The job a goal fights with. An earlier goal may have left the player on a crafter.
+    public Job FighterFor(Configuration.PlanGoal goal)
+    {
+        if (goal.JobId != 0)
+            return (Job)goal.JobId;
+
+        Job start = StartJob ?? CurrentJob;
+        return !CombatController.CantFight(start) ? start
+            : !CombatController.CantFight(CurrentJob) ? CurrentJob
+            : classJobUtils.StoryJobToSwitchTo() ?? start;
+    }
+
     public static unsafe Job CurrentJob => (Job)PlayerState.Instance()->CurrentClassJobId;
 
     public static unsafe int LevelOf(Job job) => PlayerState.Instance()->GetClassJobLevel((int)job, shouldGetSynced: false);
@@ -84,15 +96,17 @@ internal sealed class JobLeveling(
             : GoalCheck.Blocked(_LF("No gearset found for {0}", job));
     }
 
+    public static GoalRound SwitchRound(Job job) => new(_LF("Switching to {0}", job))
+    {
+        Tasks = [new SwitchClassJob.Task(job), new EquipRecommended.EquipTask(), new WaitAtEnd.WaitDelay()],
+    };
+
     public GoalRound? CreateRound(Job wanted)
     {
         Job job = wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
         // The dungeon depends on the job's gear, so it's picked after the switch.
         if (job != CurrentJob)
-            return new(_LF("Switching to {0}", job))
-            {
-                Tasks = [new SwitchClassJob.Task(job), new EquipRecommended.EquipTask(), new WaitAtEnd.WaitDelay()],
-            };
+            return SwitchRound(job);
 
         int level = LevelOf(job);
         if (IsGatherer(job))

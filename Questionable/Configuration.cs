@@ -474,6 +474,8 @@ internal sealed class Configuration : IPluginConfiguration
         public uint TerritoryId { get; set; }
         public uint ItemId { get; set; }
         public int ItemCount { get; set; } = 99;
+        // What to pay with, as an item. 0: whatever a shop takes.
+        public uint CurrencyId { get; set; }
         // 0: no limit.
         public int Count { get; set; }
         public int Minutes { get; set; }

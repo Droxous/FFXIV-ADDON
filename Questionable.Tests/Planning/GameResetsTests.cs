@@ -17,6 +17,11 @@ public sealed class GameResetsTests
     public void Daily_IsAtThreePm(string now, string expected) => Assert.Equal(Utc(expected), GameResets.NextDaily(Utc(now)));
 
     [Theory]
+    [InlineData("2026-12-27 19:59", "2026-12-27 20:00")]
+    [InlineData("2026-12-27 20:00", "2026-12-28 20:00")]
+    public void Supply_IsAtEightPm(string now, string expected) => Assert.Equal(Utc(expected), GameResets.NextSupply(Utc(now)));
+
+    [Theory]
     [InlineData("2026-12-27 12:00", "2026-12-29 08:00")] // Sunday
     [InlineData("2026-12-29 07:59", "2026-12-29 08:00")]
     [InlineData("2026-12-29 08:00", "2027-01-05 08:00")]

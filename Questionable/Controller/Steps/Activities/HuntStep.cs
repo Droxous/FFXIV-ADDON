@@ -8,7 +8,8 @@ namespace Questionable.Controller.Steps.Activities;
 // Goes from spot to spot until the mark shows up, and kills as many as the bill wants.
 internal static class HuntStep
 {
-    internal sealed record Task(HuntFunctions.Mark Mark, HuntRoute Route) : ITask
+    // Left: how many are still to kill, when it isn't for a mark bill.
+    internal sealed record Task(HuntFunctions.Mark Mark, HuntRoute Route, Func<int>? Left = null) : ITask
     {
         public override string ToString() => $"Hunt({Mark.Name}, {Mark.Kills})";
     }
@@ -36,9 +37,11 @@ internal static class HuntStep
         private DateTime _nextWalk;
         private DateTime? _arrivedAt;
 
+        private int KillsLeft => Task.Left?.Invoke() ?? hunt.KillsLeft(Task.Mark);
+
         protected override bool Start()
         {
-            _left = hunt.KillsLeft(Task.Mark);
+            _left = KillsLeft;
             _walkingToSpot = false;
             _failedChases = 0;
             _chasing = null;
@@ -49,7 +52,7 @@ internal static class HuntStep
 
         public override ETaskResult Update()
         {
-            int left = hunt.KillsLeft(Task.Mark);
+            int left = KillsLeft;
             if (left != _left)
             {
                 logger.LogInformation("{Mark}: {Left} left", Task.Mark.Name, left);

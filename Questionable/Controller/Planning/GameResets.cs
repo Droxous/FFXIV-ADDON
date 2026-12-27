@@ -6,11 +6,17 @@ internal static class GameResets
 {
     private const int DailyHour = 15;
     private const int WeeklyHour = 8;
+    private const int SupplyHour = 20;
 
     // 15:00 UTC, every day.
-    internal static DateTime NextDaily(DateTime utcNow)
+    internal static DateTime NextDaily(DateTime utcNow) => NextAt(DailyHour, utcNow);
+
+    // 20:00 UTC, every day, for the missions of the Grand Companies.
+    internal static DateTime NextSupply(DateTime utcNow) => NextAt(SupplyHour, utcNow);
+
+    private static DateTime NextAt(int hour, DateTime utcNow)
     {
-        DateTime today = utcNow.Date.AddHours(DailyHour);
+        DateTime today = utcNow.Date.AddHours(hour);
         return utcNow < today ? today : today.AddDays(1);
     }
 
@@ -23,5 +29,6 @@ internal static class GameResets
 
     // A few minutes later, so the game has the new allowances.
     internal static DateTime DailyLocal => NextDaily(DateTime.UtcNow).ToLocalTime().AddMinutes(5);
+    internal static DateTime SupplyLocal => NextSupply(DateTime.UtcNow).ToLocalTime().AddMinutes(5);
     internal static DateTime WeeklyLocal => NextWeekly(DateTime.UtcNow).ToLocalTime().AddMinutes(5);
 }
