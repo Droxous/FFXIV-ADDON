@@ -1,0 +1,92 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-19"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1001217,
+          "Position": [-140.85602, 18.199999, 17.013733],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "DataId": 1001208,
+          "Position": [-228.16821, 16, 50.644653],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        },
+        {
+          "DataId": 1003272,
+          "Position": [-262.92822, 16.2, 51.407593],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1021860,
+          "Position": [-205.70691, 16, 52.8114],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1021862,
+          "Position": [-176.62323, 4, 181.65857],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 137,
+      "Steps": [
+        {
+          "DataId": 1006273,
+          "Position": [619.0126, 23.936245, 455.10022],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 137,
+      "Steps": [
+        {
+          "DataId": 1021866,
+          "Position": [673.54834, 11.594437, 390.7378],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true}
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 132,
+      "Steps": [
+        {
+          "DataId": 1021869,
+          "Position": [43.259277, -8, 99.19885],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 2563
+        }
+      ]
+    }
+  ]
+}

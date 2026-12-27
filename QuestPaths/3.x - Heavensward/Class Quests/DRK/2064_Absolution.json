@@ -1,0 +1,55 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-19"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 418,
+      "Steps": [
+        {
+          "DataId": 1013970,
+          "Position": [103.4104, 15.00001, 41.306152],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 397,
+      "Steps": [
+        {
+          "DataId": 1015052,
+          "Position": [-347.5243, 91.63155, -558.8312],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 418,
+      "Steps": [
+        {
+          "DataId": 1013969,
+          "Position": [104.234375, 14.999986, 40.787354],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_JOBDRK600_02064_Q1_000_153",
+              "Answer": "TEXT_JOBDRK600_02064_A1_000_154"
+            }
+          ],
+          "NextQuestId": 2915
+        }
+      ]
+    }
+  ]
+}

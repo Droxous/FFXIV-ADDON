@@ -1,0 +1,125 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-01"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 1187,
+      "Steps": [
+        {
+          "DataId": 1051207,
+          "Position": [425.07043, 118.935005, 606.13403],
+          "InteractionType": "AcceptQuest",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGZB303_05057_Q1_000_000",
+              "Answer": "TEXT_KINGZB303_05057_A1_000_001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1187,
+      "Steps": [
+        {
+          "DataId": 1051214,
+          "Position": [256.21423, 25.563068, 227.55774],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 1187,
+      "Steps": [
+        {
+          "DataId": 17653,
+          "Position": [218.81328, 24.800442, 184.70943],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 6
+        },
+        {
+          "DataId": 17653,
+          "Position": [167.20306, 24.205856, 150.9515],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 6
+        },
+        {
+          "DataId": 17653,
+          "Position": [202.11948, 39.574707, 86.737045],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 6
+        },
+        {
+          "Position": [194.26257, 47.196045, 45.853394],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            17654
+          ]
+        },
+        {
+          "DataId": 2014276,
+          "Position": [194.26257, 47.196045, 45.853394],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 1187,
+      "Steps": [
+        {
+          "DataId": 17653,
+          "Position": [235.00903, 44.070503, -28.761452],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 6.5
+        },
+        {
+          "DataId": 17653,
+          "Position": [248.98132, 29.587158, -67.73486],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 6
+        },
+        {
+          "DataId": 2014277,
+          "Position": [248.98132, 29.587158, -67.73486],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 1187,
+      "Steps": [
+        {
+          "DataId": 1051215,
+          "Position": [247.60815, 29.59192, -64.40839],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 1187,
+      "Steps": [
+        {
+          "DataId": 1051207,
+          "Position": [425.07043, 118.935005, 606.13403],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 5058
+        }
+      ]
+    }
+  ]
+}

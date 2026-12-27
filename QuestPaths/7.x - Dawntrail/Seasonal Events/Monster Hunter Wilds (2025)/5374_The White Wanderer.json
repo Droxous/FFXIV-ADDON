@@ -1,0 +1,247 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 2014821,
+          "Position": [342.03088, -1.3275757, 438.4984],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054466,
+          "Position": [420.37073, -0.65818214, 390.67664],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054466,
+          "Position": [420.37073, -0.65818214, 390.67664],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "NotNamePlateIconId": [
+                71346
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 2014823,
+          "Position": [478.96545, 4.7455444, 237.53711],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054466,
+          "Position": [420.37073, -0.65818214, 390.67664],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "NotNamePlateIconId": [
+                71346
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 2014824,
+          "Position": [349.813, 7.1869507, 220.78271],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054466,
+          "Position": [420.37073, -0.65818214, 390.67664],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "NotNamePlateIconId": [
+                71346
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 2014822,
+          "Position": [402.42603, -11.276428, 40.604248],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054467,
+          "Position": [254.38306, -7.9001174, 465.17126],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_KINGYX901_05374_SYSTEM_000_301",
+              "Type": "YesNo",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054469,
+          "Position": [-215.04541, 45.13145, -756.89325],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_KINGYX901_05374_SYSTEM_200_402",
+              "Type": "YesNo",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 8
+    },
+    {
+      "Sequence": 9,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054469,
+          "Position": [-215.04541, 45.13145, -756.89325],
+          "InteractionType": "Interact",
+          "TargetTerritoryId": 1301,
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_KINGYX901_05374_SYSTEM_000_410",
+              "Type": "YesNo",
+              "Yes": true
+            }
+          ],
+          "SkipConditions": {
+            "StepIf": {
+              "InTerritory": [
+                1301
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 1054471,
+          "Position": [23.056335, 101, 733.7604],
+          "TerritoryId": 1301,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 10,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1054469,
+          "Position": [-215.04541, 45.13145, -756.89325],
+          "InteractionType": "Interact",
+          "TargetTerritoryId": 1301,
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_KINGYX901_05374_SYSTEM_000_410",
+              "Type": "YesNo",
+              "Yes": true
+            }
+          ],
+          "SkipConditions": {
+            "StepIf": {
+              "InTerritory": [
+                1301
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 1054471,
+          "Position": [23.056335, 101, 733.7604],
+          "TerritoryId": 1301,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 11,
+      "TerritoryId": 1301,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "ContentFinderConditionId": 1043,
+            "Enabled": false
+          }
+        },
+        {
+          "InteractionType": "None",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_KINGYX901_05374_Q4_000_000",
+              "Type": "List",
+              "Answer": "TEXT_KINGYX901_05374_A4_000_001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 1185,
+      "Steps": [
+        {
+          "DataId": 1054465,
+          "Position": [0.165078, -14, 106.233],
+          "InteractionType": "CompleteQuest",
+          "SkipConditions": {
+            "StepIf": {
+              "NearPosition": {
+                "Position": [0.165078, -14, 106.233],
+                "TerritoryId": 1185,
+                "MaximumDistance": 50
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

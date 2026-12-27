@@ -1,0 +1,139 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-18"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 1052595,
+          "Position": [-53.177734, -3.33786E-06, -72.129456],
+          "TerritoryId": 1237,
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1237,
+      "Steps": [
+        {
+          "DataId": 2015100,
+          "Position": [-3.8, 1.64, -32.15],
+          "InteractionType": "Interact",
+          "Comment": "Aethernet: Moongate Hub"
+        },
+        {
+          "DataId": 2015053,
+          "Position": [-540, 59.55, -526.75],
+          "InteractionType": "Interact",
+          "Comment": "Aethernet: Calabash Cove"
+        },
+        {
+          "DataId": 2015054,
+          "Position": [427.23, 45.55, 497.46],
+          "InteractionType": "Interact",
+          "Comment": "Aethernet: Weddingway's Bower"
+        },
+        {
+          "DataId": 2015055,
+          "Position": [-619.56, 50.55, 399.77],
+          "InteractionType": "Interact",
+          "Comment": "Aethernet: Gleamslope"
+        },
+        {
+          "DataId": 2015056,
+          "Position": [629.8, -73.95, -572.78],
+          "InteractionType": "Interact",
+          "Comment": "Aethernet: Lunar Nadir"
+        },
+        {
+          "DataId": 1052618,
+          "Position": [-51.255127, -3.3378603E-06, -72.64819],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 1237,
+      "Steps": [
+        {
+          "DataId": 1052618,
+          "Position": [-40.065205, 11.930657, -95.35249],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 1237,
+      "Steps": [
+        {
+          "DataId": 1052618,
+          "Position": [-425.39127, 47.861256, 212.72206],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 1237,
+      "Steps": [
+        {
+          "DataId": 1052618,
+          "Position": [533.5678, 39.006783, 167.32143],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 1237,
+      "Steps": [
+        {
+          "DataId": 2014657,
+          "Position": [533.53174, 38.986816, 167.25415],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_KINGWK102_05254_Q2_000_000",
+              "Yes": true
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGWK102_05254_Q3_000_000",
+              "Answer": "TEXT_KINGWK102_05254_A3_000_001"
+            }
+          ],
+          "PointMenuChoices": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 1237,
+      "Steps": [
+        {
+          "InteractionType": "Action",
+          "Action": "Duty Action I"
+        },
+        {
+          "DataId": 1052617,
+          "Position": [-53.177734, -3.33786E-06, -72.129456],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 5409
+        }
+      ]
+    }
+  ]
+}

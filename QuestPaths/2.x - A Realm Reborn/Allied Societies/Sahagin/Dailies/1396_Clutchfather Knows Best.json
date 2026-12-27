@@ -1,0 +1,49 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "Disabled": true,
+  "Comment": "This is a FATE Allied Society Quest\nThere are other FATEs that spawn in the\narea that may need to be cleared first\nbefore the correct FATE will spawn.\nThis quest requires manual interaction.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "InteractionType": "Instruction",
+          "Comment": "This quest path is disabled. By continuing, you acknowledge that it is currently unsupported."
+        },
+        {
+          "DataId": 1005939,
+          "Position": [-246.27802, -41.834713, 53.050713],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "Position": [-184.87889, -42.2752, -253.50372],
+          "InteractionType": "Combat",
+          "Comment": "FATE must complete to acquire Coral Band [7804]",
+          "EnemySpawnType": "FateEnemies",
+          "ItemId": 7804,
+          "KillEnemyDataIds": [1425,772,773,774,776],
+          "SkipConditions": {
+            "StepIf": {
+              "Item": {
+                "NotInInventory": false
+              }
+            }
+          }
+        },
+        {
+          "DataId": 1005939,
+          "Position": [-246.27802, -41.834713, 53.050713],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

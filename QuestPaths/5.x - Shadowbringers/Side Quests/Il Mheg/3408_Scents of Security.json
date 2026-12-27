@@ -1,0 +1,52 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "Position": [32.028687, 101.900696, -857.87744],
+          "InteractionType": "UseItem",
+          "ItemId": 2002608,
+          "$": "Starts with 0 16 0 0 0 0, using item sets to 0 0 0 0 0 0",
+          "CompletionQuestVariablesFlags": [null,{
+              "High": 0,
+              "Mode": "Exact"
+            },
+          null,null,null,null
+          ]
+        },
+        {
+          "DataId": 1030272,
+          "Position": [-247.33356, 54.021065, -508.9342],
+          "InteractionType": "Interact",
+          "RequiredQuestVariables": [null,[
+            {"High": 0}
+            ],null,null,null,null
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1030272,
+          "Position": [-247.33356, 54.021065, -508.9342],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

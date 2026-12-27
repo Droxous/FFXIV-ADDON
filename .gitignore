@@ -1,0 +1,15 @@
+﻿obj/
+bin/
+.idea
+.vs
+**/.vscode/*
+!**/.vscode/*.code-snippets
+!.vscode/settings.json
+*.user
+.pi/
+TestResults/
+*.trx
+.nuget/
+*.zip
+.dalamud
+sixlabors.lic

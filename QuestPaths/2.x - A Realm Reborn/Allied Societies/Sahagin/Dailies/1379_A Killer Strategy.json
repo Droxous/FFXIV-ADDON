@@ -1,0 +1,53 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "Disabled": true,
+  "Comment": "This is a FATE Allied Society Quest\nThere are other FATEs that spawn in the\narea that may need to be cleared first\nbefore the correct FATE will spawn.\nThis quest requires manual interaction.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "InteractionType": "Instruction",
+          "Comment": "This quest path is disabled. By continuing, you acknowledge that it is currently unsupported."
+        },
+        {
+          "DataId": 1005938,
+          "Position": [-220.7218, -40.720844, 37.247192],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "DataId": 2147,
+          "Position": [-143.67775, -32.78761, -122.891304],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FateEnemies",
+          "KillEnemyDataIds": [
+            333,
+            2147
+          ],
+          "ItemId": 7798,
+          "Comment": "Do the FATE, or click Skip if you have the item",
+          "SkipConditions": {
+            "StepIf": {
+              "Item": {
+                "NotInInventory": false
+              }
+            }
+          }
+        },
+        {
+          "DataId": 1005938,
+          "Position": [-220.7218, -40.720844, 37.247192],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

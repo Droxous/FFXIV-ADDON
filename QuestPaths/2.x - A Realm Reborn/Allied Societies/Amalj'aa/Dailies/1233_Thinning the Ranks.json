@@ -1,0 +1,41 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 146,
+      "Comment": "QST really struggles with enemies spread out so far\nPlease use reload data/skip if you get stuck",
+      "Steps": [
+        {
+          "Position": [-149.6591, 39.03472, 161.4789],
+          "InteractionType": "Combat",
+          "ComplexCombatData": [
+            {
+              "DataId": 739,
+              "NameId": 2297,
+              "MinimumKillCount": 2,
+              "CompletionQuestVariablesFlags": [null,{"High": 2},null,null,null,null]
+            },
+            {
+              "DataId": 741,
+              "NameId": 249,
+              "MinimumKillCount": 2,
+              "CompletionQuestVariablesFlags": [{"Low": 2},null,null,null,null,null]
+            }
+          ],
+          "EnemySpawnType": "OverworldEnemies"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

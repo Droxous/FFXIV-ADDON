@@ -1,0 +1,56 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-07"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 2012254,
+          "Position": [-618.86, -4.26108, -121.019],
+          "Mount": false,
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "DataId": 14090,
+          "Position": [-626.465, -3.74359, -127.515],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterItemUse",
+          "ItemId": 2003263,
+          "KillEnemyDataIds": [
+            14090
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 1037567,
+          "Position": [42.4048, -28.5492, 44.2664],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZI013_04328_Q1_000_000",
+              "Answer": "TEXT_AKTKZI013_04328_A1_000_001"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

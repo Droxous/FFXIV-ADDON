@@ -1,0 +1,70 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Fifi",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-11"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1028782,
+          "Position": [50.492065, 118.30926, -760.1587],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1028782,
+          "Position": [50.492065, 118.30926, -760.1587],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1028787,
+          "Position": [91.081055, 118.15579, -739.92523],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1028787,
+          "Position": [91.081055, 118.15579, -739.92523],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1028792,
+          "Position": [-104.631165, 5.999999, 197.4364],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 3226
+        }
+      ]
+    }
+  ]
+}

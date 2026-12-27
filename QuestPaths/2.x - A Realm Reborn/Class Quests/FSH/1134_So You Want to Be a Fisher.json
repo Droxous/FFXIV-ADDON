@@ -1,0 +1,30 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Cacahuetes",
+  "LastChecked": {"Username": "alydev", "Date": "2026-07-13"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1000859,
+          "Position": [-166.76587, 4.5496645, 150.04187],
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_CLSFSH001_01134_Q1_000_1",
+              "Yes": true
+            }
+          ],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 1000859,
+          "Position": [-166.76587, 4.5496645, 150.04187],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1029575,
+          "Position": [477.46997, 90.93466, -328.5725],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "Position": [515.41943, 109.21057, -173.5137],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "KillEnemyDataIds": [10249, 10250, 10251],
+          "SkipConditions": {
+            "StepIf": {
+              "CompletionQuestVariablesFlags": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                32
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 2009836,
+          "Position": [514.45776, 122.45361, -158.28192],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null, null, null, null, null, 32]
+        },
+        {
+          "Position": [533.1536, 109.112404, -154.17346],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "KillEnemyDataIds": [10249, 10250, 10251]
+        },
+        {
+          "DataId": 2009835,
+          "Position": [570.00073, 119.15759, -145.70844],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null, null, null, null, null, 64]
+        },
+        {
+          "DataId": 2009834,
+          "Position": [496.75732, 103.95972, -116.41113],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1029576,
+          "Position": [292.92737, 67.604, -408.13312],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

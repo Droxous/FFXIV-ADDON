@@ -1,0 +1,43 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "JerryWester",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-15"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 140,
+      "Steps": [
+        {
+          "DataId": 1007534,
+          "Position": [1.4800415, -3.0000014, -48.722107],
+          "TerritoryId": 212,
+          "TargetTerritoryId": 212,
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 130,
+      "Steps": [
+        {
+          "DataId": 1004576,
+          "Position": [-141.64954, 4.1, -114.67157],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 2002581,
+          "Position": [694.3617, 7.9193726, -80.1557],
+          "Mount": false,
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

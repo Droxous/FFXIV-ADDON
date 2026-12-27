@@ -1,0 +1,49 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Clockwise Starr",
+  "LastChecked": {
+    "Username": "Clockwise Starr",
+    "Date": "2025-11-09"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "DataId": 1030713,
+          "Position": [324.5747, 15.679742, -47.348755],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "Position": [316.6554, 9.71209, -7.782411],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [10367]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "DataId": 1030713,
+          "Position": [324.5747, 15.679742, -47.348755],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 3459
+        }
+      ]
+    }
+  ]
+}

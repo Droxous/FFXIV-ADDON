@@ -1,0 +1,38 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "plogon_enjoyer",
+  "Interruptible": false,
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-12"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "Position": [104.612144, -4.931232, -533.5191],
+          "Mount": false,
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1007899,
+          "Position": [104.72266, -4.9380107, -533.53174],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 2026
+        }
+      ]
+    }
+  ]
+}

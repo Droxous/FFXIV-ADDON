@@ -1,0 +1,68 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "Saionji", "Date": "2026-09-22"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 612,
+      "Steps": [
+        {
+          "DataId": 1021937,
+          "Position": [465.5984, 69.25287, 518.88293],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_STMBDR301_03154_Q2_000_051",
+              "Answer": "TEXT_STMBDR301_03154_A2_000_052"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 807,
+      "Steps": [
+        {
+          "DataId": 1026450,
+          "Position": [-35.01947, -16.150002, 156.20654],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 807,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "ContentFinderConditionId": 587,
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 807,
+      "Steps": [
+        {
+          "DataId": 1026453,
+          "Position": [-34.836426, -16.15, 153.8872],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 3155
+        }
+      ]
+    }
+  ]
+}

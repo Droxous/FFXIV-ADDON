@@ -1,0 +1,76 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "InteractionType": "SwitchClass",
+          "TargetClass": "Miner"
+        },
+        {
+          "InteractionType": "Gather",
+          "ItemsToGather": [
+            {
+              "ItemId": 2001391,
+              "ItemCount": 15
+            },
+            {
+              "ItemId": 2001392,
+              "ItemCount": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "DataId": 1009636,
+          "Position": [0.015197754, -46.4906, 246.1737],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "DataId": 1009218,
+          "Position": [-4.264094, -40.94998, 178.43575],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "InteractionType": "SwitchClass",
+          "TargetClass": "QuestStartJob"
+        },
+        {
+          "InteractionType": "Craft",
+          "ItemId": 8106,
+          "ItemCount": 4
+        },
+        {
+          "DataId": 1009214,
+          "Position": [160.12163, -6.672044, 71.121284],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

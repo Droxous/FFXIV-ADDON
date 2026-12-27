@@ -1,0 +1,56 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-07"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 1041381,
+          "Position": [-52.5485, -17.5304, -224.033],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 1041382,
+          "Position": [-54.6022, -17.5304, -222.178],
+          "Mount": false,
+          "InteractionType": "Emote",
+          "Emote": "pet"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 1041382,
+          "Position": [-54.6022, -17.5304, -222.178],
+          "Mount": false,
+          "InteractionType": "UseItem",
+          "ItemId": 2003321,
+          "DelaySecondsAtStart": 1
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

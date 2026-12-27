@@ -1,0 +1,41 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "kaiser",
+  "LastChecked": {"Username": "alydev", "Date": "2026-11-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 134,
+      "Steps": [
+        {
+          "DataId": 1039265,
+          "Position": [-27.542603, 42.597717, 163.7445],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 134,
+      "Steps": [
+        {
+          "DataId": 1039265,
+          "Position": [-27.542603, 42.597717, 163.7445],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_AKTKBB101_04067_Q3_000_000",
+              "ExcelSheet": "quest/040/AktKbb101_04067",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

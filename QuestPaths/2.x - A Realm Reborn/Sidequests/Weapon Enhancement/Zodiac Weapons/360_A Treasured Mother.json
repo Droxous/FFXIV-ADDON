@@ -1,0 +1,124 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1006981,
+          "Position": [25.711426, 28.999966, -738.21625],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "DataId": 1010811,
+          "Position": [645.2583, 5.6312623, 551.59827],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 14
+          },
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 17
+          },
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 24
+          },
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "DataId": 1010811,
+          "Position": [645.2583, 5.6312623, 551.59827],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 25
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "DataId": 1010811,
+          "Position": [645.2583, 5.6312623, 551.59827],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "Position": [25.711426, 28.999966, -738.21625],
+          "InteractionType": "WaitForManualProgress",
+          "ItemId": 9516,
+          "ItemCount": 1,
+          "ItemQuality": "HQ",
+          "Comment": "Bring a high-quality tailor-made eel pie, then hand it in."
+        },
+        {
+          "Position": [25.711426, 28.999966, -738.21625],
+          "InteractionType": "WaitForManualProgress",
+          "ItemId": 9517,
+          "ItemCount": 1,
+          "ItemQuality": "HQ",
+          "Comment": "Bring a high-quality piece of perfect cloth, then hand it in."
+        },
+        {
+          "DataId": 1006981,
+          "Position": [25.711426, 28.999966, -738.21625],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

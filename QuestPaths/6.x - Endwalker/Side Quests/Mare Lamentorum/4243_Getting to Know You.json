@@ -1,0 +1,46 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-06"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 959,
+      "Steps": [
+        {
+          "DataId": 2012591,
+          "Position": [-272.572, -144.03, -475.456],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZE004_04243_Q1_000_000",
+              "Answer": "TEXT_AKTKZE004_04243_A1_000_001"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZE004_04243_Q2_000_000",
+              "Answer": "TEXT_AKTKZE004_04243_A2_000_001"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZE004_04243_Q3_000_000",
+              "Answer": "TEXT_AKTKZE004_04243_A3_000_003"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

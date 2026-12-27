@@ -1,0 +1,42 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "JerryWester",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-21"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 4001,
+          "Position": [179.33923, -108.80406, 597.07007],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 4001,
+              "MinimumKillCount": 2,
+              "RewardItemId": 2001614,
+              "RewardItemCount": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1011929,
+          "Position": [70.81714, -49.2083, -141.55798],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

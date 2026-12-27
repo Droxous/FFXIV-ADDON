@@ -1,0 +1,57 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-06"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "DataId": 1042074,
+          "Position": [124.111, 269.373, -509.683],
+          "InteractionType": "Emote",
+          "Emote": "joy"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "DataId": 1042074,
+          "Position": [124.111, 269.373, -509.683],
+          "InteractionType": "Emote",
+          "Emote": "slap",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZJ016_04352_Q1_000_100",
+              "Answer": "TEXT_AKTKZJ016_04352_A2_000_100"
+            }
+          ]
+        },
+        {
+          "DataId": 1042074,
+          "Position": [124.111, 269.373, -509.683],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZJ016_04352_Q1_000_100",
+              "Answer": "TEXT_AKTKZJ016_04352_A2_000_100"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
