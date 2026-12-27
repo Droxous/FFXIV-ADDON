@@ -2,6 +2,7 @@
 // Initial version reviewed and owned by @Droxous
 using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Common;
+using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Shared;
 
 namespace Questionable.Controller.Planning;
@@ -21,6 +22,7 @@ internal sealed class Upkeep(
     private static readonly TimeSpan FoodWait = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan BellWait = TimeSpan.FromMinutes(30);
 
+    private static readonly TimeSpan RoomWait = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan DeliveryWait = TimeSpan.FromMinutes(40);
     private static readonly TimeSpan FailedWait = TimeSpan.FromHours(1);
     private static readonly TimeSpan UselessWait = TimeSpan.FromHours(3);
@@ -30,11 +32,19 @@ internal sealed class Upkeep(
     private DateTime _nextFood;
     private DateTime _nextBell;
     private DateTime _nextMateria;
+    private DateTime _nextRoom;
 
-    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = _nextMateria = DateTime.MinValue;
+    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = _nextMateria = _nextRoom = DateTime.MinValue;
 
     public GoalRound? Next(DateTime now)
     {
+        // Gear that the Grand Company should get has to stay in the bags.
+        if (now >= _nextRoom && configuration.Plan.DeliverGearBelow <= 0 && Inventory.FreeSlots() < GatherGoal.KeepFree)
+        {
+            _nextRoom = now + RoomWait;
+            BagRoom.Make(dataManager);
+        }
+
         if (now >= _nextDelivery && Inventory.FreeSlots() is var free && free < configuration.Plan.DeliverGearBelow &&
             autoRetainer.IsReady() && GearDelivery.Tasks() is { } delivery)
         {

@@ -235,7 +235,7 @@ internal sealed class CombatController : IDisposable
             return EStatus.Complete;
 
         // Whoever attacks is fought in any case, but nobody new until it's clear that the quest needs more kills.
-        bool attackersOnly = kill != EKill.None;
+        bool attackersOnly = kill != EKill.None || _currentFight.Data.AttackersOnly;
         IGameObject? target = _targetManager.Target;
         if (target != null)
         {
@@ -773,6 +773,8 @@ internal sealed class CombatController : IDisposable
         public required CombatItemUse? CombatItemUse { get; init; }
         // Any enemy of this FATE.
         public ushort FateId { get; init; }
+        // Fights back, but starts nothing new.
+        public bool AttackersOnly { get; set; }
 
         public HashSet<int> CompletedComplexDatas { get; } = [];
     }

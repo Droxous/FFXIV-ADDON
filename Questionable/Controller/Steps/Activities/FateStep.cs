@@ -1,10 +1,13 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using Dalamud.Game.ClientState.Fates;
+using Dalamud.Game.ClientState.Objects.Enums;
+using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.Game.Fate;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Questionable.Controller.Planning;
 using FateState = Dalamud.Game.ClientState.Fates.FateState;
+using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
 namespace Questionable.Controller.Steps.Activities;
 
@@ -46,9 +49,14 @@ internal static class FateStep
         ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable, ITaskExecutor.IDebugStateProvider, IWalkFailureAware
     {
         private const int MaxWalkFailures = 4;
+        private const int MaxTalks = 12;
+        private const int MaxPickups = 4;
         private const float CloseToCentre = 10;
+        private const float Reach = 3.5f;
         private static readonly TimeSpan StallLimit = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan IdleLimit = TimeSpan.FromSeconds(8);
+        // New enemies can keep the fight going forever.
+        private static readonly TimeSpan FightBackLimit = TimeSpan.FromSeconds(40);
 
         private byte _progress;
         private bool _joined;
@@ -57,6 +65,17 @@ internal static class FateStep
         private DateTime _progressAt;
         private DateTime _nextWalk;
         private DateTime? _idleSince;
+        private CombatController.CombatData? _fight;
+        private EFateWork _work;
+        private DateTime _workSince;
+        private DateTime _nextTalk;
+        private uint _item;
+        private int _carried;
+        private bool _handedIn;
+        private int _talks;
+        private ulong _pickup;
+        private int _pickupTries;
+        private readonly HashSet<ulong> _badPickups = [];
 
         protected override bool Start()
         {
@@ -66,13 +85,25 @@ internal static class FateStep
             _progressAt = DateTime.Now;
             _nextWalk = DateTime.MinValue;
             _idleSince = null;
+            _fight = null;
+            _work = EFateWork.Fight;
+            _workSince = _nextTalk = DateTime.MinValue;
+            _item = 0;
+            _carried = _talks = _pickupTries = 0;
+            _pickup = 0;
+            _handedIn = false;
+            _badPickups.Clear();
             return true;
         }
 
         public override ETaskResult Update()
         {
             IFate? fate = fateTable.FirstOrDefault(x => x.FateId == Task.FateId);
-            if (fate is not { State: FateState.Running })
+            if (fate != null)
+                _item = FateDelivery.ItemOf(fate);
+            CountItems();
+            // The last items are still taken for a moment after the end.
+            if (fate == null || fate.State != FateState.Running && (fate.State != FateState.Ending || _carried == 0 || _talks >= MaxTalks))
                 return End();
 
             if (objectTable[0] is not { } player)
@@ -81,7 +112,7 @@ internal static class FateStep
             if (fate.Progress != _progress)
                 (_progress, _progressAt) = (fate.Progress, DateTime.Now);
 
-            if (_walkFailures >= MaxWalkFailures || DateTime.Now - _progressAt > StallLimit)
+            if (_walkFailures >= MaxWalkFailures || _talks >= MaxTalks || DateTime.Now - _progressAt > StallLimit)
             {
                 logger.LogWarning("Leaving FATE {Id} at {Progress}% after {Failures} failed walks", Task.FateId, _progress, _walkFailures);
                 hunt.Avoid(Task.FateId);
@@ -91,6 +122,9 @@ internal static class FateStep
 
             // Escorted ones move, so this is checked all the time.
             float distance = FlatDistance(player.Position, fate.Position);
+            if (_item != 0 && _joined && Collect(fate, player))
+                return ETaskResult.StillRunning;
+
             if (distance > fate.Radius * 0.9f && (!_joined || !condition[ConditionFlag.InCombat]))
             {
                 if (combat.IsRunning)
@@ -118,18 +152,15 @@ internal static class FateStep
                     return ETaskResult.StillRunning;
                 }
 
-                _joined = true;
-                combat.Start(new CombatController.CombatData
+                if (_item != 0 && !_joined)
                 {
-                    ElementId = null,
-                    Sequence = -1,
-                    CompletionQuestVariablesFlags = [],
-                    SpawnType = EEnemySpawnType.FateEnemies,
-                    KillEnemyDataIds = [],
-                    ComplexCombatDatas = [],
-                    CombatItemUse = null,
-                    FateId = Task.FateId,
-                });
+                    // Something may lie around here already.
+                    _joined = true;
+                    return ETaskResult.StillRunning;
+                }
+
+                _joined = true;
+                StartFight();
             }
 
             SyncLevel(fate);
@@ -144,11 +175,168 @@ internal static class FateStep
             return ETaskResult.StillRunning;
         }
 
+        private void StartFight() => combat.Start(_fight = new CombatController.CombatData
+        {
+            ElementId = null,
+            Sequence = -1,
+            CompletionQuestVariablesFlags = [],
+            SpawnType = EEnemySpawnType.FateEnemies,
+            KillEnemyDataIds = [],
+            ComplexCombatDatas = [],
+            CombatItemUse = null,
+            FateId = Task.FateId,
+        });
+
+        private void CountItems()
+        {
+            if (_item == 0)
+                return;
+
+            int carried = Inventory.Count(_item);
+            if (carried == _carried)
+                return;
+
+            if (carried < _carried && _work == EFateWork.HandIn)
+            {
+                _handedIn = true;
+                logger.LogInformation("Handed in {Count} items for FATE {Id}", _carried - carried, Task.FateId);
+            }
+
+            _carried = carried;
+            _progressAt = DateTime.Now;
+            _talks = _pickupTries = 0;
+        }
+
+        // False: it goes on with the fight.
+        private bool Collect(IFate fate, IGameObject player)
+        {
+            bool inCombat = condition[ConditionFlag.InCombat];
+            IGameObject? item = inCombat ? null : NextPickup(fate, player);
+            EFateWork work = FateDelivery.Next(_carried, fate.Progress, fate.TimeRemaining, _handedIn, inCombat, item != null);
+            if (work != _work)
+            {
+                (_work, _workSince) = (work, DateTime.Now);
+                if (movement.Destination != null)
+                    movement.Stop();
+            }
+
+            if (_fight != null)
+                _fight.AttackersOnly = work != EFateWork.Fight;
+            if (work == EFateWork.Fight)
+                return false;
+
+            bool talking = work == EFateWork.HandIn && condition.Any(ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent);
+            bool fightsBack = inCombat && !talking && (work != EFateWork.HandIn || DateTime.Now - _workSince < FightBackLimit);
+            if (combat.IsRunning && !fightsBack)
+                combat.Stop("Collecting for the FATE");
+            if (combat.HasPendingCleanup)
+            {
+                combat.RetryCleanup();
+                return true;
+            }
+
+            if (fightsBack)
+            {
+                if (!combat.IsRunning)
+                {
+                    StartFight();
+                    _fight!.AttackersOnly = true;
+                }
+
+                combat.Update();
+                return true;
+            }
+
+            SyncLevel(fate);
+            if (work == EFateWork.HandIn)
+                HandIn(fate, player);
+            else if (item != null)
+                PickUp(player, item);
+            return true;
+        }
+
+        private unsafe IGameObject? NextPickup(IFate fate, IGameObject player) => objectTable
+            .Where(x => x.ObjectKind == ObjectKind.EventObj && x.IsTargetable && !_badPickups.Contains(x.GameObjectId) &&
+                        ((GameObject*)x.Address)->FateId == fate.FateId && FlatDistance(x.Position, fate.Position) < fate.Radius * 0.85f)
+            // The one it's walking to stays the one.
+            .MinBy(x => x.GameObjectId == _pickup ? 0 : 1 + Vector3.Distance(x.Position, player.Position));
+
+        private void PickUp(IGameObject player, IGameObject item)
+        {
+            if (item.GameObjectId != _pickup)
+            {
+                (_pickup, _pickupTries) = (item.GameObjectId, 0);
+                if (movement.Destination != null)
+                    movement.Stop();
+            }
+
+            if (!Reaches(player, item.Position) || DateTime.Now < _nextTalk || condition[ConditionFlag.Casting] || gameFunctions.IsOccupied())
+                return;
+
+            if (_pickupTries++ >= MaxPickups)
+            {
+                _badPickups.Add(item.GameObjectId);
+                return;
+            }
+
+            _nextTalk = DateTime.Now.AddSeconds(1.5);
+            gameFunctions.InteractWith(item);
+        }
+
+        private unsafe void HandIn(IFate fate, IGameObject player)
+        {
+            // TextAdvance fills in the request and hands it over.
+            if (GenericHelpers.TryGetAddonMaster<AddonMaster.Talk>(out var talk) && talk.IsAddonReady)
+            {
+                if (EzThrottler.Throttle("Fate.Talk", 500))
+                    talk.Click();
+                return;
+            }
+
+            if (gameFunctions.IsOccupied())
+                return;
+
+            IGameObject? npc = FindNpc(fate);
+            if (!Reaches(player, npc?.Position ?? fate.Position) || npc == null || DateTime.Now < _nextTalk)
+                return;
+
+            _talks++;
+            _nextTalk = DateTime.Now.AddSeconds(2.5);
+            gameFunctions.InteractWith(npc);
+        }
+
+        private unsafe IGameObject? FindNpc(IFate fate)
+        {
+            const uint starterIcon = 60093, helperIcon = 60732;
+            uint id = ((FateContext*)fate.Address)->ObjectiveNpc;
+            return (id is 0 or 0xE0000000 ? null : objectTable.FirstOrDefault(x => x.EntityId == id)) ??
+                   objectTable.FirstOrDefault(x => x is IBattleNpc && ((GameObject*)x.Address)->FateId == fate.FateId &&
+                                                   ((GameObject*)x.Address)->NamePlateIconId is starterIcon or helperIcon);
+        }
+
+        // Walks up to it and gets off the mount.
+        private bool Reaches(IGameObject player, Vector3 target)
+        {
+            if (Vector3.Distance(player.Position, target) > Reach)
+            {
+                Walk(EMovementType.Quest, target, Reach - 1);
+                return false;
+            }
+
+            if (movement.Destination != null)
+                movement.Stop();
+            if (!condition[ConditionFlag.Mounted])
+                return true;
+            if (EzThrottler.Throttle("Fate.GetOff", 1000))
+                gameFunctions.Unmount();
+            return false;
+        }
+
         private ETaskResult End()
         {
             // At the end the table keeps the last progress for a moment, or drops the FATE at once.
             FateState? state = fateTable.FirstOrDefault(x => x.FateId == Task.FateId)?.State;
-            bool finished = _joined && state != FateState.Failed;
+            bool finished = _joined && state != FateState.Failed && (_item == 0 || _handedIn);
             logger.LogInformation("FATE {Id} is over at {Progress}% ({State}), took part: {Joined}", Task.FateId, _progress, state, _joined);
             if (finished)
                 hunt.NoteFinished();
@@ -188,7 +376,11 @@ internal static class FateStep
 
         public void OnWalkFailed()
         {
-            _walkFailures++;
+            // Another one may be easier to reach.
+            if (_work == EFateWork.PickUp)
+                _badPickups.Add(_pickup);
+            else
+                _walkFailures++;
             _nextWalk = DateTime.Now.AddSeconds(5);
         }
 
@@ -199,7 +391,7 @@ internal static class FateStep
                 movement.Stop();
         }
 
-        public string GetDebugState() => _joined ? _LF("In a FATE: {0} ({1}%)", Task.Name, _progress) : _LF("Going to a FATE: {0}", Task.Name);
+        public string GetDebugState() => _joined && _item != 0 ? _LF("In a FATE: {0} ({1}%, carrying {2} to hand in)", Task.Name, _progress, _carried) : _joined ? _LF("In a FATE: {0} ({1}%)", Task.Name, _progress) : _LF("Going to a FATE: {0}", Task.Name);
 
         // Once there it fights on its own.
         public override bool ShouldInterruptOnDamage() => !_joined;

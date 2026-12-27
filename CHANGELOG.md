@@ -1,8 +1,6 @@
-- Feature: A plan can go on where it stopped, with everything it had already counted. After an update, a reload, a crash or a lost connection, a chat message tells you about it. Press "Continue" in the Plan window or type "/tireless plan continue" within 24 hours.
-- Bug fix: The run no longer stops over and over with "Carrying on by itself in 15 s" when the next class quest needs the White Wolf Gate in Gridania, for example "Proof of Might" for lancers. It attunes to the missing aethernet shards first, and goes on with the story if that doesn't work.
-- Change: The next story quest shows as "Not picked up yet" under "In your journal" until you have accepted it.
-- Bug fix: Unfinished relic weapons are no longer put on from the bags or saved into the gear set.
-- Bug fix: The gear set isn't updated when a piece with materia would drop out of it.
-- Bug fix: A repeating plan no longer gives up when everything is simply done for today.
-- Bug fix: Two later spots of the sightseeing log are only visited at their time of day.
-- Bug fix: Better gear in the bags is no longer skipped because the game was busy, and Stylist isn't started before every step.
+- Feature: FATEs that want items brought to somebody are now done properly. The plan picks up what lies around, fights for what enemies drop, hands in ten at a time and brings the rest before the time runs out. Until now it only fought there and gave up after a few minutes without a reward.
+- Change: Every FATE for crafters and gatherers is now left out, as in the Firmament or Cosmic Exploration. Some of them weren't recognised before.
+- Feature: When full bags stop a quest, gear from the bags goes into the Armoury Chest and the step is tried again. Gear you could sell and possible relic weapons stay where they are. A plan also makes room this way when the bags are nearly full, unless you let it hand in gear for seals.
+- Change: "Carrying on by itself" in the chat now also says where it stopped and why.
+- Change: With no quest left, the window shows why the story can't go on, for example that its next quest is set aside or has no route yet.
+- Bug fix: An error while choosing the next quest no longer leaves the run standing still for minutes without a word. After 5 seconds it stops with the reason and carries on by itself.

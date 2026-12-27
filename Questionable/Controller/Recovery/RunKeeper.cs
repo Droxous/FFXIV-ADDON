@@ -216,7 +216,7 @@ internal sealed class RunKeeper : IDisposable
 
             default:
                 _runLog.Add(ERunEvent.Problem, _LF("Stopped at {0}: {1}", quest, stop.Detail ?? stop.Reason));
-                Say(_LF("Carrying on by itself in {0} s. Press Stop to end the run.", (int)wait.TotalSeconds));
+                SayWaiting(stop, wait);
                 break;
         }
 
@@ -248,7 +248,7 @@ internal sealed class RunKeeper : IDisposable
         _single = stop;
         _singleChain = _questController.NextInChain;
         _runLog.Add(ERunEvent.Problem, _LF("Stopped at {0}: {1}", NameOf(quest), stop.Detail ?? stop.Reason));
-        Say(_LF("Carrying on by itself in {0} s. Press Stop to end the run.", (int)wait.TotalSeconds));
+        SayWaiting(stop, wait);
         _resumeAt = DateTime.Now + wait;
         return true;
     }
@@ -459,7 +459,7 @@ internal sealed class RunKeeper : IDisposable
         }
 
         _nudged = false;
-        _questController.Stop("Nothing happened");
+        _questController.StopStalled("Nothing happened", _LF("Nothing happened for {0} min ({1})", (int)limit.TotalMinutes, at));
     }
 
     private string? Here()
@@ -473,6 +473,10 @@ internal sealed class RunKeeper : IDisposable
 
     private string NameOf(ElementId id) =>
         _questRegistry.TryGetQuest(id, out Quest? quest) ? quest.Info.Name : id.ToString();
+
+    private void SayWaiting(RunStop stop, TimeSpan wait) => Say(_LF("Stopped at {0}: {1}",
+            stop.Quest is { } id ? NameOf(id) : _L("the run"), (stop.Detail ?? stop.Reason).TrimEnd('.')) + ". " +
+        _LF("Carrying on by itself in {0} s. Press Stop to end the run.", (int)wait.TotalSeconds));
 
     private void Say(string text) => _chatGui.Print(text, CommandHandler.MessageTag, CommandHandler.TagColor);
 }
