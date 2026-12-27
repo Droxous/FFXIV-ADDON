@@ -1,0 +1,75 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1014160,
+          "Position": [-213.513, -36.5606, 177.572],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1014161,
+          "Position": [0.7879, -132.361, 705.287],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 2006030,
+          "Position": [125.253, -111.179, 300.758],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [4785]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1014161,
+          "Position": [0.7879, -132.361, 705.287],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1014162,
+          "Position": [-389.338, 15.1565, -96.9947],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1014160,
+          "Position": [-213.513, -36.5606, 177.572],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1027483,
+          "Position": [-458.922, 417.244, -656.615],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "Position": [-674, 360, -195],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [10404]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1027483,
+          "Position": [-458.922, 417.244, -656.615],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 2010738,
+          "Position": [-436.728, 418.49, -604.218],
+          "InteractionType": "UseItem",
+          "ItemId": 2002895
+        },
+        {
+          "DataId": 2010739,
+          "Position": [-439.792, 418.585, -602.045],
+          "InteractionType": "UseItem",
+          "ItemId": 2002895
+        },
+        {
+          "DataId": 2010736,
+          "Position": [-437.607, 418.514, -598.907],
+          "InteractionType": "UseItem",
+          "ItemId": 2002895
+        },
+        {
+          "DataId": 2010737,
+          "Position": [-434.52, 418.45, -601.038],
+          "InteractionType": "UseItem",
+          "ItemId": 2002895
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1027483,
+          "Position": [-458.922, 417.244, -656.615],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

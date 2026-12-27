@@ -1,0 +1,96 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1022222,
+          "Position": [-485.207, 2.6494, 609.971],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1023211,
+          "Position": [-416.802, 3.6321, 551.719],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1023348,
+          "Position": [79.2593, 114.905, 96.0005],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1023415,
+          "Position": [138.693, 16.2025, 170.71],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "Position": [-330, 30, -25],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [6691]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1023415,
+          "Position": [138.693, 16.2025, 170.71],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1023348,
+          "Position": [79.2593, 114.905, 96.0005],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 622,
+      "Steps": [
+        {
+          "DataId": 1023415,
+          "Position": [138.693, 16.2025, 170.71],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

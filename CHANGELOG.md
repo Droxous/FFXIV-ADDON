@@ -1,4 +1,1 @@
-- Change: With Tireless Navigation, it waits 20 seconds instead of 8 before it goes around an obstacle itself, because that plugin first frees the character on its own. When that didn't work, it takes over at once.
-- Change: When another plugin's route is in the way, the window says whose it is. After 5 minutes the step fails and is tried again, instead of waiting for ever.
-- Bug fix: A route that was cancelled by a loading screen or a reload of MappingTheRealm no longer ends the run the second time. Pressing Stop twice within a minute still does.
-- Bug fix: When a teleport fails, it also tries to get there without one.
+- Feature: When none of the enemies a quest wants are in sight, the plugin now looks around the spot instead of standing there, first close by and then farther out.

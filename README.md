@@ -144,7 +144,8 @@ These parts depend on things that can only be checked in the game:
 - **Invisible walls:** how quickly they are noticed and how well it gets around them.
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
-- **Side quests:** picking quests from a preset one at a time.
+- **Side quests:** picking quests from a preset one at a time, and 374 routes that are made from the game's own data. Their quests show a comment that says so.
+- **Looking around** for enemies when none are in sight.
 - **Catching fish** as a goal of the plan.
 - **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
 - **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).

@@ -129,7 +129,8 @@ internal static class Combat
                 step.KillEnemyDataIds,
                 step.CompletionQuestVariablesFlags,
                 step.ComplexCombatData,
-                step.CombatItemUse);
+                step.CombatItemUse,
+                step.EnemySpawnType == EEnemySpawnType.OverworldEnemies ? step.Position : null);
         }
 
         internal static Task CreateTask(ElementId? elementId,
@@ -139,7 +140,8 @@ internal static class Combat
             IList<uint> killEnemyDataIds,
             IList<QuestWorkValue?> completionFlags,
             IList<ComplexCombatData> complexCombatData,
-            CombatItemUse? combatItemUse)
+            CombatItemUse? combatItemUse,
+            Vector3? searchFrom = null)
         {
             return new(new()
             {
@@ -149,7 +151,8 @@ internal static class Combat
                 SpawnType = enemySpawnType,
                 KillEnemyDataIds = killEnemyDataIds.ToList(),
                 ComplexCombatDatas = complexCombatData.ToList(),
-                CombatItemUse = combatItemUse
+                CombatItemUse = combatItemUse,
+                SearchFrom = searchFrom,
             }, completionFlags, isLastStep);
         }
     }

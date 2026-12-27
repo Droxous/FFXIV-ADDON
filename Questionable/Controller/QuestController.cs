@@ -1741,6 +1741,10 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not { } executor)
             return false;
 
+        // The next place may be easier to get to.
+        if (executor is Combat.Executor && _combatController.IsLookingAround)
+            return true;
+
         if (_condition[ConditionFlag.InCombat] && (AutomationType != EAutomationType.Manual || RunsPlanTasks))
         {
             // Queueing another fight for each failed walk inside a fight would never end.

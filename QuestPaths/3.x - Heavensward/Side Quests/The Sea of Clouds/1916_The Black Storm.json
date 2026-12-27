@@ -1,0 +1,131 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1014173,
+          "Position": [-502.275, -37.364, -405.826],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1012068,
+          "Position": [-597.01, -51.0889, -387.036],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1014200,
+          "Position": [386.427, 71.1403, -447.833],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "Position": [440.436, 99.6189, -410.683],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [4669, 4670, 4671, 4672, 4673]
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1014200,
+          "Position": [386.427, 71.1403, -447.833],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "Position": [440.436, 99.6189, -410.683],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [4669, 4670, 4671, 4672, 4673]
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1014200,
+          "Position": [386.427, 71.1403, -447.833],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "Position": [440.436, 99.6189, -410.683],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [4669, 4670, 4671, 4672, 4673]
+        }
+      ]
+    },
+    {
+      "Sequence": 8,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1014200,
+          "Position": [386.427, 71.1403, -447.833],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 9,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1012067,
+          "Position": [-498.009, -37.4915, -403.616],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1012068,
+          "Position": [-597.01, -51.0889, -387.036],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

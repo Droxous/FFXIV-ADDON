@@ -1,0 +1,98 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023219,
+          "Position": [-787.786, 4.8724, -336.668],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "Position": [-676.485, 0.92, -624.449],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [8034]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023221,
+          "Position": [-673.005, 0.9211, -629.274],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023223,
+          "Position": [-697.33, 2.06, -306.967],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [6638]
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023223,
+          "Position": [-697.33, 2.06, -306.967],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023224,
+          "Position": [-789.731, 13.0149, -502.19],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023226,
+          "Position": [-755.352, 4.7635, -484.24],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1023219,
+          "Position": [-787.786, 4.8724, -336.668],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

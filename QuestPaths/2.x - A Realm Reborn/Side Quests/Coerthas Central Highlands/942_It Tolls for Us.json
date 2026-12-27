@@ -1,0 +1,71 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 1006473,
+          "Position": [-435.072, 265.1, -208.514],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 1006445,
+          "Position": [-441.642, 233.387, -200.568],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 1006451,
+          "Position": [-432.188, 224.4, -197.833],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002178,
+          "Position": [-430.617, 224.609, -195.777],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002177,
+          "Position": [-450.391, 211.627, -284.912],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002176,
+          "Position": [-407.812, 211.606, -290.303],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 1007565,
+          "Position": [-455.911, 218.062, -304.89],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 1006473,
+          "Position": [-435.072, 265.1, -208.514],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}
