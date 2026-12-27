@@ -139,7 +139,7 @@ internal static class EquipRecommended
 
     // Rewards, coffers and level-ups. Tasks queued after a turn-in are lost once the next quest is picked, so this comes before the next step.
     internal sealed class WhenNew(IObjectTable objectTable, IDataManager dataManager, ICondition condition, GearCheck gearCheck,
-        Configuration configuration) : ITaskFactory
+        BagGear bagGear, Configuration configuration) : ITaskFactory
     {
         // A quest that puts something on or takes it off needs it to stay that way, and a piece that was made or bought for one
         // can't be handed in while it's worn.
@@ -155,11 +155,22 @@ internal static class EquipRecommended
             if (!configuration.General.EquipNewGear || !Fits(quest, step) || objectTable[0] is not IPlayerCharacter player ||
                 condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty) ||
                 AnimaWeapon.For(dataManager.GetExcelSheet<AnimaWeaponItem>(), quest.Id, (Job)player.ClassJob.RowId).Count > 0 ||
-                !gearCheck.IsDue)
+                !gearCheck.IsDue && !bagGear.HasBetter)
                 return [];
 
             return [new EquipTask()];
         }
+    }
+
+    private const int WaistSlot = 5;
+    private const int CrystalSlot = 13;
+
+    // Never a set that only looks different or that the player chose for its stats.
+    internal static bool IsBetterSet(IReadOnlyList<int> worn, IReadOnlyList<int> saved)
+    {
+        return Sum(worn) > Sum(saved);
+
+        static int Sum(IReadOnlyList<int> levels) => levels.Where((_, i) => i is not (WaistSlot or CrystalSlot)).Sum();
     }
 
     // Two of the same ring are two pieces.
@@ -175,7 +186,7 @@ internal static class EquipRecommended
         public override string ToString() => "EquipRecommended";
     }
 
-    internal sealed unsafe class EquipExecutor(IChatGui chatGui, ICondition condition, IDataManager dataManager, Configuration config, StylistIpc stylist, GearCheck gearCheck,
+    internal sealed unsafe class EquipExecutor(IChatGui chatGui, ICondition condition, IDataManager dataManager, Configuration config, StylistIpc stylist, GearCheck gearCheck, BagGear bagGear,
         ILogger<EquipExecutor> logger, TimeProvider? timeProvider = null)
         : TaskExecutor<EquipTask>
     {
@@ -186,6 +197,7 @@ internal static class EquipRecommended
         private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
         private long? _stylistBusySince;
         private static readonly TimeSpan EquipTime = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan BagTime = TimeSpan.FromSeconds(1.5);
         private static readonly TimeSpan MoveTime = TimeSpan.FromSeconds(3);
         private List<uint> _wanted = [];
         private DateTime _equipBy = DateTime.MinValue;
@@ -227,7 +239,11 @@ internal static class EquipRecommended
             switch (_source)
             {
                 case EGearsetUpdateSource.Vanilla:
-                    RecommendEquipModule.Instance()->SetupForClassJob(PlayerState.Instance()->CurrentClassJobId);
+                    // A quest's own gear may lie in the bags on purpose.
+                    if (Task is { QuestItems: null, TakeOff: null } && bagGear.Fetch())
+                        _checkAt = DateTime.Now + BagTime;
+                    else
+                        RecommendEquipModule.Instance()->SetupForClassJob(PlayerState.Instance()->CurrentClassJobId);
                     break;
                 case EGearsetUpdateSource.Stylist:
                     SaveCurrentGearset(Task.QuestItems ?? []);
@@ -279,9 +295,58 @@ internal static class EquipRecommended
         {
             ETaskResult result = Work();
             if (result == ETaskResult.TaskComplete)
+            {
                 gearCheck.Done();
+                if (_source == EGearsetUpdateSource.Vanilla && config.General.SaveNewGear && Task.TakeOff is not { Count: > 0 } &&
+                    !condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty))
+                    SaveBetterSet();
+            }
+
             return result;
         }
+
+        // Otherwise the next switch to this job puts the old gear back on. Stylist does it by itself.
+        private void SaveBetterSet()
+        {
+            RaptureGearsetModule* gearsets = RaptureGearsetModule.Instance();
+            InventoryManager* inventory = InventoryManager.Instance();
+            PlayerState* player = PlayerState.Instance();
+            InventoryContainer* equipped = inventory == null ? null : inventory->GetInventoryContainer(InventoryType.EquippedItems);
+            if (gearsets == null || player == null || equipped == null || equipped->Items == null)
+                return;
+
+            int index = gearsets->CurrentGearsetIndex;
+            if (index < 0 || index >= gearsets->Entries.Length || !gearsets->IsValidGearset(index) ||
+                gearsets->Entries[index].ClassJob != player->CurrentClassJobId)
+                return;
+
+            ReadOnlySpan<InventoryItem> items = new(equipped->Items, equipped->Size);
+            if (WearsAny(items, Task.QuestItems ?? []))
+                return;
+
+            List<int> worn = [];
+            foreach (InventoryItem item in items)
+                worn.Add(ItemLevel(item.ItemId));
+            List<int> saved = [];
+            foreach (RaptureGearsetModule.GearsetItem item in gearsets->Entries[index].Items)
+                saved.Add(ItemLevel(item.ItemId % 1_000_000));
+            if (!IsBetterSet(worn, saved))
+                return;
+
+            uint weapon = items[0].ItemId;
+            if (weapon != gearsets->Entries[index].Items[0].ItemId % 1_000_000 &&
+                dataManager.GetExcelSheet<Item>().GetRowOrDefault(weapon) is { Rarity: >= BagGear.RelicRarity })
+            {
+                logger.LogInformation("Not saving the gear set, because {Weapon} may be one that a quest wants", weapon);
+                return;
+            }
+
+            int result = gearsets->UpdateGearset(index);
+            logger.LogInformation("Saved the better gear into gear set {Index}: {Result}", index, result);
+        }
+
+        private int ItemLevel(uint itemId) =>
+            itemId == 0 ? 0 : (int)(dataManager.GetExcelSheet<Item>().GetRowOrDefault(itemId)?.LevelItem.RowId ?? 0);
 
         // The game refuses gear changes then, and doesn't say so.
         private bool IsBusy() => DateTime.Now < _busyUntil && condition.Any(ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent,

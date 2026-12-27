@@ -82,14 +82,30 @@ internal sealed class WallWatch(
         _circling.Reset();
     }
 
+    // Walking behind an NPC. Close to it, standing still is only waiting for it.
+    public EResult Follow(bool lags)
+    {
+        if (lags)
+            return Update();
+
+        if (objectTable[0] is { } player)
+            NoteTrail(player);
+        Reset();
+        return EResult.None;
+    }
+
+    private void NoteTrail(IGameObject player)
+    {
+        if (!condition.Any(ConditionFlag.Jumping, ConditionFlag.Jumping61))
+            trail.Add(clientState.TerritoryType, player.Position, IsAfloat());
+    }
+
     public EResult Update()
     {
         if (objectTable[0] is not { } player)
             return EResult.None;
 
-        bool afloat = IsAfloat();
-        if (!condition.Any(ConditionFlag.Jumping, ConditionFlag.Jumping61))
-            trail.Add(clientState.TerritoryType, player.Position, afloat);
+        NoteTrail(player);
 
         DateTime now = DateTime.Now;
         if (mappingTheRealm.GetMoving() == true)

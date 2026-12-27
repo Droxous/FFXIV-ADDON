@@ -355,6 +355,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ClearTimeManeuvers { get; set; } = true;
         public bool CollectJobGear { get; set; } = true;
         public bool EquipNewGear { get; set; } = true;
+        public bool SaveNewGear { get; set; } = true;
         public string DisplayName { get; set; } = "Anonymous";
         public bool ShowIncompleteSeasonalEvents { get; set; } = true;
         public bool ShowCompleteSeasonalEvents { get; set; }
