@@ -126,7 +126,7 @@ internal static class MiniCactpot
         private void Play(AddonLotteryDaily* ticket)
         {
             AtkUnitBase* window = (AtkUnitBase*)ticket;
-            if (window->AtkValuesCount > 0 && window->AtkValues[0].Int == Paid)
+            if (window->AtkValuesCount > 0 && window->AtkValues[0] is { Type: AtkValueType.Int, Int: Paid })
             {
                 Confirm(window);
                 return;
