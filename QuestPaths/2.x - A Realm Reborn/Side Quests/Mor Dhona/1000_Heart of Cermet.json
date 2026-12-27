@@ -1,0 +1,86 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1006544,
+          "Position": [24.1013, 29, -750.027],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 2002225,
+          "Position": [203.882, 12.6065, -577.369],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002222,
+          "Position": [218.13, 10.8674, -579.811],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002228,
+          "Position": [232.776, 3.5553, -569.848],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002226,
+          "Position": [213.879, 2.2892, -559.594],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002227,
+          "Position": [227.558, -0.7477, -544.234],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002223,
+          "Position": [249.037, -8.7508, -521.638],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002229,
+          "Position": [196.94, -11.9046, -499.309],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2002224,
+          "Position": [188.428, -11.6697, -508.575],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1006549,
+          "Position": [448.68, -3.5121, -442.73],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1006544,
+          "Position": [24.1013, 29, -750.027],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

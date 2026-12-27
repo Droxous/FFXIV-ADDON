@@ -1,0 +1,61 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1013349,
+          "Position": [769.908, -95.013, 86.3802],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 2005588,
+          "Position": [710.219, -65.5365, -120.625],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2005590,
+          "Position": [687.857, -65.5365, -162.828],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2005589,
+          "Position": [643.904, -65.5365, -126.372],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1013353,
+          "Position": [577.475, -128.663, 232.223],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 401,
+      "Steps": [
+        {
+          "DataId": 1011952,
+          "Position": [-277.618, -184.597, 741.612],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

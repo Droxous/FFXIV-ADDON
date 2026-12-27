@@ -1,3 +1,4 @@
+- Feature: Routes for 374 side quests that had none, from A Realm Reborn to Shadowbringers. They are made from the game's own data and not tried in the game yet. The side quest goal can now do them too.
 - Bug fix: "My Feisty Little Chocobo" goes straight to Luquelot at the end instead of buying 99 Gysahl Greens first.
 - Bug fix: "A Brother's Duty" no longer stops at the end of the chase. -Kage
 - Bug fix: "All Fun and Games" can be finished; the talk after the shooting scene was missing. -Kage

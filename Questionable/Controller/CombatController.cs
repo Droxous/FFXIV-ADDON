@@ -160,7 +160,8 @@ internal sealed class CombatController : IDisposable
                 Module = combatModule,
                 Data = combatData,
                 StartedAt = DateTime.Now,
-                LastDistanceCheck = DateTime.Now
+                LastDistanceCheck = DateTime.Now,
+                Search = combatData.SearchFrom is { } spot ? new(spot) : null,
             };
             _wasInCombat =
                 combatData.SpawnType is EEnemySpawnType.QuestInterruption or EEnemySpawnType.FinishCombatIfAny;
@@ -206,6 +207,8 @@ internal sealed class CombatController : IDisposable
         if (_currentFight == null)
             return EStatus.Complete;
         CountKillOfLastTarget();
+        if (LookAround(_currentFight))
+            return EStatus.Moving;
 
         // Fights the quest itself asks for can have long phases where nothing gets hurt.
         if (_currentFight.Data.ElementId == null && _currentFight.Data.SpawnType is EEnemySpawnType.QuestInterruption or EEnemySpawnType.FinishCombatIfAny &&
@@ -328,6 +331,38 @@ internal sealed class CombatController : IDisposable
     // Not every kill counts, and its corpse stays for a long time.
     internal static EKill JudgeKill(bool needsNoMore, bool counted, TimeSpan dead) =>
         needsNoMore ? EKill.Last : counted || dead > CountWait ? EKill.None : EKill.NotCounted;
+
+    internal bool IsLookingAround => _currentFight?.Search is { IsWalking: true };
+
+    private bool LookAround(CurrentFight fight)
+    {
+        if (fight.Search is not { } search)
+            return false;
+        if (search.IsWalking)
+        {
+            if (_movementController.IsPathRunning && !_condition[ConditionFlag.InCombat] &&
+                (!EzThrottler.Throttle("Combat.LookAround", 250) || FindNextTarget(attackersOnly: false) == null))
+                return true;
+
+            search.IsWalking = false;
+            if (_movementController.IsPathRunning)
+                _movementController.Stop();
+        }
+
+        bool alone = !_condition[ConditionFlag.InCombat] && !_movementController.IsPathRunning &&
+                     FindNextTarget(attackersOnly: false) == null;
+        if (search.Next(alone, DateTime.Now) is not { } place)
+            return false;
+
+        _logger.LogInformation("None of the enemies are here, looking around at {Place}", place);
+        search.IsWalking = true;
+        _movementController.NavigateTo(EMovementType.Combat, dataId: null, place, new()
+        {
+            StopDistance = 10,
+            VerticalStopDistance = float.MaxValue,
+        });
+        return true;
+    }
 
     // An ambush that starts while still riding in is fought as an interruption and never comes back (939).
     internal static bool AmbushIsOver(EEnemySpawnType spawnType, bool hasTarget, TimeSpan waited) =>
@@ -758,6 +793,7 @@ internal sealed class CombatController : IDisposable
         public required DateTime LastDistanceCheck { get; set; }
         public ulong? LastTargetId { get; set; }
         public bool Rode { get; set; }
+        public EnemySearch? Search { get; init; }
         public HashSet<ulong> CountedKills { get; } = [];
         public Dictionary<int, int> KillCounts { get; } = [];
     }
@@ -773,6 +809,8 @@ internal sealed class CombatController : IDisposable
         public required CombatItemUse? CombatItemUse { get; init; }
         // Any enemy of this FATE.
         public ushort FateId { get; init; }
+        // Where to look around when nobody is there.
+        public Vector3? SearchFrom { get; init; }
         // Fights back, but starts nothing new.
         public bool AttackersOnly { get; set; }
 

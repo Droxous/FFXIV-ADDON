@@ -1,0 +1,157 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1021580,
+          "Position": [357.94, 325.734, 342.46],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1022960,
+          "Position": [115.541, 306.286, 191.233],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 2008697,
+          "Position": [113.848, 306.928, 202.014],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 2008695,
+          "Position": [113.857, 306.972, 204.382],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 2008696,
+          "Position": [115.862, 306.951, 204.12],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 2008700,
+          "Position": [112.81, 307.037, 207.355],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 2008699,
+          "Position": [110.094, 307.033, 206.195],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 2008698,
+          "Position": [111.32, 306.986, 204.059],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1022960,
+          "Position": [115.541, 306.286, 191.233],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1023141,
+          "Position": [-110.422, 305.531, 79.4266],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1023067,
+          "Position": [-91.1016, 305.777, 75.5302],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 1022961,
+          "Position": [-89.178, 305.848, 77.3264],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 1022962,
+          "Position": [-86.6762, 305.845, 77.2068],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 1023068,
+          "Position": [-85.3944, 305.866, 74.5528],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 1022963,
+          "Position": [-87.9979, 305.858, 74.17],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        },
+        {
+          "DataId": 1023069,
+          "Position": [-86.8896, 305.874, 72.3242],
+          "InteractionType": "UseItem",
+          "ItemId": 2002285
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1023141,
+          "Position": [-110.422, 305.531, 79.4266],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 620,
+      "Steps": [
+        {
+          "DataId": 1021580,
+          "Position": [357.94, 325.734, 342.46],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

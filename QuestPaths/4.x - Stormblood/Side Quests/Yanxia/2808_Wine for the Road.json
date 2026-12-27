@@ -1,0 +1,98 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Droxous",
+  "Comment": "Made from the game's own data and not tried in the game yet.",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 1023104,
+          "Position": [218.708, 6.1379, -372.885],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 1023105,
+          "Position": [-286.427, 1.23, -299.947],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 2008735,
+          "Position": [-287.099, 1.23, -298.665],
+          "InteractionType": "UseItem",
+          "ItemId": 2002304
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 1023106,
+          "Position": [-182.491, 53.2557, -464.958],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 2008736,
+          "Position": [-184.18, 53.2516, -464.807],
+          "InteractionType": "UseItem",
+          "ItemId": 2002304
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 1023107,
+          "Position": [-318.974, 54.9888, -477.527],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 2008737,
+          "Position": [-318.612, 55.0042, -476.198],
+          "InteractionType": "UseItem",
+          "ItemId": 2002304
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 614,
+      "Steps": [
+        {
+          "DataId": 1023104,
+          "Position": [218.708, 6.1379, -372.885],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}
