@@ -17,6 +17,7 @@ namespace Questionable.Controller.Recovery;
 internal sealed class SafetyNet : IDisposable
 {
     internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan BattleLimit = TimeSpan.FromMinutes(3);
     internal static readonly TimeSpan LeaveAfter = TimeSpan.FromMinutes(2);
     internal static readonly TimeSpan AnswerAfter = TimeSpan.FromSeconds(60);
     internal static readonly TimeSpan CloseAfter = TimeSpan.FromSeconds(150);
@@ -39,6 +40,9 @@ internal sealed class SafetyNet : IDisposable
     private readonly IFramework _framework;
     private readonly ILogger<SafetyNet> _logger;
 
+    private readonly BossModIpc _bossMod;
+    private readonly IdleWatch _battle = new();
+    private bool _battleRestarted;
     private readonly Timer _attacked = new();
     private readonly Timer _inDuty = new();
     private readonly Timer _occupied = new();
@@ -51,7 +55,7 @@ internal sealed class SafetyNet : IDisposable
     private (ElementId Quest, byte Sequence)? _at;
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues,
-        GameFunctions gameFunctions, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
+        GameFunctions gameFunctions, BossModIpc bossMod, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
         IObjectTable objectTable, ICondition condition, IFramework framework, ILogger<SafetyNet> logger)
     {
         _questController = questController;
@@ -59,6 +63,7 @@ internal sealed class SafetyNet : IDisposable
         _planner = planner;
         _dialogues = dialogues;
         _gameFunctions = gameFunctions;
+        _bossMod = bossMod;
         _phoneAlert = phoneAlert;
         _runLog = runLog;
         _configuration = configuration;
@@ -123,6 +128,7 @@ internal sealed class SafetyNet : IDisposable
         }
 
         WatchDuty(now);
+        WatchBattle();
         WatchFight(now);
         WatchWindows(now);
         WatchProgress(now);
@@ -139,6 +145,38 @@ internal sealed class SafetyNet : IDisposable
         _inDuty.Update(active: false, now);
         _runLog.Add(ERunEvent.Retry, _L("Left a duty that nothing was running any more"));
         EventFramework.LeaveCurrentContent(forced: false);
+    }
+
+    // Boss Mod can stand still in a quest battle, for example when it has no plan for a part of it.
+    private void WatchBattle()
+    {
+        ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
+        bool busy = task is not QuestBattle.WaitForExit || !IsInDuty || _condition[ConditionFlag.InCombat] || _gameFunctions.IsOccupied() ||
+                    _condition.Any(ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78);
+        if (task is not QuestBattle.WaitForExit)
+            _battleRestarted = false;
+        if (!_battle.Update(task, _objectTable[0]!.Position, busy, BattleLimit))
+            return;
+
+        if (_battleRestarted)
+        {
+            _battleRestarted = false;
+            _runLog.Add(ERunEvent.Retry, _L("Nothing happened in the quest battle, leaving it to try again"));
+            EventFramework.LeaveCurrentContent(forced: false);
+            return;
+        }
+
+        _battleRestarted = true;
+        _runLog.Add(ERunEvent.Retry, _L("Nothing happened in the quest battle, starting Boss Mod again"));
+        try
+        {
+            _bossMod.StopQuestBattle();
+            _bossMod.StartQuestBattle();
+        }
+        catch (TaskException e)
+        {
+            _logger.LogWarning(e, "Couldn't start Boss Mod again");
+        }
     }
 
     private void WatchFight(DateTime now)

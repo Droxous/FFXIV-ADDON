@@ -31,7 +31,11 @@ internal static class AetheryteFreeOrFavored
         protected override bool Start()
         {
             if (!aetheryteFunctions.IsAetheryteUnlocked(Task.AetheryteLocation))
-                throw new NeedsPlayerException(_LE("Aetheryte {0} is not attuned", Task.AetheryteLocation));
+            {
+                // It only makes teleports cheaper, so the quest goes on without it.
+                logger.LogWarning("Aetheryte {AetheryteLocation} isn't attuned, not registering it", Task.AetheryteLocation);
+                return false;
+            }
 
             if (aetheryteFunctions.CanRegisterFreeOrFavored(Task.AetheryteLocation) ==
                 AetheryteRegistrationResult.NotPossible)

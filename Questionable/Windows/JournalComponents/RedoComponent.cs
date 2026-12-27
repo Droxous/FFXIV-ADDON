@@ -19,6 +19,8 @@ internal sealed class RedoComponent
 {
     private bool _hideDone;
     private readonly Dictionary<QuestRedoChapterUI, (int Supported, int Completed, int Total)> _counts = [];
+    private static readonly TimeSpan KeepPaths = TimeSpan.FromSeconds(2);
+    private readonly Dictionary<uint, (DateTime At, bool Missing, List<(string Name, ReportStatus Status)> Reports)> _paths = [];
     private string _filter = "";
     public void Draw()
     {
@@ -88,20 +90,7 @@ internal sealed class RedoComponent
                 !categoryName.Contains(_filter, StringComparison.InvariantCultureIgnoreCase))
                 continue;
 
-            bool showAnyway = false;
-            List<(string Name, ReportStatus Status)> reports = [];
-            foreach (var q in redoCache.Quests)
-            {
-                var questId = new QuestId((ushort)q.RowId);
-                bool unobtainable = questData.TryGetQuestInfo(questId, out var info) && questFunctions.IsQuestUnobtainable(questId);
-                questRegistry.TryGetQuest(questId, out Domain.Quest? quest);
-                if (unobtainable || info == null)
-                    continue;
-                if (quest is not { Root.Disabled: false })
-                    showAnyway = true;
-                else
-                    reports.Add((info.Name, questReporter.StatusFor(quest)));
-            }
+            (bool showAnyway, List<(string Name, ReportStatus Status)> reports) = GetPaths(chapter.RowId, redoCache);
             ReportStatus group = ReportStatus.Worst(reports.Select(x => x.Status));
             if ((reports.Count == 0 || group.State == EReportState.Working) && _hideDone && !showAnyway)
                 continue;
@@ -123,12 +112,7 @@ internal sealed class RedoComponent
                 QstWidgets.Tooltip(details);
             }
 
-            ShowGroupContextMenu($"DrawRedoChapter{chapter.RowId}",
-                redoCache.Quests.Select(q =>
-                {
-                    questData.TryGetQuestInfo(new QuestId((ushort)q.RowId), out IQuestInfo? info);
-                    return info;
-                }).OfType<IQuestInfo>().ToList(), redoCache, categoryName.StartsWith("???", StringComparison.Ordinal) || chapterName.StartsWith("???", StringComparison.Ordinal));
+            ShowGroupContextMenu($"DrawRedoChapter{chapter.RowId}", redoCache, categoryName.StartsWith("???", StringComparison.Ordinal) || chapterName.StartsWith("???", StringComparison.Ordinal));
 
             if (_counts.TryGetValue(chapter, out (int Supported, int Completed, int Total) result))
                 journalTable.Counts(result.Supported, result.Total, result.Completed, result.Total);
@@ -172,7 +156,30 @@ internal sealed class RedoComponent
         }
     }
 
-    public void ShowGroupContextMenu(string id, List<IQuestInfo> quests, RedoCache redoCache, bool hideStart)
+    // Looking up every chapter's quests on each frame made the tab slow.
+    private (bool Missing, List<(string Name, ReportStatus Status)> Reports) GetPaths(uint chapterId, RedoCache redoCache)
+    {
+        if (_paths.TryGetValue(chapterId, out var known) && DateTime.Now - known.At < KeepPaths)
+            return (known.Missing, known.Reports);
+
+        bool missing = false;
+        List<(string Name, ReportStatus Status)> reports = [];
+        foreach (var q in redoCache.Quests)
+        {
+            var questId = new QuestId((ushort)q.RowId);
+            if (!questData.TryGetQuestInfo(questId, out var info) || questFunctions.IsQuestUnobtainable(questId))
+                continue;
+            if (questRegistry.TryGetQuest(questId, out Domain.Quest? quest) && !quest.Root.Disabled)
+                reports.Add((info.Name, questReporter.StatusFor(quest)));
+            else
+                missing = true;
+        }
+
+        _paths[chapterId] = (DateTime.Now, missing, reports);
+        return (missing, reports);
+    }
+
+    public void ShowGroupContextMenu(string id, RedoCache redoCache, bool hideStart)
     {
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             ImGui.OpenPopup($"##QuestGroupPopup{id}");
@@ -181,6 +188,8 @@ internal sealed class RedoComponent
         if (!popup)
             return;
 
+        List<IQuestInfo> quests =
+            [.. redoCache.Quests.Select(q => questData.TryGetQuestInfo(new QuestId((ushort)q.RowId), out IQuestInfo? info) ? info : null).OfType<IQuestInfo>()];
         questJournalUtils.DrawPriorityItems(quests);
 
         if (configuration.Advanced.Debug && ImGui.MenuItem(_L("Sim first quest")))

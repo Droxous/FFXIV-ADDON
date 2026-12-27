@@ -174,8 +174,9 @@ internal sealed class QuestJournalUtils
             }
         }
 
-        using (ImRaii.Disabled(quest == null))
+        if (questReporter.IsConnected)
         {
+            using var disabled = ImRaii.Disabled(quest == null);
             using var menu = ImRaii.Menu(_L("Report this quest's path"));
             if (quest is { } reportable && (bool)menu)
             {

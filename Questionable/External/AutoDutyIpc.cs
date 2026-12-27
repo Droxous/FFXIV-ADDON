@@ -124,11 +124,22 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         (dutyOptions.Enabled || _configuration.Duties.WhitelistedDutyCfcIds.Contains(dutyOptions.ContentFinderConditionId)) &&
         HasPath(dutyOptions.ContentFinderConditionId);
 
+    private readonly Dictionary<uint, (long At, bool HasPath)> _paths = [];
+
     public bool HasPath(uint cfcId)
     {
-        var data = FindContent(cfcId);
-        return data != null && IpcInvoke.SafeFunc(() => _ipc.ContentHasPath(data.TerritoryId), false,
+        if (FindContent(cfcId) is not { } data)
+            return false;
+
+        // The duty lists ask for every duty on each frame.
+        long now = Environment.TickCount64;
+        if (_paths.TryGetValue(cfcId, out var known) && now - known.At < 5000)
+            return known.HasPath;
+
+        bool hasPath = IpcInvoke.SafeFunc(() => _ipc.ContentHasPath(data.TerritoryId), false,
             _logger, "Unable to query AutoDuty for path in territory {TerritoryType}", data.TerritoryId);
+        _paths[cfcId] = (now, hasPath);
+        return hasPath;
     }
 
     private TerritoryData.CfcData? FindContent(uint cfcId) =>
@@ -142,10 +153,10 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
             throw new NeedsPlayerException(_LE("AutoDuty is disabled or this duty is excluded or unsupported."));
         var data = FindContent(cfcId) ?? throw new TaskException(_LE("Unknown ContentFinderConditionId {0}", cfcId));
         if (_ipc.GetStopped() != true)
-            throw new NeedsPlayerException(_LE("AutoDuty is busy or unavailable; finish its current work first."));
+            throw new TaskException(_LE("AutoDuty is busy or unavailable; finish its current work first."));
         var game = ReadGameState();
         if (!game.Available || !game.Idle || game.InQueue || game.Loading || game.InDuty)
-            throw new NeedsPlayerException(_LE("Can't start AutoDuty while you're in combat, in a duty or queue, or moving."));
+            throw new TaskException(_LE("Can't start AutoDuty while you're in combat, in a duty or queue, or moving."));
 
         Guid id = Operation.BeginRequest(data.TerritoryId, exitIsDone: dutyMode == Duty.Mode.NoviceHall);
         _loggedSwitchBackFailure = false;

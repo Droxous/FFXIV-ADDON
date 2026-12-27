@@ -25,6 +25,8 @@ internal sealed class RetainerPass : IDisposable
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RetryTime = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ReturnAgain = TimeSpan.FromMinutes(2);
+    private DateTime _returnUntil;
 
     private readonly Configuration _configuration;
     private readonly AutoRetainerIpc _autoRetainer;
@@ -216,6 +218,14 @@ internal sealed class RetainerPass : IDisposable
 
         if (now >= _deadline)
         {
+            if (State is EState.Returning or EState.Switching && now < _returnUntil)
+            {
+                State = EState.Returning;
+                _nextTry = now + ReturnAgain;
+                _deadline = now + ReturnAgain + Timeout;
+                return;
+            }
+
             Fail(_LF("Couldn't get back to {0} after AutoRetainer's pass.", home.Name));
             return;
         }
@@ -227,7 +237,7 @@ internal sealed class RetainerPass : IDisposable
         switch (State)
         {
             case EState.Returning:
-                if (_lifestream.IsBusy)
+                if (_lifestream.IsBusy && now < _returnUntil)
                 {
                     _deadline = now + Timeout;
                     return;
@@ -251,6 +261,8 @@ internal sealed class RetainerPass : IDisposable
                 break;
 
             case EState.Switching:
+                if (_lifestream.IsBusy && now < _returnUntil)
+                    _deadline = now + Timeout;
                 if (CharacterRun.CurrentId != home.ContentId || !IsPlayerReady())
                     return;
 
@@ -280,6 +292,7 @@ internal sealed class RetainerPass : IDisposable
         _logger.LogInformation("AutoRetainer's pass is done (left over: {LeftOver}); going back to {Name}", leftOver,
             _home?.Name);
         State = EState.Returning;
+        _returnUntil = now + CharacterRun.SwitchLimit;
         _nextTry = now + SettleTime;
         _deadline = now + Timeout;
     }

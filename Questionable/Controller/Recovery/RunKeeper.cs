@@ -15,7 +15,7 @@ internal sealed class RunKeeper : IDisposable
     private const string LoggedOut = "Logged out";
     private static readonly HashSet<string> PlayerStops =
     [
-        "Currency over cap", LoggedOut, "Stop simulation during external operation", "Reload during external operation",
+        "Currency over cap", LoggedOut, "Other party members present", "Stop simulation during external operation", "Reload during external operation",
         "Step change during external operation", "Skip during external operation", "Sim move during external operation",
     ];
     // No path or too many deaths: the next try ends the same way.
@@ -134,7 +134,7 @@ internal sealed class RunKeeper : IDisposable
     }
 
     internal static EStopCause CauseOf(string reason, bool finished, bool byPlayer, bool needsPlayer) =>
-        byPlayer || PlayerStops.Contains(reason) ? EStopCause.Player
+        byPlayer || PlayerStops.Contains(reason) || reason.StartsWith("Unsupported Area", StringComparison.Ordinal) ? EStopCause.Player
         : finished ? reason == QuestController.NoQuestReason ? EStopCause.NothingLeft : EStopCause.Finished
         : needsPlayer || HopelessStops.Contains(reason) ? EStopCause.Hopeless
         : EStopCause.Problem;

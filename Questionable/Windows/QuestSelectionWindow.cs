@@ -115,8 +115,9 @@ internal sealed class QuestSelectionWindow : LWindow
         foreach (MarkerInfo unacceptedQuest in Map.Instance()->UnacceptedQuestMarkers)
         {
             QuestId questId = QuestId.FromRowId(unacceptedQuest.ObjectiveId);
-            if (_quests.All(q => q.QuestId != questId) && !_questFunctions.IsDailyAlliedSocietyQuest(questId))
-                _quests.Add(_questData.GetQuestInfo(questId));
+            if (_quests.All(q => q.QuestId != questId) && !_questFunctions.IsDailyAlliedSocietyQuest(questId) &&
+                _questData.TryGetQuestInfo(questId, out IQuestInfo? info))
+                _quests.Add(info);
         }
 
         _offeredQuests = [];

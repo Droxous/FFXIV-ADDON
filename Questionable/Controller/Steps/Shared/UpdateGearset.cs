@@ -58,6 +58,12 @@ internal static class UpdateGearset
             int gearsetId = PickOrTakeOver(JobsBySlot(gearsetModule), job, gearsetModule->CurrentGearsetIndex);
             if (gearsetId < 0)
             {
+                if (job == FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance()->CurrentClassJobId && gearsetModule->CreateGearset() is >= 0 and var created)
+                {
+                    logger.LogInformation("Job {ClassJob} had no gearset, created {GearsetId}", (Job)job, created);
+                    return true;
+                }
+
                 logger.LogError("No gearset found for job {ClassJob}", job);
                 throw new NeedsPlayerException(_LE("No gear set found for {0}", (Job)job));
             }

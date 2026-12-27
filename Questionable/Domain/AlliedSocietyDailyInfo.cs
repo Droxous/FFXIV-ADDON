@@ -46,7 +46,8 @@ internal sealed class AlliedSocietyDailyInfo(BeastTribe beastTribe, byte rank, C
             ..classJobUtils.AsIndividualJobs(EExtendedClassJob.DoL, referenceQuest: null)
         ],
 
-        var _ => throw new ArgumentOutOfRangeException(nameof(beastTribe))
+        // A patch can add one, and that must not keep the plugin from loading.
+        var _ => []
     };
     public EExpansionVersion Expansion { get; } = (EExpansionVersion)beastTribe.Expansion.RowId;
 }

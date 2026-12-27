@@ -77,8 +77,7 @@ internal sealed class QuestFunctions
             {
                 if (_randomCompanyQuest == null)
                 {
-                    Random rand = new();
-                    _randomCompanyQuest = (ushort)(rand.Next() % 2 + 680);
+                    _randomCompanyQuest = (ushort)Random.Shared.Next(680, 683);
                 }
                 return new(new QuestId(_randomCompanyQuest.Value), 0, questState);
             }
@@ -102,7 +101,8 @@ internal sealed class QuestFunctions
         {
             if (!state.IsAetheryteUnlocked(EAetheryteLocation.GridaniaBlueBadgerGate))
             {
-                chatGui.Print(_L("This quest uses the White Wolf Gate, which requires that you unlock all aethernet shards in Gridania.\n") +
+                if (EzThrottler.Throttle("QuestFunctions.WhiteWolfGate", 600_000))
+                    chatGui.Print(_L("This quest uses the White Wolf Gate, which requires that you unlock all aethernet shards in Gridania.\n") +
                                    _L("This should have happened as part of the quest \"Close to Home\" if starting in Gridania, or \"The Ul'dahn/Lominsan Envoy\" for the other cities.\n") +
                                    _L("Please unlock the aethernet shards, or complete the current quest sequence manually before continuing."),
                                CommandHandler.MessageTag, CommandHandler.TagColor);

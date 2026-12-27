@@ -124,9 +124,16 @@ internal static class UseItem
             return true;
         }
 
+        private const int MaxFailedUses = 12;
+        private int _failedUses;
+
         private void UseNow()
         {
             ProgressContext = InteractionProgressContext.FromActionUseOrDefault(() => _usedItem = Use());
+            if (_usedItem)
+                _failedUses = 0;
+            else if (++_failedUses >= MaxFailedUses)
+                throw new TaskException(_LE("Couldn't use {0}", dataManager.ItemName(ItemId)));
             _usedAt = DateTime.Now;
             _continueAt = DateTime.Now.Add(UseTime(dataManager.ItemCastSeconds(ItemId)));
         }

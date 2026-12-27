@@ -155,7 +155,8 @@ internal sealed class ItemUseModule(IServiceProvider serviceProvider, ICondition
                     InventoryManager* inventoryManager = InventoryManager.Instance();
                     if (inventoryManager->GetInventoryItemCount(_combatData.CombatItemUse.ItemId) == 0)
                     {
-                        StopRotation();
+                        // Used up: stopping here switched the rotation off and on again on every frame.
+                        _delegate.Update(nextTarget);
                         return;
                     }
                 }

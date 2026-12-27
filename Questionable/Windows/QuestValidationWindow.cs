@@ -65,7 +65,10 @@ internal sealed class QuestValidationWindow : LWindow
         int row = 0;
         foreach (ValidationIssue issue in _questValidator.Issues.OrderBy(i => i.Description, StringComparer.OrdinalIgnoreCase))
         {
-            string questName = issue.ElementId != null ? $"{issue.ElementId} {_questData.GetQuestInfo(issue.ElementId).Name}" : string.Empty;
+            IQuestInfo? quest = null;
+            if (issue.ElementId != null)
+                _questData.TryGetQuestInfo(issue.ElementId, out quest);
+            string questName = $"{issue.ElementId} {quest?.Name}";
             if (!questName.Contains(_filter, StringComparison.OrdinalIgnoreCase) &&
                 !issue.Description.Contains(_filter, StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -73,9 +76,8 @@ internal sealed class QuestValidationWindow : LWindow
             ImGui.TableNextRow();
             if (ImGui.TableNextColumn())
             {
-                if (issue.ElementId != null)
+                if (quest != null)
                 {
-                    IQuestInfo quest = _questData.GetQuestInfo(issue.ElementId);
                     bool copy = ImGuiComponentsLocal.IconButton($"###ValidationWindowCopy{quest.QuestId.Value}", FontAwesomeIcon.Copy);
                     if (ImGui.IsItemHovered())
                         QstWidgets.Tooltip(_L("Copy as file name"));
