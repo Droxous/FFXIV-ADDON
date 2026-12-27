@@ -76,7 +76,7 @@ internal static class HuntBoard
                 return ETaskResult.StillRunning;
             }
 
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
             {
                 yesno.Yes();
                 return ETaskResult.StillRunning;

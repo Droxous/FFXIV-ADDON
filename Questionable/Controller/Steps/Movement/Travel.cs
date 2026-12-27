@@ -53,14 +53,26 @@ internal static class Travel
         step.Mount == false || step is { InteractionType: EInteractionType.Jump, Mount: null };
 
     // Walking onto the NPC's waypoint gets the player seen (4886).
+    // There is no ground to walk to near a target that hangs high (68).
     internal static float HoldBack(QuestStep step) =>
-        step is { InteractionType: EInteractionType.WalkTo or EInteractionType.WaitForNpcAtPosition, StopDistance: { } distance }
+        step is
+        {
+            InteractionType: EInteractionType.WalkTo or EInteractionType.WaitForNpcAtPosition or EInteractionType.Action,
+            StopDistance: { } distance
+        }
             ? distance
             : 0;
 
+    // Most quest items only reach 3 yalms, and no step moves closer on its own.
+    internal static float StandRange(QuestStep step) =>
+        step.InteractionType is EInteractionType.Interact or EInteractionType.AcceptQuest or EInteractionType.CompleteQuest
+            or EInteractionType.SinglePlayerDuty or EInteractionType.PurchaseItem or EInteractionType.UnlockTaxiStand
+            ? StandingSpot.Farthest
+            : 2.5f;
+
     internal sealed record Task(uint TerritoryId, Vector3? Position, uint? DataId, float Range = 0, bool Walk = false,
         uint? Leader = null, bool OnFoot = false, uint[]? AnyOf = null, float StopWithin = 0, bool Redo = false,
-        bool StayInZone = false) : ITask
+        bool StayInZone = false, float StandWithin = StandingSpot.Farthest) : ITask
     {
         public bool ShouldRedoOnInterrupt() => Redo;
 
@@ -112,7 +124,6 @@ internal static class Travel
             StayInZone = true,
         };
         private const uint VesperBayTicket = 30362;
-        private const float LandingRadius = 4;
         internal static readonly Vector3 VesperBay = new(-408.92343f, 23.167036f, -351.16223f);
 
         private Route? _route;
@@ -137,8 +148,8 @@ internal static class Travel
         private bool _following;
         private bool _ticketTried;
         private bool _onTicket;
-        private bool _landTried;
-        private bool _landing;
+        private bool _standTried;
+        private bool _standing;
         private bool _retried;
         private DateTime? _leftOpening;
         private DateTime? _missingSince;
@@ -161,7 +172,7 @@ internal static class Travel
             _walk = null;
             _walkFails = 0;
             _ticketTried = false;
-            _landTried = false;
+            _standTried = false;
             _retried = false;
             _leaderAt = null;
             _stoodAt = null;
@@ -249,7 +260,7 @@ internal static class Travel
             _route = null;
             _started = false;
             _onTicket = false;
-            _landing = false;
+            _standing = false;
             _waiting = true;
             _hangSince = null;
             StartMeasuring();
@@ -450,15 +461,18 @@ internal static class Travel
             if (Task.StayInZone)
                 options = (options ?? new()) with { UseAetherytes = false, UseWarps = false, UseChocoboPorter = false, StayInZone = here };
             options = TravelLadder.Apply(_ladder.Current, options);
-            if (!_landTried && !_escort && !questMount && options?.UseMount != false &&
-                LandsFirst(Task, here && !condition[ConditionFlag.InFlight] ? objectTable[0]?.Position : null) &&
-                GameFunctions.IsFlyingUnlocked(Task.TerritoryId))
+            if (!_standTried && !_escort && !questMount && Stands(Task) && _ladder.Current is not (ETravelTry.OtherTarget or ETravelTry.Nearby))
             {
-                _landTried = true;
-                _landing = true;
-                logger.LogInformation("Landing near {DataId} first", Task.DataId);
-                _route = mappingTheRealm.TravelNear(Task.TerritoryId, Task.Position!.Value, LandingRadius, withHeight: true,
-                    (options ?? new()) with { LandAndDismount = true });
+                _standTried = true;
+                _standing = true;
+                if (here && StandsBeside())
+                {
+                    _route = Route.CompletedTask;
+                    return;
+                }
+
+                logger.LogInformation("Going to a spot near {DataId}", Task.DataId);
+                _route = mappingTheRealm.TravelBeside(Task.TerritoryId, Task.Position!.Value, Spots, options);
                 return;
             }
 
@@ -477,10 +491,21 @@ internal static class Travel
                 : mappingTheRealm.Travel(Task.TerritoryId, TravelsById ? null : Task.Position, Task.DataId, Task.Range, options, questMount);
         }
 
-        // Flying straight to an NPC, MappingTheRealm can stay in the air above them and never land (3215).
-        internal static bool LandsFirst(Task task, Vector3? standing) =>
-            task is { DataId: >= 1_000_000 and < 2_000_000, Position: { } npc, Range: 0, Walk: false } &&
-            (standing is not { } at || Vector3.Distance(at, npc) > 10);
+        internal static bool Stands(Task task) =>
+            task is { DataId: >= 1_000_000 and < 2_000_000, Position: not null, Range: 0, Walk: false };
+
+        private bool StandsBeside() =>
+            !condition[ConditionFlag.Mounted] && objectTable[0] is { } player &&
+            gameFunctions.FindObjectByDataId(Task.DataId!.Value) is { } npc &&
+            StandingSpot.InReach(npc.Position, player.Position, Task.StandWithin);
+
+        private Vector3[] Spots()
+        {
+            if (objectTable[0]?.Position is not { } here || Goal is not { } npc)
+                return [];
+            return StandingSpot.Around(npc, here, StandingSpot.Others(objectTable, here), mappingTheRealm.GetFloor,
+                spot => StandingSpot.Sees(spot, npc), Task.StandWithin);
+        }
 
         // Passing the NPC fails the step, and a resting one waits until the player is close (4798).
         internal static (float Min, float Max) FollowRange(bool resting) => resting ? (1.8f, 2) : (3, 5);
@@ -621,10 +646,17 @@ internal static class Travel
                 return ETaskResult.StillRunning;
             }
 
-            if (_landing && !_route.IsCanceled)
+            if (_standing && _route.IsCompletedSuccessfully && gameFunctions.FindObjectByDataId(Task.DataId!.Value) == null)
             {
-                if (_route.Exception?.GetBaseException() is { } failed)
-                    logger.LogWarning("Couldn't land near {DataId}, travelling to it normally: {Reason}", Task.DataId, failed.Message);
+                _missingSince ??= DateTime.Now;
+                if (AwaitTarget(here: false, DateTime.Now - _missingSince.Value) == null)
+                    Restart(TimeSpan.Zero);
+                return ETaskResult.StillRunning;
+            }
+
+            if (_standing && _route.Exception is { } noSpot && !TriesAgain(MappingTheRealmIpc.FailureCode(noSpot), _zone == Task.TerritoryId))
+            {
+                logger.LogWarning("Couldn't stand beside {DataId}, travelling to it normally: {Reason}", Task.DataId, noSpot.GetBaseException().Message);
                 Restart(TimeSpan.Zero);
                 return ETaskResult.StillRunning;
             }
@@ -654,6 +686,8 @@ internal static class Travel
                 TriesAgain(MappingTheRealmIpc.FailureCode(broken.Exception), _zone == Task.TerritoryId))
             {
                 _retried = true;
+                if (_standing)
+                    _standTried = false;
                 logger.LogWarning("The route broke on the way, trying once more: {Reason}", broken.Exception!.GetBaseException().Message);
                 Restart(TimeSpan.Zero);
                 return ETaskResult.StillRunning;

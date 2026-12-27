@@ -41,7 +41,7 @@ internal static class MapDecipher
             if (DateTime.Now > _giveUpAt)
                 throw new TaskException(_LF("{0} couldn't be deciphered.", Task.Map.Name));
 
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
                 yesno.Yes();
             else if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectIconString>(out var list) && list.IsAddonReady)
             {

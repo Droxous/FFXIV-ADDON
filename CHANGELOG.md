@@ -1,9 +1,3 @@
-- Feature: A plan can do levequests for crafters, Miner, Botanist and Fisher until your allowances run out.
-- Feature: A plan can play the daily Mini Cactpot, and buy and collect the weekly Jumbo Cactpot tickets.
-- Feature: A plan can do treasure maps for one player: gather and decipher them, dig, fight and take the loot.
-- Feature: The run log has a button that copies a problem report: what went wrong, where, your plan, changed settings and plugin versions.
-- Feature: The run log shows the last run on one screen: time, levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
-- Feature: A plan can start by itself every day, after the daily reset or at a time you set.
-- Bug fix: A quest above your level no longer ends a run. It is skipped until your level is high enough.
-- Bug fix: A stopped run that waits to carry on walks away from a fight it can't win.
-- Bug fix: Recommended gear is put on even when the Armoury Chest is full.
+- Change: Tireless stands at a random free spot near a quest NPC, instead of the same place every time. From Questionable 16.1.0.4.
+- Bug fix: A skill is used on a quest target right away when you're already close enough, also when the target hangs high up. From Questionable 16.1.0.4.
+- Bug fix: Buying gear, repairing, returning after a knock-out and the activities of a plan no longer say yes to a party invite or another player's request that happens to be open. Partly from Questionable 16.1.0.4.
