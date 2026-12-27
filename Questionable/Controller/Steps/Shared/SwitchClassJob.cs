@@ -67,6 +67,7 @@ internal static class SwitchClassJob
         // "Unable to equip “<gear set>.” One or more items missing."
         private const uint ItemsMissingMessage = 760;
         private bool _armoryFull;
+        private DateTime? _madeRoomAt;
         private bool _itemsMissing;
         private DateTime? _giveUpAt;
 
@@ -78,6 +79,13 @@ internal static class SwitchClassJob
                 _giveUpAt = null;
             else
                 _giveUpAt ??= DateTime.Now.AddSeconds(15);
+
+            if (_armoryFull && _madeRoomAt == null && ArmouryRoom.Make(dataManager))
+            {
+                _madeRoomAt = DateTime.Now;
+                _armoryFull = false;
+                _giveUpAt = null;
+            }
 
             if (Refusal(job, _armoryFull, _itemsMissing, DateTime.Now > _giveUpAt, ClassJobUtils.CanEquip) is { } refusal)
                 throw refusal;
@@ -94,7 +102,9 @@ internal static class SwitchClassJob
 
         public void OnErrorToast(string text)
         {
-            _armoryFull |= ArmoryFullMessages.Any(id =>
+            // The pieces take a moment to arrive in the bags.
+            bool settling = DateTime.Now < _madeRoomAt?.AddSeconds(3);
+            _armoryFull |= !settling && ArmoryFullMessages.Any(id =>
                 GameFunctions.GameStringEquals(text, dataManager.GetString<LogMessage>(id, x => x.Text)));
             _itemsMissing |= GameFunctions.GameStringEquals(text,
                 dataManager.GetString<LogMessage>(ItemsMissingMessage, x => x.Text));
