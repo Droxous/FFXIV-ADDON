@@ -66,6 +66,12 @@ internal sealed class RecoveryConfigComponent(
                 value => Configuration.Recovery.ConfirmIdlePlugins = value,
                 _L("After 90 seconds in which your character does nothing, a plugin that lost track of its work no longer blocks the run. Off: you confirm it by hand."));
 
+        using (QstWidgets.Section(_L("When stopped")))
+            DrawCheck(_L("Defend you while you're away"),
+                () => Configuration.Recovery.GuardWhileAway,
+                value => Configuration.Recovery.GuardWhileAway = value,
+                _L("When something attacks you while nothing is running and nobody has touched the controls for 20 seconds, it fights back and then stops again. Not in duties, and not on crafters or gatherers."));
+
         using (QstWidgets.Section(_L("What it learned")))
         {
             ImGui.TextUnformatted(_LF("{0} places are reached another way than usual.", travelMemory.Count));

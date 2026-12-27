@@ -33,6 +33,7 @@ internal sealed class SafetyNet : IDisposable
     internal static readonly TimeSpan ProgressLimit = TimeSpan.FromMinutes(40);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan FightEvery = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan GuardAfter = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan EscapeEvery = TimeSpan.FromMinutes(1);
 
     private readonly QuestController _questController;
@@ -51,6 +52,7 @@ internal sealed class SafetyNet : IDisposable
 
     private readonly ZoneEntry _zoneEntry;
     private readonly BossModIpc _bossMod;
+    private readonly ITargetManager _targetManager;
     private readonly AutoDutyProvider _autoDuty;
     private readonly IdleWatch _dungeon = new();
     private readonly IdleWatch _battle = new();
@@ -59,6 +61,10 @@ internal sealed class SafetyNet : IDisposable
     private bool _told;
     private readonly Timer _missing = new();
     private readonly Timer _attacked = new();
+    private readonly Timer _alone = new();
+    private readonly AwayWatch _away = new();
+    private (ulong Id, uint Health) _target;
+    private bool _guards;
     private readonly Timer _inDuty = new();
     private readonly Timer _occupied = new();
     private readonly Timer _progress = new();
@@ -72,7 +78,7 @@ internal sealed class SafetyNet : IDisposable
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
         GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
-        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ILogger<SafetyNet> logger)
+        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ITargetManager targetManager, ILogger<SafetyNet> logger)
     {
         _questController = questController;
         _runKeeper = runKeeper;
@@ -89,6 +95,7 @@ internal sealed class SafetyNet : IDisposable
         _condition = condition;
         _framework = framework;
         _zoneEntry = zoneEntry;
+        _targetManager = targetManager;
         _logger = logger;
         _runKeeper.MissingPlugins = plugins.MissingRequiredPlugins;
         _framework.Update += Update;
@@ -132,6 +139,7 @@ internal sealed class SafetyNet : IDisposable
             return;
 
         _nextCheck = now + CheckEvery;
+        GuardPlayer(now);
         if (_configuration.Recovery is { Enabled: true, KeepAwake: true } && _clientState.IsLoggedIn &&
             (IsInCharge || _configuration.Plan.StartDaily || _questController.AutomationType != EAutomationType.Manual))
             StayAwake();
@@ -167,16 +175,62 @@ internal sealed class SafetyNet : IDisposable
     }
 
     // Waiting for a FATE, a craft or the next reset looks to the game like nobody is there, and it logs the character out.
-    private static unsafe void StayAwake()
+    private unsafe void StayAwake()
     {
-        UIModule* ui = UIModule.Instance();
-        InputTimerModule* timers = ui == null ? null : ui->GetInputTimerModule();
+        InputTimerModule* timers = InputTimerModule.Instance();
         if (timers == null)
             return;
+
+        _away.SetBack();
 
         timers->AfkTimer = 0;
         timers->ContentInputTimer = 0;
         timers->InputTimer = 0;
+    }
+
+    // Nothing is running, and the player went away without a safe place to stand.
+    private unsafe void GuardPlayer(DateTime now)
+    {
+        InputTimerModule* timers = InputTimerModule.Instance();
+        if (!_clientState.IsLoggedIn || timers == null || _objectTable[0] is not IPlayerCharacter player)
+            return;
+
+        if (_guards)
+        {
+            _guards = _questController.IsRunning;
+            // Somebody pressed Stop in the middle of the fight.
+            if (!_guards && _condition[ConditionFlag.InCombat])
+                _away.Returned();
+            else
+                _away.Fought(now);
+        }
+
+        (ulong Id, uint Health) target = _targetManager.Target is IBattleNpc enemy ? (enemy.GameObjectId, enemy.CurrentHp) : default;
+        bool acting = player.IsCasting || target.Id == _target.Id && target.Health < _target.Health;
+        _target = target;
+        bool away = _away.Update(timers->InputTimer, player.Position, acting, now);
+
+        bool alone = away && _configuration.Recovery.GuardWhileAway && !_questController.IsRunning && !IsInCharge &&
+                     _questController.AutomationType == EAutomationType.Manual && !_questController.IsRecovering && !_questController.HasExternalOperation &&
+                     _condition[ConditionFlag.InCombat] && !_condition[ConditionFlag.Unconscious] && !IsInDuty && !_clientState.IsPvP &&
+                     !CantFight && !_questController.LeavesFight && !_gameFunctions.IsOccupied();
+        if (_alone.Update(alone, now) < GuardAfter)
+            return;
+
+        _alone.Update(active: false, now);
+        if (!FightBack())
+            return;
+
+        _guards = true;
+        _logger.LogInformation("Attacked while the player is away, fighting back");
+        _runLog.Add(ERunEvent.Resumed, _L("Something attacked you while you were away, fighting back"));
+    }
+
+    private bool FightBack()
+    {
+        List<ITask> tasks = _condition[ConditionFlag.Mounted] ? [new MountStep.UnmountTask()] : [];
+        tasks.Add(Combat.Factory.CreateTask(elementId: null, -1, isLastStep: false, EEnemySpawnType.FinishCombatIfAny, [], [], [], combatItemUse: null));
+        return _questController.TryRunPlanTasks(tasks);
     }
 
     // Usually it goes away by itself. If not, the player should know why nothing happens.
@@ -289,9 +343,7 @@ internal sealed class SafetyNet : IDisposable
             return;
         }
 
-        List<ITask> tasks = _condition[ConditionFlag.Mounted] ? [new MountStep.UnmountTask()] : [];
-        tasks.Add(Combat.Factory.CreateTask(elementId: null, -1, isLastStep: false, EEnemySpawnType.FinishCombatIfAny, [], [], [], combatItemUse: null));
-        _questController.TryRunPlanTasks(tasks);
+        FightBack();
     }
 
     // Nothing else walks away from a fight that can't be won while the run waits.

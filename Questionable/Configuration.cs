@@ -446,6 +446,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ConfirmIdlePlugins { get; set; } = true;
         public bool LogBackIn { get; set; }
         public bool KeepAwake { get; set; } = true;
+        public bool GuardWhileAway { get; set; } = true;
     }
 
     internal sealed class PlanConfiguration
