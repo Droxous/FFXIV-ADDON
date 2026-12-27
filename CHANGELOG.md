@@ -1,1 +1,1 @@
-- Feature: When none of the enemies a quest wants are in sight, the plugin now looks around the spot instead of standing there, first close by and then farther out.
+- Feature: Fishing works with Tireless Navigation. WahTools only walks with MappingTheRealm, so the plugin switches to that one before fishing and back afterwards. Install both, and leave MappingTheRealm turned off.

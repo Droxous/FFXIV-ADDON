@@ -60,6 +60,9 @@ internal sealed class WallMemory : IDisposable
             Avoid(wall);
     }
 
+    // Another plugin answers now, and it doesn't know them.
+    public void Forget() => _areas.Clear();
+
     public void Avoid(Wall wall)
     {
         if (_areas.ContainsKey(wall) || _mappingTheRealm?.Avoid(wall.TerritoryId, new(wall.X, wall.Z), wall.Radius, wall.InFlight, Penalty) is not { } id)

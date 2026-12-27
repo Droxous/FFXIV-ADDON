@@ -88,7 +88,7 @@ public sealed class OperationCoordinatorTests
             default:
                 fixture.Fishing.BeginRequest();
                 executor = new Fish.Executor(fixture.Feesh, fixture.Fishing, Substitute.For<IDataManager>(),
-                    NullLogger<Fish.Executor>.Instance, null!);
+                    NullLogger<Fish.Executor>.Instance, null!, null!);
                 break;
         }
 

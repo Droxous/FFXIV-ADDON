@@ -47,6 +47,7 @@ internal sealed class Configuration : IPluginConfiguration
     public PlanConfiguration Plan { get; } = new();
     public int Version { get; set; } = PluginConfigVersion;
     public int WigglyQuestOffIn { get; set; }
+    public int NavigationSwappedIn { get; set; }
 
     public bool AutoRedeemOffResetApplied { get; set; }
     public bool ProblemStopApplied { get; set; }
