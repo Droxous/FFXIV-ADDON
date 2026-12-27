@@ -174,8 +174,15 @@ internal sealed class WallWatch(
         int level = Math.Clamp(Math.Max(_hits, trail.Caught(territoryId, player.Position)), 0, MaxHits - 1);
         _backAfloat = IsAfloat();
         _wayBack = trail.Back(territoryId, player.Position, Trail.FirstWayBack * (level + 1));
+        if (_wayBack.Length == 0 && !_backAfloat)
+            _wayBack = Trail.Behind(player.Position, player.Rotation, mappingTheRealm.GetFloor, StandingSpot.Sees);
         _back = null;
         _backUntil = DateTime.Now + BackLimit;
+        // The place is in the run log, and with it in the problem report.
+        if (_hits is 0 or MaxHits)
+            runLog.Add(ERunEvent.Rerouted, _hits == 0
+                ? _L("Got caught on something, walking back and going around it")
+                : _L("Still caught on something after several ways around it"));
         if (_hits >= MaxHits)
             return EResult.Enough;
 
