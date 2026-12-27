@@ -29,6 +29,7 @@ internal sealed class GatherGoal(GatherChillIpc gatherChill, IDataManager dataMa
     internal static GoalRound CreateRound(uint itemId, int until, string name) => new(_LF("Gathering {0}", name))
     {
         Tasks = [new Gather.Task(new() { ItemId = itemId, ItemCount = until })],
+        Proof = GoalRound.Gained(itemId, Inventory.Count(itemId)),
         Count = () => 1,
     };
 }

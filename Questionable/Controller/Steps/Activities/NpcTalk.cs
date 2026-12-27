@@ -22,6 +22,9 @@ internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, IConditio
     // Nothing more to do: the windows are closed and the task ends.
     protected bool Finished { get; private set; }
 
+    // It picked the entry, or nothing came of asking until the time was up.
+    protected bool GotNowhere { get; private set; }
+
     // Asked again and again until it's over.
     protected abstract bool IsDone();
     // False: none of the windows is open.
@@ -34,7 +37,7 @@ internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, IConditio
     protected override bool Start()
     {
         _nextTry = DateTime.MinValue;
-        Finished = false;
+        Finished = GotNowhere = false;
         KeepTrying();
         return !IsDone();
     }
@@ -51,7 +54,10 @@ internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, IConditio
         _nextTry = DateTime.Now.AddMilliseconds(700);
 
         if (!Finished && (IsDone() || DateTime.Now > _giveUpAt))
+        {
+            GotNowhere = !IsDone();
             Finish();
+        }
 
         // A window that doesn't close mustn't keep the plan here.
         if (DateTime.Now > _giveUpAt + CloseLimit)
@@ -124,6 +130,7 @@ internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, IConditio
         int entry = Finished ? -1 : Array.FindIndex(entries, x => x.Trim().Equals(Entry.Trim(), StringComparison.OrdinalIgnoreCase));
         if (entry < 0)
             Finish();
+        GotNowhere |= entry >= 0;
         // The last one closes the menu.
         select(entry < 0 ? entries.Length - 1 : entry);
     }

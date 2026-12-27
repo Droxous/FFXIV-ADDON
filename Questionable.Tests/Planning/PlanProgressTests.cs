@@ -56,6 +56,23 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void WayToTheGoal_KeepsFailures()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Fates });
+        PlanProgress.Entry entry = plan.Entries[0];
+        for (int i = 1; i < PlanProgress.MaxFailures; i++)
+        {
+            Assert.False(plan.Failed(entry, Now, "x"));
+            // Going to another zone works every time.
+            plan.Succeeded(entry, 0, proven: false);
+        }
+
+        Assert.Equal(Now, plan.FailingSince);
+        Assert.True(plan.Failed(entry, Now, "x"));
+        Assert.Equal(EGoal.Fates, plan.Next(Now)!.Goal.Kind);
+    }
+
+    [Fact]
     public void Success_ClearsFailures()
     {
         PlanProgress plan = Create(new PlanGoal());

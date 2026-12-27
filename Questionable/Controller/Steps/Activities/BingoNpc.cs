@@ -57,6 +57,9 @@ internal static class BingoNpc
         {
             if (Task.HandsIn && !IsDone())
                 throw new NeedsPlayerException(_LE("Khloe didn't take the journal. Give it to her yourself."));
+            // Without the entry in her menu, there is none this week.
+            if (!IsDone() && GotNowhere)
+                throw new TaskException(_LE("Khloe didn't give you a journal."));
             logger.LogInformation("{Task}: {Result}", Task, IsDone() ? "done" : "not now");
         }
     }
