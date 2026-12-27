@@ -25,6 +25,9 @@ internal sealed class QuestStarter(
     private ElementId? _single;
     private bool _warnedJumpsOff;
 
+    // Another plugin that started the run decides itself what comes after a problem.
+    internal bool IsOwnRun { get; private set; } = true;
+
     public event EventHandler? Started;
 
     public bool CanStartQuest(string label)
@@ -149,6 +152,7 @@ internal sealed class QuestStarter(
         bool accepted = questController.ContinueAcceptedNext();
         questController.RedoFinishedSequence();
         _single = (questController.NextQuest ?? questController.CurrentQuest)?.Quest.Id;
+        IsOwnRun = !label.StartsWith("IPC", StringComparison.Ordinal);
         questController.NextInChain = null;
         questController.AutomationType = accepted ? EAutomationType.SingleQuestB : EAutomationType.SingleQuestA;
         questController.ExecuteNextStep();
