@@ -4,6 +4,8 @@ using ECommons.ExcelServices;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Questionable.Controller.GameUi;
 using Questionable.Controller.Steps.Movement;
+using Questionable.Controller.Steps.Shared;
+using Quest = Questionable.Domain.Quest;
 
 namespace Questionable.Controller.Steps.Activities;
 
@@ -27,6 +29,60 @@ internal static class GearDelivery
     internal sealed record Task : ITask
     {
         public override string ToString() => "DeliverGear";
+    }
+
+    private static readonly BetweenQuests.Backoff Retry = new();
+    private static int _freeBefore;
+
+    // The same trip between two quests, for runs that aren't a plan and the hours a plan spends on the story.
+    internal sealed class Factory(
+        Configuration configuration,
+        AutoRetainerIpc autoRetainer,
+        QuestFunctions questFunctions,
+        GameFunctions gameFunctions,
+        ICondition condition,
+        QuestPriorityManager priorityManager) : ITaskFactory
+    {
+        public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
+        {
+            if (configuration.Plan.DeliverGearBelow <= 0 || Retry.Waiting ||
+                Inventory.FreeSlots() >= configuration.Plan.DeliverGearBelow || !autoRetainer.IsReady() ||
+                !BetweenQuests.CanDetour(quest, step, questFunctions, condition, gameFunctions, priorityManager) ||
+                Tasks() is not { } tasks)
+                return [];
+
+            _freeBefore = Inventory.FreeSlots();
+            return [.. tasks, new Done()];
+        }
+    }
+
+    internal sealed record Done : IOptionalGroupEnd
+    {
+        public bool RetryStep => true;
+
+        public void OnFailed(Exception exception)
+        {
+            Active = false;
+            Retry.Failed();
+            Svc.Chat.Print(_LF("Couldn't hand in your gear: {0}. Carrying on; trying again later.",
+                exception.Message.TrimEnd('.')), CommandHandler.MessageTag, CommandHandler.TagColor);
+        }
+
+        public override string ToString() => "DeliverGearDone";
+    }
+
+    internal sealed class DoneExecutor : TaskExecutor<Done>
+    {
+        protected override bool Start()
+        {
+            // Nothing in the bags was gear to hand in, so going again soon wouldn't help either.
+            if (Inventory.FreeSlots() <= _freeBefore)
+                Retry.Failed();
+            return true;
+        }
+
+        public override ETaskResult Update() => ETaskResult.RetryStep;
+        public override bool ShouldInterruptOnDamage() => false;
     }
 
     internal static unsafe List<ITask>? Tasks()
