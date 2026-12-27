@@ -21,6 +21,7 @@ internal sealed class JobLeveling(
     DutyCounter duties,
     IDataManager dataManager,
     Configuration configuration,
+    RunLog runLog,
     ILogger<JobLeveling> logger)
 {
     internal enum EWay
@@ -34,9 +35,23 @@ internal sealed class JobLeveling(
 
     // Below this a dungeon gives next to nothing.
     internal const int WorthwhileGap = 9;
+    // Up to here a dungeon is new enough not to try anything else.
+    internal const int FreshGap = 2;
     private const int MaxTries = 2;
     private static readonly TimeSpan AvoidFor = TimeSpan.FromHours(2);
     private readonly Dictionary<(EWay Way, uint Id), (int Fails, DateTime At)> _failed = [];
+
+    private readonly XpRates _rates = new();
+    private EWay _told;
+
+    // Between a fresh dungeon and one that is too old, it does both for a bit and stays with the one that brings more.
+    internal static EWay Faster(int level, int? dungeonLevel, bool canDoFates, double? dungeonRate, double? fateRate)
+    {
+        EWay usual = Choose(level, dungeonLevel, canDoFates);
+        if (usual != EWay.Dungeon || !canDoFates || level - dungeonLevel <= FreshGap || dungeonRate == null)
+            return usual;
+        return fateRate == null || fateRate > dungeonRate ? EWay.Fates : EWay.Dungeon;
+    }
 
     internal static EWay Choose(int level, int? dungeonLevel, bool canDoFates) =>
         dungeonLevel is { } dungeon && (level - dungeon <= WorthwhileGap || !canDoFates) ? EWay.Dungeon
@@ -52,6 +67,7 @@ internal sealed class JobLeveling(
     public void Begin()
     {
         StartJob = CurrentJob;
+        _told = EWay.None;
         craftPick.Begin();
     }
 
@@ -120,10 +136,20 @@ internal sealed class JobLeveling(
         TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
             ? null
             : storyCatchUp.FindDungeon(level, x => configuration.Duties.BlacklistedDutyCfcIds.Contains(x) || ShouldAvoid((EWay.Dungeon, x)));
-        switch (Choose(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0)))
+        double? dungeonRate = _rates.PerHour(RateKey(job, EWay.Dungeon), level);
+        double? fateRate = _rates.PerHour(RateKey(job, EWay.Fates), level);
+        EWay way = Faster(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0), dungeonRate, fateRate);
+        if (way != _told && dungeonRate is { } inDungeons && fateRate is { } inFates)
+        {
+            _told = way;
+            runLog.Add(ERunEvent.Rerouted, _LF("{0} levels in {1} now: dungeons gave {2} XP per hour, FATEs {3}", job,
+                way == EWay.Fates ? _L("FATEs") : _L("dungeons"), inDungeons.ToString("N0", CultureInfo.CurrentCulture), inFates.ToString("N0", CultureInfo.CurrentCulture)));
+        }
+
+        switch (way)
         {
             case EWay.Dungeon when dungeon != null:
-                return new(dungeon.Name)
+                return Measured(EWay.Dungeon, job, level, new(dungeon.Name)
                 {
                     Tasks =
                     [
@@ -132,15 +158,44 @@ internal sealed class JobLeveling(
                     ],
                     Proof = duties.Proof(),
                     Ended = ok => Remember((EWay.Dungeon, dungeon.Id), dungeon.Name, ok),
-                };
+                });
 
             case EWay.Fates:
-                return fates.CreateRound(level, 0);
+                return fates.CreateRound(level, 0) is { } round ? Measured(EWay.Fates, job, level, round) : null;
 
             default:
                 logger.LogInformation("Nothing to level in at level {Level}", level);
                 return null;
         }
+    }
+
+    private static XpRates.Key RateKey(Job job, EWay way) => new(CharacterRun.CurrentId ?? 0, job.GetData().ExpArrayIndex, way);
+
+    private GoalRound Measured(EWay way, Job job, int level, GoalRound round)
+    {
+        long before = Xp(job);
+        DateTime from = DateTime.Now;
+        return round with
+        {
+            Ended = ok =>
+            {
+                round.Ended?.Invoke(ok);
+                _rates.Note(RateKey(job, way), level, Xp(job) - before, DateTime.Now - from);
+            },
+        };
+    }
+
+    // All the job ever got, so a level up in between doesn't matter.
+    private unsafe long Xp(Job job)
+    {
+        PlayerState* player = PlayerState.Instance();
+        int index = job.GetData().ExpArrayIndex;
+        if (player == null || index < 0 || index >= player->ClassJobExperience.Length)
+            return 0;
+
+        int level = LevelOf(job);
+        return dataManager.GetExcelSheet<Lumina.Excel.Sheets.ParamGrow>().Where(x => x.RowId > 0 && x.RowId < level).Sum(x => (long)x.ExpToNext) +
+               player->ClassJobExperience[index];
     }
 
     internal static bool IsGatherer(Job job) => job is Job.MIN or Job.BTN;

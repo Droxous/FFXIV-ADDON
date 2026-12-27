@@ -13,6 +13,8 @@ internal sealed record GoalRound(string Label)
     public Func<string?>? Proof { get; init; }
     // Only the way to the goal, such as another zone or job. It says nothing about whether the goal itself works.
     public bool IsStep { get; init; }
+    // It leaves the zone or waits, so another goal with something to do here can go first.
+    public bool CanYield { get; init; }
     // Something on the side, which is no failure of the goal.
     public bool IsExtra { get; init; }
     public Action<bool>? Ended { get; init; }

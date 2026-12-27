@@ -1,6 +1,4 @@
-- Feature: Plans check that each round really brought what it was for: a completed duty, items in the bags, scrips, tomestones, marks, a new aetheryte or an opened treasure. A round that ran to the end without a result now counts as failed, says what is missing, and isn't added to the goal's count.
-- Change: When a round of a plan fails, the log notes the last steps, the windows that were open and what the NPC said last. Problem reports include it.
-- Change: Changing zone or job no longer resets a goal's failures, so a goal that never gets anywhere is put on hold and the next one gets its turn.
-- Change: Repairs, food, materia and retainers that didn't work are tried again after an hour instead of every few minutes.
-- Bug fix: A treasure map that stays open after digging is no longer dug for over and over.
-- Bug fix: The Wondrous Tails goal no longer calls the week done when Khloe's window didn't work, and the Cactpot goal says so when no ticket was played.
+- Feature: The run summary shows what the time was spent on: travel, loading, fights, duties, talking and crafting, waiting and retries. Problem reports add the steps that waited longest.
+- Feature: When the best dungeon is a few levels old, leveling tries both dungeons and FATEs and keeps the one that really gives more XP per hour, with travel, waiting and failures counted in. The run log tells you which one and why.
+- Change: Before a plan goal leaves a zone, or while it waits for a FATE, other goals with something to do in that zone go first. This covers mark bills, hunting logs and aetherytes.
+- Change: The hunting log goes to the zone with the most missing enemies first, and marks, log enemies and aetherytes in the same zone are done nearest first.

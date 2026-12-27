@@ -32,6 +32,9 @@ internal sealed class HuntGoal(
             : GoalCheck.Done(_L("No mark bills left"), GameResets.DailyLocal);
     }
 
+    public bool HasWorkHere(PlanGoal goal) =>
+        NextBoard(out bool loading) == null && !loading && Marks().Any(x => x.TerritoryId == clientState.TerritoryType);
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         if (NextBoard(out bool loading) is { } next)
@@ -54,7 +57,8 @@ internal sealed class HuntGoal(
             return new(_L("Looking for the hunt boards")) { Tasks = [new FateStep.Wait(TimeSpan.FromSeconds(3))] };
 
         uint here = clientState.TerritoryType;
-        if (Marks().OrderByDescending(x => x.TerritoryId == here).ThenBy(x => x.TerritoryId).FirstOrDefault() is not { } mark)
+        if (Marks().OrderByDescending(x => x.TerritoryId == here).ThenBy(x => x.TerritoryId)
+                .ThenBy(x => x.TerritoryId == here ? routes.Distance(here, x.NameId, hunt.FindArea(x)) : 0).FirstOrDefault() is not { } mark)
             return null;
 
         if (mark.TerritoryId != here)
