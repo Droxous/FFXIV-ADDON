@@ -337,7 +337,7 @@ internal sealed class RunKeeper : IDisposable
 
     internal bool CanResume =>
         _clientState.IsLoggedIn && _objectTable[0] is { } && Missing.Length == 0 && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
-        !_gameFunctions.IsOccupied() && !_condition.Any(ConditionFlag.Unconscious, ConditionFlag.InCombat,
+        !_gameFunctions.IsOccupied() && (!_condition[ConditionFlag.InCombat] || _questController.LeavesFight) && !_condition.Any(ConditionFlag.Unconscious,
             ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56,
             ConditionFlag.BoundByDuty95, ConditionFlag.Casting);
 

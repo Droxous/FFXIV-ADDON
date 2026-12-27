@@ -100,7 +100,7 @@ internal sealed class PlanWindow : LWindow
                 if (Genesis.Widgets.Check(GoalNames.Of(goal), ref enabled))
                 {
                     goal.Enabled = enabled;
-                    _configuration.Save();
+                    Save();
                 }
 
                 float buttons = ImGui.GetFrameHeight() * 4 + ImGui.GetStyle().ItemSpacing.X * 3;
@@ -127,6 +127,11 @@ internal sealed class PlanWindow : LWindow
             return;
 
         change();
+        Save();
+    }
+
+    private void Save()
+    {
         _configuration.Save();
         _nightCheck.Refresh();
     }
@@ -205,7 +210,7 @@ internal sealed class PlanWindow : LWindow
         if (Genesis.Widgets.NumberRow(_L("Minutes at most"), ref minutes, 0, 1440, step: 10, help: _L("0 means no limit. What is being done is finished first.")))
             (goal.Minutes, changed) = (minutes, true);
         if (changed)
-            _configuration.Save();
+            Save();
     }
 
     private void DrawJob(PlanGoal goal, bool fightersOnly = false)
@@ -341,7 +346,7 @@ internal sealed class PlanWindow : LWindow
         if (ImGui.InputTextMultiline("##command", ref command, 1000, new Vector2(Genesis.Widgets.Available, ImGui.GetTextLineHeight() * 3.5f)))
             goal.Command = command;
         if (ImGui.IsItemDeactivatedAfterEdit())
-            _configuration.Save();
+            Save();
 
         int minutes = goal.Minutes;
         if (Genesis.Widgets.NumberRow(_L("Minutes to leave it alone"), ref minutes, 0, 1440, step: 5,
@@ -353,7 +358,7 @@ internal sealed class PlanWindow : LWindow
         if (ImGui.InputTextMultiline("##endCommand", ref end, 1000, new Vector2(Genesis.Widgets.Available, ImGui.GetTextLineHeight() * 2.5f)))
             goal.EndCommand = end;
         if (ImGui.IsItemDeactivatedAfterEdit())
-            _configuration.Save();
+            Save();
     }
 
     private void DrawAdd()
@@ -470,7 +475,6 @@ internal sealed class PlanWindow : LWindow
     private void Set(Action change)
     {
         change();
-        _configuration.Save();
-        _nightCheck.Refresh();
+        Save();
     }
 }

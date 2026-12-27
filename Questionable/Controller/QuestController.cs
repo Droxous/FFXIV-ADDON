@@ -2018,6 +2018,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
     protected override bool WalksOn => _combatController.WalksOn;
 
+    // A fight that gets nowhere is better left behind than waited out.
+    internal bool LeavesFight => WalksOn;
+
     protected override void HandleInterruption(object? sender, EventArgs e)
     {
         if (!IsRunning)

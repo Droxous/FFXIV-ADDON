@@ -60,6 +60,7 @@ public sealed class SideQuestGoalTests
         Assert.Equal(Job.WHM, SideQuestGoal.PickJob([], 80, Job.PLD, 60, gearsets));
         Assert.Equal(Job.CRP, SideQuestGoal.PickJob([Job.CRP], 50, Job.WHM, 90, gearsets));
         Assert.Null(SideQuestGoal.PickJob([Job.BLM], 50, Job.WHM, 90, gearsets));
+        Assert.Equal(Job.PLD, SideQuestGoal.PickJob([], 50, Job.FSH, 20, [(Job.BLU, 80), (Job.PLD, 60), (Job.FSH, 20)]));
         Assert.Null(SideQuestGoal.PickJob([], 101, Job.WHM, 90, gearsets));
     }
 

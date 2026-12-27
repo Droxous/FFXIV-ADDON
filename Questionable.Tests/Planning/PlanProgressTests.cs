@@ -48,6 +48,14 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void TimeUp_HoldsAtOnce()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Fish }, new() { Kind = EGoal.Fates });
+        Assert.True(plan.Failed(plan.Next(Now)!, Now, "x", holdNow: true));
+        Assert.Equal(EGoal.Fates, plan.Next(Now)!.Goal.Kind);
+    }
+
+    [Fact]
     public void Success_ClearsFailures()
     {
         PlanProgress plan = Create(new PlanGoal());

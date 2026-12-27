@@ -26,6 +26,7 @@ internal sealed class Planner : IDisposable
     private static readonly TimeSpan BlockedWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(6);
     private static readonly TimeSpan FightLimit = TimeSpan.FromMinutes(12);
+    private const string TooLong = "It took too long";
     private static readonly TimeSpan RoundLimit = TimeSpan.FromMinutes(75);
     private static readonly TimeSpan FinishQuestTime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LogoutLimit = TimeSpan.FromMinutes(2);
@@ -102,6 +103,17 @@ internal sealed class Planner : IDisposable
     public Entry? Current => IsRunning ? _entry : null;
 
     // For the window, before the plan runs.
+    // What is left of the last plan, or of another character, says nothing about the next one.
+    internal void Forget()
+    {
+        if (IsRunning)
+            return;
+
+        _leveling.Begin();
+        foreach (IGoalRunner runner in _runners.Values)
+            runner.Begin();
+    }
+
     internal GoalCheck Check(Configuration.PlanGoal goal)
     {
         try
@@ -427,7 +439,7 @@ internal sealed class Planner : IDisposable
         if (_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit))
             _questController.StopForPass("Nothing happened");
         else if (now - _roundSince > RoundLimit || task is not CommandStep.Task && now - _roundStart > (_round?.Limit ?? RoundLimit))
-            _questController.StopForPass("It took too long");
+            _questController.StopForPass(TooLong);
     }
 
     // The player's own stop condition, rather than a problem with the quest.
@@ -454,6 +466,8 @@ internal sealed class Planner : IDisposable
             return;
         }
 
+        if (!ok && _stop?.Reason == TooLong && round.GotSome?.Invoke() == true)
+            ok = true;
         round.Ended?.Invoke(ok);
         if (!ok)
         {
@@ -572,7 +586,7 @@ internal sealed class Planner : IDisposable
 
     private void Fail(Entry entry, string reason)
     {
-        bool held = Progress!.Failed(entry, DateTime.Now, reason);
+        bool held = Progress!.Failed(entry, DateTime.Now, reason, holdNow: _stop?.Reason == TooLong);
         _logger.LogWarning("Plan goal {Goal} failed: {Reason}", entry.Goal.Kind, reason);
         _runLog.Add(held ? ERunEvent.Skipped : ERunEvent.Problem, held
             ? _LF("{0} keeps failing, trying again at {1}: {2}", GoalNames.Of(entry.Goal), entry.NotBefore!.Value.ToString("t", CultureInfo.CurrentCulture), reason)

@@ -271,7 +271,7 @@ internal sealed class SafetyNet : IDisposable
 
     private void WatchFight(DateTime now)
     {
-        bool helpless = _condition[ConditionFlag.InCombat] && !IsInDuty && !_questController.HasExternalOperation && !CantFight &&
+        bool helpless = _condition[ConditionFlag.InCombat] && !IsInDuty && !_questController.HasExternalOperation && !CantFight && !_questController.LeavesFight &&
                         !_gameFunctions.IsOccupied() && (IsBetweenRuns || IsIdleTask(_questController.TaskQueue.CurrentTaskExecutor?.CurrentTask));
         if (_attacked.Update(helpless, now) < AttackLimit || now < _nextFight)
             return;

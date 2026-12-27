@@ -40,6 +40,14 @@ internal static class BetweenQuests
             _until = DateTime.Now + Delay(_failures++);
         }
 
+        // It worked, so there is nothing to do for a while.
+        public void Rest(TimeSpan time)
+        {
+            ForCurrent();
+            _failures = 0;
+            _until = DateTime.Now + time;
+        }
+
         private void ForCurrent()
         {
             ulong? current = _character();

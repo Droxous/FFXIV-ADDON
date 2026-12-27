@@ -31,6 +31,8 @@ internal static class GearDelivery
         public override string ToString() => "DeliverGear";
     }
 
+    // The bags can stay below the limit because of things that are no gear.
+    private static readonly TimeSpan TripEvery = TimeSpan.FromMinutes(40);
     private static readonly BetweenQuests.Backoff Retry = new();
     private static int _freeBefore;
 
@@ -78,6 +80,8 @@ internal static class GearDelivery
             // Nothing in the bags was gear to hand in, so going again soon wouldn't help either.
             if (Inventory.FreeSlots() <= _freeBefore)
                 Retry.Failed();
+            else
+                Retry.Rest(TripEvery);
             return true;
         }
 

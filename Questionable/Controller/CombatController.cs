@@ -202,7 +202,7 @@ internal sealed class CombatController : IDisposable
         CountKillOfLastTarget();
 
         // Fights the quest itself asks for can have long phases where nothing gets hurt.
-        if (_currentFight.Data.SpawnType is EEnemySpawnType.QuestInterruption or EEnemySpawnType.FinishCombatIfAny &&
+        if (_currentFight.Data.ElementId == null && _currentFight.Data.SpawnType is EEnemySpawnType.QuestInterruption or EEnemySpawnType.FinishCombatIfAny &&
             _condition[ConditionFlag.InCombat] &&
             _fightWatch.IsHopeless(_targetManager.Target?.GameObjectId, (_targetManager.Target as IBattleNpc)?.CurrentHp ?? 0, DateTime.Now))
         {
