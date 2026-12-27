@@ -1,0 +1,102 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-06"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 1039334,
+          "Position": [563.47, 164.255, -400.87],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 2011822,
+          "Position": [561.761, 164.5, -402.304],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_AKTKZA008_04187_SYSTEM_000_020",
+              "PromptIsRegularExpression": true,
+              "Yes": true
+            },
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_AKTKZA008_04187_SYSTEM_100_021",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 1039334,
+          "Position": [563.47, 164.255, -400.87],
+          "Mount": false,
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_AKTKZA008_04187_SYSTEM_000_020",
+              "PromptIsRegularExpression": true,
+              "Yes": true
+            },
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_AKTKZA008_04187_SYSTEM_100_021",
+              "Yes": true
+            }
+          ]
+        },
+        {
+          "Position": [615.75146, 168.56168, -294.40198],
+          "Mount": false,
+          "InteractionType": "WalkTo",
+          "DelaySecondsAtStart": 20
+        },
+        {
+          "Position": [618.61115, 172.58095, -256.74924],
+          "Mount": false,
+          "InteractionType": "WalkTo",
+          "DelaySecondsAtStart": 20
+        },
+        {
+          "Position": [579.22754, 167.59027, -233.25731],
+          "Mount": false,
+          "InteractionType": "WalkTo",
+          "DelaySecondsAtStart": 20
+        },
+        {
+          "DataId": 1039335,
+          "Position": [575.799, 167.59, -228.046],
+          "Mount": false,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

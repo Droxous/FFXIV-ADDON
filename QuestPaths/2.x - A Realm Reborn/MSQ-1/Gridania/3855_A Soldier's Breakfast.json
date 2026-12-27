@@ -1,0 +1,59 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": ["liza", "alydev"],
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 148,
+      "Comment": "Avoid AOEs/turn on VBM if you have it",
+      "Steps": [
+        {
+          "DataId": 2000010,
+          "Position": [481.88, 7.62, -52.29],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "Position": [434.71976, 8.614418, -87.96375],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [
+            142
+          ],
+          "CompletionQuestVariablesFlags": [
+            null,
+            {"High": 3},
+          null,null,null,null
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 148,
+      "Steps": [
+        {
+          "DataId": 1000685,
+          "Position": [287.92236, -3.297, -32.6391],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 148,
+      "Steps": [
+        {
+          "DataId": 1000408,
+          "Position": [106.85889, -8, -75.669556],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

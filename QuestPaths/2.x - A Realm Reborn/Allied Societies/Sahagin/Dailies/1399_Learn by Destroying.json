@@ -1,0 +1,50 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 138,
+      "Steps": [
+        {
+          "DataId": 1005946,
+          "Position": [-239.27673, -42.130188, 15.213196],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_BANSAH210_01399_Q1_000_000",
+              "Yes": true
+            }
+          ],
+          "SkipConditions": {
+            "StepIf": {
+              "NearPosition": {
+                "Position": [-886.05554, -29.20463, 929.7735],
+                "TerritoryId": 138,
+                "MaximumDistance": 50
+              }
+            }
+          }
+        },
+        {
+          "Position": [-864.4419, -25.652748, 928.53],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [
+            767
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

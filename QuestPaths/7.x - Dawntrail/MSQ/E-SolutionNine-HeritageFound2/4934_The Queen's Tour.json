@@ -1,0 +1,129 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-24"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "DataId": 1048233,
+          "Position": [-163.86664, 0.9219522, -51.529785],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_KINGME103_04934_SYSTEM_000_057",
+              "Yes": true
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGME103_04934_Q1_000_000",
+              "Answer": "TEXT_KINGME103_04934_A1_000_003"
+            }
+          ],
+          "PointMenuChoices": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "DataId": 1048066,
+          "Position": [-162.55438, 0.92195225, -52.384216],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "DataId": 1048065,
+          "Position": [-163.83618, 0.9219523, -51.499268],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Solution Nine] Nexus Arcade"
+        },
+        {
+          "Position": [-320.34818, 9.519508, -6.9244547],
+          "InteractionType": "WalkTo",
+          "Comment": "Sphene only talks at this spot, once she has caught up"
+        },
+        {
+          "DataId": 1048065,
+          "Position": [-320.34818, 9.519508, -6.9244547],
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 3
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "Position": [-369.83575, 14.000001, 133.25919],
+          "InteractionType": "WalkTo",
+          "Comment": "Sphene only talks at this spot, once she has caught up"
+        },
+        {
+          "DataId": 1048065,
+          "Position": [-369.83575, 14.000001, 133.25919],
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 3
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Solution Nine] Residential Sector"
+        },
+        {
+          "Position": [-401.3925, 13.999998, 273.74304],
+          "InteractionType": "WalkTo",
+          "Comment": "Sphene only talks at this spot, once she has caught up"
+        },
+        {
+          "DataId": 1048065,
+          "Position": [-401.3925, 13.999998, 273.74304],
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 3
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 1186,
+      "Steps": [
+        {
+          "DataId": 1048067,
+          "Position": [-403.9826, 13.999998, 275.8678],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

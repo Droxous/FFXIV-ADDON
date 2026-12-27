@@ -1,0 +1,79 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 1005932,
+          "Position": [-1.236023, 33.38838, -244.19019],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_BANKOB110_01334_Q1_000_000",
+              "Answer": "TEXT_BANKOB110_01334_A1_000_001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2003950,
+          "Position": [49.973267, 49.332397, -342.67188],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2003954,
+          "Position": [48.081177, 48.599854, -346.21198],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "KillEnemyDataIds": [
+            2871
+          ]
+        },
+        {
+          "DataId": 2003954,
+          "Position": [48.081177, 48.599854, -346.21198],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 1005932,
+          "Position": [-1.236023, 33.38838, -244.19019],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

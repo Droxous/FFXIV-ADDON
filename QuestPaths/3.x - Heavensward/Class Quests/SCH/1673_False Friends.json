@@ -1,0 +1,97 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-17"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2005521,
+          "Position": [-292.83594, 72.15991, -275.4101],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 30,
+              "NameId": 4108
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2005522,
+          "Position": [-302.05237, 70.81714, -292.28656],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "ComplexCombatData": [
+            {
+              "DataId": 30,
+              "NameId": 4108
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2005523,
+          "Position": [-370.04657, 65.69006, -307.75922],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2005530,
+          "Position": [-381.55188, 52.475708, -298.93958],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [
+            4371
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2005531,
+          "Position": [-381.55188, 52.8114, -298.909],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 139,
+      "Steps": [
+        {
+          "DataId": 1013135,
+          "Position": [207.58165, -3.148354, 42.04371],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 1674
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-09"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1030224,
+          "Position": [-437.46094, 334.0526, -45.059937],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1030223,
+          "Position": [-436.5454, 334.0526, -46.707886],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKME107_03636_Q1_000_000",
+              "Answer": "TEXT_LUCKME107_03636_A1_000_002"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKME107_03636_Q2_000_000",
+              "Answer": "TEXT_LUCKME107_03636_A2_000_003"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKME107_03636_Q3_000_000",
+              "Answer": "TEXT_LUCKME107_03636_A3_000_002"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKME107_03636_Q4_000_000",
+              "Answer": "TEXT_LUCKME107_03636_A4_000_002"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1027462,
+          "Position": [-121.87384, 352.35822, -191.08875],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-24"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 2014046,
+          "Position": [-344.65558, 18.051392, -141.92426],
+          "InteractionType": "Snipe",
+          "Comment": "Click (from left to right) pump, middle of the connecting pipes, barrels"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "DataId": 1049374,
+          "Position": [-345.2049, 18.198153, -163.50049],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGZE008_05126_Q1_000_000",
+              "Answer": "TEXT_KINGZE008_05126_A1_000_001"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGZE008_05126_Q1_000_000",
+              "Answer": "TEXT_KINGZE008_05126_A1_000_002"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_KINGZE008_05126_Q1_000_000",
+              "Answer": "TEXT_KINGZE008_05126_A1_000_003"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": [
+    "JerryWester",
+    "liza"
+  ],
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-20"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 133,
+      "Steps": [
+        {
+          "DataId": 1008275,
+          "Position": [180.01062, -2.265522, -245.50244],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 133,
+      "Steps": [
+        {
+          "Position": [-548.81665, 10.813553, 63.75964],
+          "TerritoryId": 152,
+          "InteractionType": "WalkTo"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1008276,
+          "Position": [-542.9313, 11.20175, 62.241577],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1008276,
+          "Position": [-542.9313, 11.20175, 62.241577],
+          "InteractionType": "Interact",
+          "Comment": "Starts the escort again after it was lost or you logged out; without it the first enemy never appears",
+          "SkipConditions": {
+            "StepIf": {
+              "NotTargetable": true,
+              "NotNamePlateIconId": [71203]
+            }
+          }
+        },
+        {
+          "Position": [-496.3975, 7.8566074, 71.93724],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "ComplexCombatData": [
+            {
+              "DataId": 47,
+              "IgnoreQuestMarker": true,
+              "MinimumKillCount": 1
+            }
+          ]
+        },
+        {
+          "Position": [-393.63492, -0.28167063, 72.2678],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "ComplexCombatData": [
+            {
+              "DataId": 2483,
+              "IgnoreQuestMarker": true,
+              "MinimumKillCount": 3
+            }
+          ]
+        },
+        {
+          "Position": [-359.14633, 4.4168873, 63.1877],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "ComplexCombatData": [
+            {
+              "DataId": 2484,
+              "IgnoreQuestMarker": true,
+              "MinimumKillCount": 1
+            }
+          ]
+        },
+        {
+          "Position": [-324.51694, 8.511529, 69.76721],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "ComplexCombatData": [
+            {
+              "DataId": 2485,
+              "IgnoreQuestMarker": true,
+              "MinimumKillCount": 2
+            }
+          ]
+        },
+        {
+          "DataId": 2482,
+          "Position": [-238.72742, 7.8999486, 64.43884],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 5
+        },
+        {
+          "Position": [-242.57193, 11.837363, 19.533478],
+          "Mount": false,
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "ComplexCombatData": [
+            {
+              "DataId": 2487,
+              "IgnoreQuestMarker": true,
+              "MinimumKillCount": 2
+            },
+            {
+              "DataId": 2488,
+              "IgnoreQuestMarker": true,
+              "MinimumKillCount": 1
+            }
+          ],
+          "CombatDelaySecondsAtStart": 3
+        },
+        {
+          "DataId": 2482,
+          "Position": [-285.59854, 11.75, -22.394428],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 5
+        },
+        {
+          "DataId": 2482,
+          "Position": [-315.8217, 11.905772, -34.105675],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 5
+        },
+        {
+          "DataId": 2003347,
+          "Position": [-318.62366, 12.25293, -35.05005],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1008277,
+          "Position": [-317.6776, 12.293127, -37.30841],
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 2
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 2003046,
+          "Position": [-318.62366, 12.25293, -35.080566],
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 3
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "Comment": "This is the first duty in MSQ that cannot be completed with an NPC party (as of 7.56.) A max level player or a light party can unsync it easily to continue MSQ.",
+          "DutyOptions": {
+            "ContentFinderConditionId": 66,
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 153,
+      "Steps": [
+        {
+          "DataId": 1007862,
+          "Position": [-140.03204, 8.647825, 280.8728],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "AnimaMachinae",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-16"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 397,
+      "Steps": [
+        {
+          "DataId": 1013467,
+          "Position": [-51.10254, 98.63026, 105.1499],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 397,
+      "Steps": [
+        {
+          "DataId": 1013466,
+          "Position": [-155.5047, 175.79733, 693.26306],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [4482, 5049],
+          "CompletionQuestVariablesFlags": [2, null, null, null, null, null]
+        },
+        {
+          "DataId": 1013466,
+          "Position": [-155.5047, 175.79733, 693.26306],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 418,
+      "Steps": [
+        {
+          "DataId": 1012163,
+          "Position": [128.25195, 24.458832, -0.6867676],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "DataId": 1013470,
+          "Position": [218.00562, 222, 346.45605],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_JOBDRG560_01693_Q1_000_000",
+              "Answer": "TEXT_JOBDRG560_01693_A1_000_002"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

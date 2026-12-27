@@ -1,0 +1,52 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 148,
+      "Steps": [
+        {
+          "DataId": 1000748,
+          "Position": [-125.230774, 4.1573725, -43.595093],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 148,
+      "Steps": [
+        {
+          "Position": [-171.87439, 1.7183347, -70.586975],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 771,
+              "CompletionQuestVariablesFlags": [
+            {"Low": 4},
+          null,null,null,null,null]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 148,
+      "Steps": [
+        {
+          "DataId": 1000748,
+          "Position": [-125.230774, 4.1573725, -43.595093],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

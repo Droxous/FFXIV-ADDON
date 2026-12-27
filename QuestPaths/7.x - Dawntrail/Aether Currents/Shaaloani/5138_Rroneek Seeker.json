@@ -1,0 +1,63 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-24"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1190,
+      "Steps": [
+
+        {
+          "DataId": 1050656,
+          "Position": [449.05762, -17.316843, -155.6878],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 1190,
+      "Steps": [
+        {
+          "Position": [379.76282, -18.2, -293.1074],
+          "Mount": false,
+          "InteractionType": "WalkTo",
+          "DelaySecondsAtStart": 3
+        },
+        {
+          "Position": [370.89987, -18.2, -351.861],
+          "Mount": false,
+          "InteractionType": "WalkTo",
+          "DelaySecondsAtStart": 3
+        },
+        {
+          "Position": [392.1876, -18.2, -381.36987],
+          "Mount": false,
+          "InteractionType": "WalkTo",
+          "DelaySecondsAtStart": 3
+        },
+        {
+          "DataId": 17739,
+          "Position": [287.58667, -15.274292, -476.0052],
+          "Mount": false,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 4
+        },
+        {
+          "DataId": 2014057,
+          "Position": [287.58667, -15.274292, -476.0052],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

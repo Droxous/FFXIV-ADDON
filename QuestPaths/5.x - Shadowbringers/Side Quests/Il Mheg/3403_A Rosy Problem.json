@@ -1,0 +1,40 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "Position": [-95.62203, 23.378927, 543.38715],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 10262,
+              "MinimumKillCount": 2,
+              "CompletionQuestVariablesFlags": [
+                null,
+            {"High": 2},
+          null,null,null,null
+              ]
+            },
+            {
+              "DataId": 11162,
+              "MinimumKillCount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

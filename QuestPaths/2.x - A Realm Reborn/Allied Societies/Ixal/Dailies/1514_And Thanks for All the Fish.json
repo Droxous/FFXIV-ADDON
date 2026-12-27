@@ -1,0 +1,83 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "Comment": "Buys 99 Moth Pupa",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "Comment": "Buy 99 Moth Pupa",
+          "InteractionType": "PurchaseItem",
+          "ItemId": 2586,
+          "ItemCount": 99,
+          "SkipConditions": {
+            "StepIf": {
+              "Item": {
+                "NotInInventory": false
+              }
+            }
+          }
+        },
+        {
+          "$": "QW: (-) (1H1L) (-) (-) (-) (-)",
+          "Position": [-55.165855, 199.67697, 470.63123],
+          "TerritoryId": 155,
+          "InteractionType": "Fish",
+          "Comment": "Fish for 1x Saint Carp (!!) using Moth Pupa",
+          "ItemsToGather": [
+            {
+              "ItemId": 2001398,
+              "ItemCount": 1
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null, {"High": 1, "Low": 1}, null, null, null, null]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "Comment": "Switch back to quest class",
+          "InteractionType": "SwitchClass",
+          "TargetClass": "QuestStartJob",
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "Comment": "Give materials to quest NPC",
+          "DataId": 1009219,
+          "Position": [251.11768, 222, 366.2317],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 155,
+      "Steps": [
+        {
+          "Comment": "Craft 2x HQ Cockpit Exterior Component",
+          "InteractionType": "Craft",
+          "ItemId": 8100,
+          "ItemCount": 2,
+          "ItemQuality": "HQ"
+        },
+        {
+          "Comment": "Complete quest",
+          "DataId": 1009213,
+          "Position": [162.01082, -4.7442336, 64.199814],
+          "TerritoryId": 154,
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

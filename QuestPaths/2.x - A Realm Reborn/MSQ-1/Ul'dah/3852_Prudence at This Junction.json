@@ -1,0 +1,60 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-14"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "InteractionType": "AttuneAetheryte",
+          "Aetheryte": "Central Thanalan - Black Brush Station"
+        },
+        {
+          "InteractionType": "RegisterFreeOrFavoredAetheryte",
+          "Aetheryte": "Central Thanalan - Black Brush Station"
+        },
+        {
+          "DataId": 1001447,
+          "Position": [-32.6391, -1.0332576, -148.51611],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "InteractionType": "PurchaseItem",
+          "ItemId": 2653,
+          "ItemCount": 1,
+          "RequiredCurrentJob": [
+            "DoW"
+          ]
+        },
+        {
+          "InteractionType": "PurchaseItem",
+          "ItemId": 2655,
+          "ItemCount": 1,
+          "RequiredCurrentJob": [
+            "DoM"
+          ]
+        },
+        {
+          "InteractionType": "EquipRecommended"
+        },
+        {
+          "DataId": 1001447,
+          "Position": [-32.6391, -1.0332576, -148.51611],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

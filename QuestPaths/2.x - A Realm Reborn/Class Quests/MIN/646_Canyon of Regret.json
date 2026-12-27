@@ -1,0 +1,116 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-18"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 131,
+      "Steps": [
+        {
+          "DataId": 1003910,
+          "Position": [-5.44751, 6.2, 167.46765],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 131,
+      "Steps": [
+        {
+          "DataId": 1003909,
+          "Position": [20.279175, 9.014355, 169.05469],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 131,
+      "Steps": [
+        {
+          "DataId": 1002298,
+          "Position": [-18.997498, 6.2, 157.42725],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 131,
+      "Steps": [
+        {
+          "DataId": 1003910,
+          "Position": [-5.44751, 6.2, 167.46765],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 131,
+      "Comment": "Buy 3x Darksteel Ore from marketboard, or wait for 1am ET",
+      "Steps": [
+        {
+          "DataId": 2000442,
+          "Position": [149.0653, 3.982544, -32.51703],
+          "InteractionType": "WalkTo",
+          "SkipConditions": {
+            "StepIf": {
+              "InTerritory": [
+                155
+              ]
+            }
+          }
+        },
+        {
+          "InteractionType": "None",
+          "DelaySecondsAtStart": 10,
+          "SkipConditions": {
+            "StepIf": {
+              "InTerritory": [
+                155
+              ]
+            }
+          }
+        },
+        {
+          "InteractionType": "Gather",
+          "ItemsToGather": [
+            {
+              "ItemId": 5121,
+              "ItemCount": 3
+            }
+          ],
+          "GatheringPoint": 222
+        },
+        {
+          "DataId": 1002298,
+          "Position": [-18.997498, 6.2, 157.42725],
+          "InteractionType": "Interact",
+          "SkipConditions": {
+            "StepIf": {
+              "NotInTerritory": [
+                131
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 1002298,
+          "Position": [-18.997498, 6.2, 157.42725],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

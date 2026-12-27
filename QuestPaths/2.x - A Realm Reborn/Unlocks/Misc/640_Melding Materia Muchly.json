@@ -1,0 +1,26 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "ShermTank",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-16"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "Comment": "Meld 8 materia (any) while near Mutamix.\nRetrieving materia and re-melding is okay.",
+          "InteractionType": "WaitForManualProgress",
+          "$": "First byte of QW tracks the progress (1L->2L->3L->etc.); can maybe use this in a future auto implementation?"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

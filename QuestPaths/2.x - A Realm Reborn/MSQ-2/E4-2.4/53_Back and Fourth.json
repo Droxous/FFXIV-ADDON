@@ -1,0 +1,117 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "JerryWester",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-21"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 351,
+      "Steps": [
+        {
+          "DataId": 1010078,
+          "Position": [31.540405, -1, -0.80877686],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1009962,
+          "Position": [-354.60443, -15.981883, -477.4395],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "Position": [-455.26733, -4.2369456, -300.13348],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            61,
+            62,
+            63
+          ],
+          "$": "0 0  0 0  0 0 -> 3 0  0 0  0 0"
+        },
+        {
+          "DataId": 1009966,
+          "Position": [-455.89386, -4.098249, -302.72375],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "Position": [-464.29688, -3.2168088, -231.61989],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            63,
+            64,
+            3566
+          ],
+          "$": "0 0  0 0  0 0 -> 16 3  0 0  0 128",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "Position": [-542.5233, -1.7329574, -291.1239],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            55,
+            3566
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "Position": [-598.8258, -3.216822, -398.18915],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            61,
+            62,
+            55,
+            64
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1009112,
+          "Position": [-355.45898, -16.030567, -477.04285],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 351,
+      "Steps": [
+        {
+          "DataId": 1010078,
+          "Position": [31.540405, -1, -0.80877686],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

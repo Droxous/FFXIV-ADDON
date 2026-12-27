@@ -1,0 +1,779 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Deckerz
+
+using Lumina.Excel.Sheets;
+using Questionable.AutoGen.Analysis;
+using Questionable.AutoGen.Lua;
+using Quest = Lumina.Excel.Sheets.Quest;
+
+namespace Questionable.AutoGen.Generation;
+
+internal sealed class QuestPathAutoGenerator(QuestGameData gameData, string author)
+{
+    private readonly Dictionary<QuestStep, string> _provenance = new(ReferenceEqualityComparer.Instance);
+
+    private readonly List<string> _unattributedEnemies = [];
+    private IReadOnlyList<string>? _todoTexts;
+
+    internal QuestPathResult Generate(Quest quest)
+    {
+        _provenance.Clear();
+        _todoTexts = null;
+
+        QuestSymbols symbols = QuestSymbols.From(quest);
+        LuaProto? script = gameData.LoadScript(quest, out bool unreadable);
+        QuestScriptAnalysis analysis = script != null
+            ? QuestScriptAnalysis.Analyze(script, symbols)
+            : QuestScriptAnalysis.Empty();
+
+        List<string> notes = [];
+        if (unreadable)
+            notes.Add("The Lua script couldn't be read; sequence targets come from the Quest sheet alone.");
+        else if (!analysis.HasScript)
+            notes.Add("No Lua script found; sequence targets come from the Quest sheet alone.");
+
+        HashSet<string> attributed =
+        [
+            .. analysis.Hints.Values.SelectMany(x => x.EnemyPairs).Select(x => x.Enemy)
+        ];
+        _unattributedEnemies.Clear();
+        _unattributedEnemies.AddRange(symbols.All.Keys
+            .Where(x => QuestSymbols.IsEnemySymbol(x) && !attributed.Contains(x))
+            .Order(StringComparer.Ordinal));
+
+        List<QuestSequence> sequences = [BuildAcceptSequence(quest)];
+        foreach (byte sequence in CollectSequences(quest, symbols, analysis))
+            sequences.Add(BuildSequence(quest, symbols, analysis, sequence));
+        sequences.Add(BuildCompleteSequence(quest, symbols, analysis));
+        ApplyEventItemUses(quest, symbols, analysis, sequences);
+
+        int emptySequences = sequences.Count(x => x.Steps.Count == 0);
+        if (emptySequences > 0)
+            notes.Add(string.Create(CultureInfo.InvariantCulture, $"{emptySequences} sequence(s) had no derivable target and were written without steps."));
+
+        QuestRoot root = new()
+        {
+            Author = [author],
+            QuestSequence = sequences
+        };
+
+        return new QuestPathResult(quest, root, notes, new Dictionary<QuestStep, string>(_provenance,
+            ReferenceEqualityComparer.Instance));
+    }
+
+    private static List<byte> CollectSequences(Quest quest, QuestSymbols symbols, QuestScriptAnalysis analysis)
+    {
+        SortedSet<byte> sequences = [];
+
+        foreach (string symbol in symbols.All.Keys)
+        {
+            if (symbols.SequenceValue(symbol) is { } value and > 0 and < 255)
+                sequences.Add(value);
+        }
+
+        foreach (var todo in quest.TodoParams)
+        {
+            if (todo.ToDoCompleteSeq is > 0 and < 255)
+                sequences.Add(todo.ToDoCompleteSeq);
+        }
+
+        foreach (byte sequence in analysis.Hints.Keys)
+        {
+            if (sequence is > 0 and < 255)
+                sequences.Add(sequence);
+        }
+
+        return [.. sequences];
+    }
+
+    private QuestSequence BuildAcceptSequence(Quest quest)
+    {
+        QuestSequence sequence = new() { Sequence = 0 };
+
+        Level? level = gameData.FindLevel(quest.IssuerLocation.RowId);
+        if (level == null)
+            return sequence;
+
+        QuestStep step = new(
+            EInteractionType.AcceptQuest,
+            quest.IssuerStart.RowId != 0 ? quest.IssuerStart.RowId : null,
+            StepPosition(level.Value),
+            level.Value.Territory.RowId);
+
+        Note(step, $"auto: issuer {Describe(quest.IssuerStart.RowId)}");
+        sequence.Steps.Add(step);
+        return sequence;
+    }
+
+    private QuestSequence BuildSequence(Quest quest, QuestSymbols symbols, QuestScriptAnalysis analysis, byte number)
+    {
+        QuestSequence sequence = new() { Sequence = number };
+
+        List<Level> todoLevels = TodoLevels(quest, number);
+        List<Level> withObject = [.. todoLevels.Where(x => x.Object.RowId != 0)];
+        analysis.Hints.TryGetValue(number, out SequenceHint? hint);
+
+        if (withObject.Count > 0 && withObject.Count == todoLevels.Count)
+        {
+            // A to-do list can name the same object more than once.
+            HashSet<uint> alreadyStepped = [];
+            foreach (Level level in withObject)
+            {
+                uint dataId = level.Object.RowId;
+                if (!alreadyStepped.Add(dataId))
+                    continue;
+
+                QuestStep step = new(EInteractionType.Interact, dataId, StepPosition(level), level.Territory.RowId);
+                Note(step, $"auto: todo location -> {Describe(dataId)}");
+                sequence.Steps.Add(step);
+            }
+        }
+        else if (hint != null && TodoQty(quest, number) > 1 && todoLevels.Count > 1 &&
+                 hint.CandidateSymbols.Count > 1)
+        {
+            AddStepsPerTodoArea(symbols, sequence, hint, todoLevels);
+        }
+
+        bool objectiveIsCombat = hint != null && hint.EnemyPairs.Any(x => x.Actor == null);
+
+        if (sequence.Steps.Count == 0 && !objectiveIsCombat && hint is { TargetSymbols.Count: > 0 })
+        {
+            uint? preferredTerritory = todoLevels.Count > 0 ? todoLevels[0].Territory.RowId : null;
+            Vector3? near = todoLevels.Count > 0 ? Position(todoLevels[0]) : null;
+            bool ambiguous = hint.TargetSymbols.Count > 1;
+
+            foreach (string symbol in hint.TargetSymbols)
+            {
+                if (BuildStepFromSymbol(symbols, symbol, preferredTerritory, ambiguous, near) is { } step)
+                    sequence.Steps.Add(step);
+            }
+        }
+
+        ApplyEmote(quest, sequence, number);
+
+        if (hint != null)
+        {
+            ApplyCombat(symbols, sequence, hint, todoLevels, TodoQty(quest, number));
+            AnnotateTrade(symbols, sequence, hint);
+        }
+
+        if (sequence.Steps.Count == 0 && todoLevels.Count > 0 && AddUnattributedCombat(symbols, sequence, todoLevels, TodoQty(quest, number)))
+            return sequence;
+
+        if (sequence.Steps.Count == 0 && !objectiveIsCombat && hint != null && todoLevels.Count > 0)
+            AddStepsPerTodoArea(symbols, sequence, hint, todoLevels);
+
+        if (sequence.Steps.Count == 0)
+        {
+            foreach (Level level in todoLevels)
+            {
+                QuestStep step = new(EInteractionType.WalkTo, dataId: null, StepPosition(level), level.Territory.RowId);
+                Note(step, "auto: todo location with no object - check what actually happens here");
+                sequence.Steps.Add(step);
+            }
+        }
+
+        return sequence;
+    }
+
+    private void ApplyCombat(
+        QuestSymbols symbols,
+        QuestSequence sequence,
+        SequenceHint hint,
+        List<Level> todoLevels,
+        int requiredCount)
+    {
+        foreach (IGrouping<string?, (string? Actor, string Enemy)> group in hint.EnemyPairs.GroupBy(x => x.Actor,
+                     StringComparer.Ordinal))
+        {
+            List<uint> enemies = [];
+            Level? spawnLocation = null;
+            foreach ((string? _, string enemy) in group)
+            {
+                (uint id, Level? level) = ResolveEnemy(symbols, enemy);
+                if (id == 0)
+                    continue;
+
+                if (!enemies.Contains(id))
+                    enemies.Add(id);
+                spawnLocation ??= level;
+            }
+
+            if (enemies.Count == 0)
+                continue;
+
+            if (group.Key is not { } actorSymbol)
+            {
+                Level? anchorLevel = null;
+                uint anchorDataId = 0;
+                if (hint.TargetSymbols.Count > 0 && hint.TargetSymbols[0] is { } anchorSymbol &&
+                    symbols.DataId(anchorSymbol) is { } candidate && candidate != 0)
+                {
+                    anchorLevel = ResolveLevel(symbols, anchorSymbol, candidate, preferredTerritory: null);
+                    if (anchorLevel != null)
+                        anchorDataId = candidate;
+                }
+
+                AddStandaloneCombat(sequence, enemies, spawnLocation, todoLevels, symbols.SoleEventItem(),
+                    requiredCount, anchorDataId, anchorLevel);
+                continue;
+            }
+
+            if (symbols.DataId(actorSymbol) is not { } dataId || dataId == 0)
+                continue;
+
+            QuestStep? step = sequence.Steps.FirstOrDefault(x => x.DataId == dataId);
+            if (step == null)
+            {
+                step = BuildStepFromSymbol(symbols, actorSymbol, preferredTerritory: null, ambiguous: false);
+                if (step == null)
+                    continue;
+
+                sequence.Steps.Add(step);
+            }
+
+            step.InteractionType = EInteractionType.Combat;
+            step.EnemySpawnType = EEnemySpawnType.AfterInteraction;
+
+            if (step.ComplexCombatData.Count > 0)
+            {
+                foreach (uint enemy in enemies.Where(x => !step.ComplexCombatData.Exists(y => y.DataId == x)))
+                    step.ComplexCombatData.Add(new ComplexCombatData { DataId = enemy });
+            }
+            else
+            {
+                step.KillEnemyDataIds = enemies;
+            }
+
+            string existing = _provenance.TryGetValue(step, out string? note) ? note : $"auto: lua {actorSymbol}";
+            _provenance[step] = $"{existing}; spawns enemies {string.Join(", ", enemies)}";
+        }
+    }
+
+    private const float MaximumAreaMatchDistance = 200f;
+
+    private void AddStepsPerTodoArea(
+        QuestSymbols symbols,
+        QuestSequence sequence,
+        SequenceHint hint,
+        List<Level> todoLevels)
+    {
+        List<(string Symbol, uint DataId, Level? Level)> actors = [];
+        foreach (string symbol in hint.CandidateSymbols)
+        {
+            if (symbols.DataId(symbol) is not { } dataId || dataId == 0)
+                continue;
+
+            actors.Add((symbol, dataId, ResolveLevel(symbols, symbol, dataId, preferredTerritory: null)));
+        }
+
+        if (actors.Count < todoLevels.Count)
+            return;
+
+        HashSet<uint> used = [];
+        foreach (Level todo in todoLevels)
+        {
+            Vector3 area = Position(todo);
+            (string Symbol, uint DataId, Vector3 Position)? best = null;
+            float bestDistance = float.MaxValue;
+
+            foreach (var actor in actors)
+            {
+                if (used.Contains(actor.DataId))
+                    continue;
+
+                foreach (Vector3 candidate in PlacementsIn(actor, todo.Territory.RowId))
+                {
+                    float distance = Vector3.Distance(candidate, area);
+                    if (distance >= bestDistance || distance > MaximumAreaMatchDistance)
+                        continue;
+
+                    bestDistance = distance;
+                    best = (actor.Symbol, actor.DataId, candidate);
+                }
+            }
+
+            if (best is { } match)
+            {
+                used.Add(match.DataId);
+                QuestStep step = new(EInteractionType.Interact, match.DataId, match.Position,
+                    todo.Territory.RowId);
+                Note(step, string.Create(CultureInfo.InvariantCulture, $"auto: todo area {bestDistance:F0}y from lua {match.Symbol} -> {Describe(match.DataId)}"));
+                sequence.Steps.Add(step);
+                continue;
+            }
+
+            if (actors.FirstOrDefault(x => !used.Contains(x.DataId)) is not { DataId: not 0 } spare)
+                continue;
+
+            used.Add(spare.DataId);
+            bool placed = spare.Level is not null;
+            QuestStep fallback = new(
+                EInteractionType.Interact,
+                spare.DataId,
+                placed ? StepPosition(spare.Level!.Value) : StepPosition(todo),
+                placed ? spare.Level!.Value.Territory.RowId : todo.Territory.RowId);
+
+            Note(fallback, placed
+                ? $"auto: todo area, nothing nearby, lua {spare.Symbol} -> {Describe(spare.DataId)}"
+                : $"auto: todo area, lua {spare.Symbol} -> {Describe(spare.DataId)} has no fixed position");
+            sequence.Steps.Add(fallback);
+        }
+    }
+
+    private IEnumerable<Vector3> PlacementsIn((string Symbol, uint DataId, Level? Level) actor, uint territoryId)
+    {
+        if (actor.Level is { } level)
+        {
+            if (level.Territory.RowId == territoryId)
+                yield return Position(level);
+
+            yield break;
+        }
+
+        foreach (Vector3 position in gameData.LayerPositions(actor.DataId, territoryId))
+            yield return position;
+    }
+
+    private Vector3? NearestPlacement(uint dataId, uint territoryId, Vector3? near)
+    {
+        IReadOnlyList<Vector3> placements = gameData.LayerPositions(dataId, territoryId);
+        if (placements.Count == 0)
+            return null;
+
+        if (near is not { } target)
+            return placements[0];
+
+        return placements.OrderBy(x => Vector3.Distance(x, target)).First();
+    }
+
+    private void ApplyEventItemUses(
+        Quest quest,
+        QuestSymbols symbols,
+        QuestScriptAnalysis analysis,
+        List<QuestSequence> sequences)
+    {
+        Dictionary<byte, QuestSequence> bySequence = sequences.ToDictionary(x => x.Sequence);
+
+        foreach (string symbol in analysis.Hints.Values.SelectMany(x => x.HeldItemSymbols).Distinct(StringComparer.Ordinal))
+        {
+            if (symbols.Value(symbol) is not { } itemId || itemId == 0)
+                continue;
+
+            List<SequenceHint> usableAt =
+            [
+                .. analysis.Hints.Values
+                    .Where(x => x.UsableItemSymbols.Contains(symbol, StringComparer.Ordinal))
+                    .OrderByDescending(x => x.Sequence)
+            ];
+
+            bool applied = false;
+            foreach (SequenceHint usable in usableAt)
+            {
+                if (bySequence.TryGetValue(usable.Sequence, out QuestSequence? usableSequence) &&
+                    UseItemOn(usableSequence, symbol, itemId))
+                {
+                    applied = true;
+                    break;
+                }
+            }
+
+            if (applied)
+                continue;
+
+            if (analysis.UsesEventItems)
+            {
+                IEnumerable<SequenceHint> holders = analysis.Hints.Values
+                    .Where(x => x.HeldItemSymbols.Contains(symbol, StringComparer.Ordinal) && !x.IsNpcTrade)
+                    .OrderByDescending(x => x.Sequence);
+
+                foreach (SequenceHint holder in holders)
+                {
+                    if (bySequence.TryGetValue(holder.Sequence, out QuestSequence? sequence) &&
+                        UseItemOn(sequence, symbol, itemId))
+                    {
+                        break;
+                    }
+                }
+
+                continue;
+            }
+
+            if (SequenceUsingItem(quest, itemId) is { } named &&
+                bySequence.TryGetValue(named, out QuestSequence? namedSequence))
+            {
+                UseItemOn(namedSequence, symbol, itemId);
+            }
+        }
+    }
+
+    private byte? SequenceUsingItem(Quest quest, uint itemId)
+    {
+        string name = gameData.EventItemName(itemId);
+        if (name.Length == 0)
+            return null;
+
+        IReadOnlyList<string> todoTexts = _todoTexts ??= gameData.TodoTexts(quest);
+        for (int i = 0; i < quest.TodoParams.Count && i < todoTexts.Count; i++)
+        {
+            string text = todoTexts[i];
+            if (quest.TodoParams[i].ToDoCompleteSeq is > 0 and < 255 &&
+                text.Contains(name, StringComparison.OrdinalIgnoreCase) &&
+                text.Contains("use ", StringComparison.OrdinalIgnoreCase))
+            {
+                return quest.TodoParams[i].ToDoCompleteSeq;
+            }
+        }
+
+        return null;
+    }
+
+    private bool UseItemOn(QuestSequence sequence, string symbol, uint itemId)
+    {
+        bool applied = false;
+
+        foreach (QuestStep step in sequence.Steps)
+        {
+            switch (step.InteractionType)
+            {
+                case EInteractionType.Interact:
+                    step.InteractionType = EInteractionType.UseItem;
+                    step.ItemId = itemId;
+                    break;
+
+                case EInteractionType.Combat when step.EnemySpawnType == EEnemySpawnType.AfterInteraction:
+                    step.EnemySpawnType = EEnemySpawnType.AfterItemUse;
+                    step.ItemId = itemId;
+                    break;
+
+                default:
+                    continue;
+            }
+
+            applied = true;
+            if (_provenance.TryGetValue(step, out string? note))
+                _provenance[step] = $"{note}; use item {symbol}={itemId} on it";
+        }
+
+        return applied;
+    }
+
+    private void AnnotateTrade(QuestSymbols symbols, QuestSequence sequence, SequenceHint hint)
+    {
+        if (!hint.IsNpcTrade)
+            return;
+
+        string items = string.Join(", ", hint.TradeItemSymbols.Select(x => $"{x}={symbols.Value(x)}"));
+        string suffix = items.Length > 0 ? $"; hands over {items}" : "; npc trade";
+
+        foreach (QuestStep step in sequence.Steps)
+        {
+            if (_provenance.TryGetValue(step, out string? note))
+                _provenance[step] = note + suffix;
+        }
+    }
+
+    private (uint Id, Level? Level) ResolveEnemy(QuestSymbols symbols, string symbol)
+    {
+        if (symbols.EnemyLevelRow(symbol) is not { } value || value == 0)
+            return (0, null);
+
+        // Type 9 is BNpcBase; anything else in the Level sheet is not an enemy placement.
+        if (gameData.FindLevel(value) is { } level)
+            return level is { Type: 9, Object.RowId: > 0 } ? (level.Object.RowId, level) : (0, null);
+
+        return (value, null);
+    }
+
+    private bool AddUnattributedCombat(QuestSymbols symbols, QuestSequence sequence, List<Level> todoLevels, int requiredCount)
+    {
+        if (_unattributedEnemies.Count == 0)
+            return false;
+
+        List<uint> enemies = [];
+        Level? spawnLocation = null;
+        foreach (string symbol in _unattributedEnemies)
+        {
+            (uint id, Level? level) = ResolveEnemy(symbols, symbol);
+            if (id == 0)
+                continue;
+
+            if (!enemies.Contains(id))
+                enemies.Add(id);
+
+            spawnLocation ??= level;
+        }
+
+        if (enemies.Count == 0)
+            return false;
+
+        _unattributedEnemies.Clear();
+        AddStandaloneCombat(sequence, enemies, spawnLocation, todoLevels, symbols.SoleEventItem(), requiredCount);
+        return sequence.Steps.Count > 0;
+    }
+
+    private void AddStandaloneCombat(
+        QuestSequence sequence,
+        List<uint> enemies,
+        Level? spawnLocation,
+        List<Level> todoLevels,
+        uint? dropItemId,
+        int requiredCount,
+        uint anchorDataId = 0,
+        Level? anchorLevel = null)
+    {
+        Level? location = spawnLocation ?? (todoLevels.Count > 0 ? todoLevels[0] : anchorLevel);
+        if (location is not { } spot)
+            return;
+
+        QuestStep? existing = anchorDataId != 0
+            ? sequence.Steps.Find(x => x.DataId == anchorDataId)
+            : null;
+
+        QuestStep step = existing ?? new QuestStep(EInteractionType.Combat,
+            anchorDataId != 0 ? anchorDataId : null, StepPosition(spot), spot.Territory.RowId);
+
+        step.InteractionType = EInteractionType.Combat;
+        step.EnemySpawnType = spawnLocation != null
+            ? EEnemySpawnType.AutoOnEnterArea
+            : EEnemySpawnType.OverworldEnemies;
+
+        string provenance = spawnLocation != null
+            ? $"auto: lua enemies spawn here -> {string.Join(", ", enemies)}"
+            : $"auto: lua overworld enemies -> {string.Join(", ", enemies)}";
+
+        // For drop objectives, event-item stack size determines needed kills; to-do quantity can differ.
+        int needed = dropItemId is { } id ? gameData.EventItemStackSize(id) : 0;
+        if (needed == 0)
+            needed = requiredCount;
+
+        if (spawnLocation == null && dropItemId is { } itemId && needed > 0)
+        {
+            step.ComplexCombatData =
+            [
+                .. enemies.Select(x => new ComplexCombatData
+                {
+                    DataId = x,
+                    MinimumKillCount = (uint)needed,
+                    RewardItemId = itemId,
+                    RewardItemCount = needed
+                })
+            ];
+
+            provenance += string.Create(CultureInfo.InvariantCulture, $"; until {needed}x item {itemId} drops");
+        }
+        else
+        {
+            step.KillEnemyDataIds = enemies;
+        }
+
+        if (existing != null)
+        {
+            _provenance[step] = _provenance.TryGetValue(step, out string? note)
+                ? $"{note}; {provenance}"
+                : provenance;
+            return;
+        }
+
+        Note(step, provenance);
+        sequence.Steps.Add(step);
+    }
+
+    private void ApplyEmote(Quest quest, QuestSequence sequence, byte number)
+    {
+        if (sequence.Steps.Count == 0)
+            return;
+
+        IReadOnlyList<string> todoTexts = _todoTexts ??= gameData.TodoTexts(quest);
+        if (todoTexts.Count == 0)
+            return;
+
+        for (int i = 0; i < quest.TodoParams.Count && i < todoTexts.Count; i++)
+        {
+            if (quest.TodoParams[i].ToDoCompleteSeq != number)
+                continue;
+
+            if (EmoteIn(todoTexts[i]) is not { } emote)
+                continue;
+
+            foreach (QuestStep step in sequence.Steps)
+            {
+                if (step.InteractionType != EInteractionType.Interact)
+                    continue;
+
+                step.InteractionType = EInteractionType.Emote;
+                step.Emote = emote;
+
+                if (_provenance.TryGetValue(step, out string? note))
+                    _provenance[step] = $"{note}; todo says \"{todoTexts[i].Trim()}\"";
+            }
+
+            return;
+        }
+    }
+
+    private EEmote? EmoteIn(string todoText)
+    {
+        foreach (string word in todoText.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (word.Length < 2 || word[0] != '/')
+                continue;
+
+            if (gameData.EmoteFromCommand(word.TrimEnd('.', ',', '!', '?')) is { } emote)
+                return emote;
+        }
+
+        return null;
+    }
+
+    private static int TodoQty(Quest quest, byte number)
+    {
+        foreach (var todo in quest.TodoParams)
+        {
+            if (todo.ToDoCompleteSeq == number)
+                return todo.ToDoQty;
+        }
+
+        return 0;
+    }
+
+    private QuestStep? BuildStepFromSymbol(
+        QuestSymbols symbols,
+        string symbol,
+        uint? preferredTerritory,
+        bool ambiguous,
+        Vector3? near = null)
+    {
+        if (symbols.DataId(symbol) is not { } dataId || dataId == 0)
+            return null;
+
+        Level? level = ResolveLevel(symbols, symbol, dataId, preferredTerritory);
+        QuestStep step;
+        string provenance = $"auto: lua {symbol} -> {Describe(dataId)}";
+
+        if (level != null)
+        {
+            step = new QuestStep(EInteractionType.Interact, dataId, StepPosition(level.Value),
+                level.Value.Territory.RowId);
+        }
+        else if (preferredTerritory is { } territory &&
+                 NearestPlacement(dataId, territory, near) is { } placement)
+        {
+            step = new QuestStep(EInteractionType.Interact, dataId, placement, territory);
+            provenance += "; positioned from layer data";
+        }
+        else
+            return null;
+
+        if (ambiguous)
+            provenance += "; script lists several actors for this sequence, only one is likely correct";
+
+        Note(step, provenance);
+        return step;
+    }
+
+    private Level? ResolveLevel(QuestSymbols symbols, string symbol, uint dataId, uint? preferredTerritory)
+    {
+        List<Level> placements = [.. gameData.LevelsForObject(dataId)];
+
+        if (preferredTerritory is { } territory)
+        {
+            Level? match = placements.Cast<Level?>().FirstOrDefault(x => x!.Value.Territory.RowId == territory);
+            if (match != null)
+                return match;
+        }
+
+        if (placements.Count > 0)
+            return placements[0];
+
+        return symbols.LevelRowsFor(symbol).Select(gameData.FindLevel).FirstOrDefault(x => x != null);
+    }
+
+    private List<Level> TodoLevels(Quest quest, byte number)
+    {
+        List<Level> levels = [];
+        foreach (var todo in quest.TodoParams)
+        {
+            if (todo.ToDoCompleteSeq != number)
+                continue;
+
+            foreach (var locationRef in todo.ToDoLocation)
+            {
+                if (gameData.FindLevel(locationRef.RowId) is { } level)
+                    levels.Add(level);
+            }
+        }
+
+        return levels;
+    }
+
+    private QuestSequence BuildCompleteSequence(Quest quest, QuestSymbols symbols, QuestScriptAnalysis analysis)
+    {
+        QuestSequence sequence = new() { Sequence = 255 };
+
+        uint dataId = quest.TargetEnd.RowId;
+        Level? level = null;
+        string provenance = $"auto: turn-in {Describe(dataId)}";
+
+        Level? todoLevel = TodoLevels(quest, 255)
+            .Cast<Level?>()
+            .FirstOrDefault(x => x!.Value.Object.RowId != 0);
+
+        if (todoLevel != null)
+        {
+            level = todoLevel;
+            dataId = todoLevel.Value.Object.RowId;
+            provenance = $"auto: todo turn-in -> {Describe(dataId)}";
+        }
+        else if (dataId != 0 && dataId == quest.IssuerStart.RowId)
+        {
+            level = gameData.FindLevel(quest.IssuerLocation.RowId);
+            if (level != null)
+                provenance = $"auto: turn-in back to issuer {Describe(dataId)}";
+        }
+
+        if (level == null && dataId != 0)
+        {
+            string? symbol = analysis.Hints.TryGetValue(255, out SequenceHint? hint)
+                ? hint.TargetSymbols.FirstOrDefault(x => symbols.DataId(x) == dataId)
+                : null;
+
+            level = ResolveLevel(symbols, symbol ?? string.Empty, dataId, preferredTerritory: null);
+        }
+
+        if (dataId == 0 || level == null)
+            return sequence;
+
+        QuestStep step = new(
+            EInteractionType.CompleteQuest,
+            dataId,
+            StepPosition(level.Value),
+            level.Value.Territory.RowId);
+
+        Note(step, provenance);
+        sequence.Steps.Add(step);
+        return sequence;
+    }
+
+    private void Note(QuestStep step, string provenance) => _provenance[step] = provenance;
+
+    // Object-less Level rows can sit just under the floor, where no route starts or ends.
+    private const float AreaHeightPadding = 30f;
+
+    private static Vector3 Position(Level level) => new(level.X, level.Y, level.Z);
+
+    private static Vector3 StepPosition(Level level) =>
+        level.Object.RowId == 0 ?
+            new Vector3(level.X, level.Y + AreaHeightPadding, level.Z) :
+            new Vector3(level.X, level.Y, level.Z);
+
+    private string Describe(uint dataId)
+    {
+        if (dataId == 0)
+            return "0";
+
+        string name = gameData.ObjectName(dataId);
+        return name.Length > 0 ? $"{dataId} ({name})" : dataId.ToString(CultureInfo.InvariantCulture);
+    }
+}
+

@@ -1,0 +1,33 @@
+﻿{
+	"$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+	"Author": "goatzone",
+	"LastChecked": {"Username": "chika", "Date": "2026-07-25"},
+  "QuestSequence": [
+		{
+		  "Sequence": 0,
+		  "Steps": []
+		},
+		{
+			"Sequence": 1,
+			"TerritoryId": 402,
+			"Steps": [
+				{
+					"Position": [355.31863, -46.22946, -507.70428],
+					"InteractionType": "Combat",
+					"EnemySpawnType": "OverworldEnemies",
+					"ComplexCombatData": [
+						{
+							"DataId": 4072,
+							"MinimumKillCount": 4
+						}
+					],
+					"$": "we go to the west of the marked area to avoid idling in the FATE that spawns on the east of it; we'll still path through it when we expend all the westward mobs, but that's just how they spawn, shrugging emoji."
+				}
+			]
+		},
+		{
+		  "Sequence": 255,
+		  "Steps": []
+		}
+	]
+}

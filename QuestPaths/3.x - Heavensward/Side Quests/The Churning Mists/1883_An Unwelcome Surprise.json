@@ -1,0 +1,72 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-01"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 400,
+      "Steps": [
+        {
+          "DataId": 1013570,
+          "Position": [-556.4203, 266.003, -673.7926],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 400,
+      "Steps": [
+        {
+          "Position": [-563.9427, 257.29318, -610.3686],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 4044,
+              "MinimumKillCount": 3
+            }
+          ],
+          "CompletionQuestVariablesFlags": [
+            {"Low": 3},
+          null,null,null,null,null]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 400,
+      "Steps": [
+        {
+          "Position": [-568.1701, 258.0283, -651.9808],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 4044,
+              "MinimumKillCount": 1
+            }
+          ],
+          "$": "This is a separate quest sequence, but it just does the same thing as sequence 2?"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 400,
+      "Steps": [
+        {
+          "DataId": 1013570,
+          "Position": [-556.4203, 266.003, -673.7926],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 1884
+        }
+      ]
+    }
+  ]
+}

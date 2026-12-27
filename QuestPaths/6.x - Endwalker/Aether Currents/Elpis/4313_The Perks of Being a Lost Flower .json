@@ -1,0 +1,44 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "Saionji", "Date": "2026-09-15"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1041848,
+          "Position": [258.35046, -10.140662, -95.71985],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZH018_04313_Q1_000_100",
+              "Answer": "TEXT_AKTKZH018_04313_A2_000_100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 961,
+      "Steps": [
+        {
+          "DataId": 1041848,
+          "Position": [-175.03741, 12.098856, 6.8771067],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

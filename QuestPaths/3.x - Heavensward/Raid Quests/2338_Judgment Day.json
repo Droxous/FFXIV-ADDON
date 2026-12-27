@@ -1,0 +1,66 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-31"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "ContentFinderConditionId": 189,
+            "Enabled": true
+          },
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_HEAVNR304_02338_Q1_000_940",
+              "Yes": true
+            },
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_HEAVNR304_02338_Q1_000_950",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 588,
+      "Steps": [
+        {
+          "DataId": 2007465,
+          "Position": [-11.91736, 0.4729614, 14.20605],
+          "InteractionType": "Interact",
+          "TargetTerritoryId": 399
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "DataId": 1017944,
+          "Position": [-233.90558, 148.49608, -7.8584595],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 2339
+        }
+      ]
+    }
+  ]
+}

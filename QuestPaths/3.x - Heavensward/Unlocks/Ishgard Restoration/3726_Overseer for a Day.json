@@ -1,0 +1,56 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-07"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 886,
+      "Steps": [
+        {
+          "DataId": 1032832,
+          "Position": [-8.255188, -16, 162.40173],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_LUCKHA102_03726_Q1_000_000",
+              "Yes": true
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKHA102_03726_Q2_000_000",
+              "Answer": "TEXT_LUCKHA102_03726_A2_000_002"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKHA102_03726_Q3_000_000",
+              "Answer": "TEXT_LUCKHA102_03726_A3_000_001"
+            },
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKHA102_03726_Q4_000_000",
+              "Answer": "TEXT_LUCKHA102_03726_A4_000_003"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 886,
+      "Steps": [
+        {
+          "DataId": 1032832,
+          "Position": [-8.255188, -16, 162.40173],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 3727
+        }
+      ]
+    }
+  ]
+}

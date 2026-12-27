@@ -1,0 +1,62 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-29"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 628,
+      "Steps": [
+        {
+          "DataId": 1022208,
+          "Position": [14.755432, -6.558981E-11, -66.88031],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "DataId": 1022207,
+          "Position": [-59.861206, -2.9000297, -64.805115],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "DataId": 1022209,
+          "Position": [42.648926, 4.0000005, 54.97815],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 628,
+      "Steps": [
+        {
+          "DataId": 1022377,
+          "Position": [124.6814, 15, -154.83331],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 613,
+      "Steps": [
+        {
+          "DataId": 1022215,
+          "Position": [787.19763, 1.5872339, 80.03345],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true}
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

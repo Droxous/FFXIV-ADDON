@@ -1,0 +1,98 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": ["liza", "alydev"],
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-20"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1002698,
+          "Position": [8.499207, 39.505493, 3.5552979],
+          "TerritoryId": 181,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 111
+        },
+        {
+          "InteractionType": "AttuneAetheryte",
+          "Aetheryte": "Limsa Lominsa",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "InteractionType": "RegisterFreeOrFavoredAetheryte",
+          "Aetheryte": "Limsa Lominsa"
+        },
+        {
+          "DataId": 1001217,
+          "Position": [-140.85602, 18.199999, 17.013733],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Limsa Lominsa] Hawkers' Alley"
+        },
+        {
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Limsa Lominsa] Arcanists' Guild"
+        },
+        {
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Limsa Lominsa] Fishermen's Guild"
+        },
+        {
+          "TerritoryId": 128,
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Limsa Lominsa] The Aftcastle"
+        },
+        {
+          "TerritoryId": 128,
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Limsa Lominsa] Culinarians' Guild"
+        },
+        {
+          "TerritoryId": 128,
+          "InteractionType": "AttuneAethernetShard",
+          "AethernetShard": "[Limsa Lominsa] Marauders' Guild"
+        },
+        {
+          "DataId": 1000895,
+          "Position": [-335.74432, 12.899764, 1.3884888],
+          "InteractionType": "Interact",
+          "Comment": "ACN Receptionist",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1000895,
+          "Position": [-335.74432, 12.899764, 1.3884888],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 453,
+          "SkipConditions": {
+            "StepIf": {
+              "QuestsCompleted": [
+                453
+              ]
+            }
+          }
+        },
+        {
+          "DataId": 1000972,
+          "Position": [20.279175, 40.19993, -6.1189575],
+          "TerritoryId": 128,
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

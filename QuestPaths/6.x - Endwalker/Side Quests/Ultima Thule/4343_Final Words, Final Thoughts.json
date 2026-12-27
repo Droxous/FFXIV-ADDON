@@ -1,0 +1,104 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "$": "4343 → 1 - QW: 0 0    0 0    0 0",
+          "DataId": 1038026,
+          "Position": [161.39453, 269.02884, -664.7898],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "$": "4343 → 2 - QW: 0 0    0 0    0 0",
+          "DataId": 2012318,
+          "Position": [179.33923, 271.0459, -660.029],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,
+            null,
+            {"High": 8}
+          ]
+        },
+        {
+          "$": "4343 → 2 - QW: 1(1) 0    0 0    0 128",
+          "DataId": 2012320,
+          "Position": [200.12195, 270.98486, -677.4243],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,
+            null,
+            {"High": 2}
+          ]
+        },
+        {
+          "$": "4343 → 2 - QW: 1(1) 0    0 0    0 128",
+          "DataId": 2012319,
+          "Position": [209.94885, 270.74072, -656.73303],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,
+            null,
+            {"High": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "$": "4343 → 3 - QW: 0 0    0 0    0 0",
+          "DataId": 1038026,
+          "Position": [161.39453, 269.02884, -664.7898],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "$": "4343 → 4 - QW: 0 0    0 0    0 0",
+          "DataId": 2012321,
+          "Position": [409.99463, 312.6726, -534.5083],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 960,
+      "Steps": [
+        {
+          "InteractionType": "StatusOff",
+          "Status": "Transfiguration"
+        },
+        {
+          "DataId": 1038026,
+          "Position": [161.39453, 269.02884, -664.7898],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_AKTKZJ007_04343_Q1_000_000",
+              "Type": "List",
+              "Answer": "TEXT_AKTKZJ007_04343_A1_000_001"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
