@@ -13,6 +13,7 @@
 - Fix: A character that can't be reached or started no longer ends the character list; it goes on with the next one.
 - Fix: A dungeon in which AutoDuty stops or stands still is left and tried again.
 - Fix: Enemies that can't be reached or hurt no longer hold up a run; after a minute it walks on.
+- Feature: A full Armoury Chest no longer keeps the run from changing jobs or gear. The oldest pieces that no gear set uses go into your bags.
 - Feature: The game no longer logs you out for being idle while a run or plan waits.
 - Feature: A run of a single quest carries on after a problem too, up to three times for each part of the quest.
 - Feature: The server info bar shows what is running. Click it for the quest window, right-click it for the run log.

@@ -64,7 +64,7 @@ internal static class UnequipItem
                 {
                     logger.LogWarning("Armory container {ArmoryType} is full, cannot unequip item {ItemId}",
                         armoryType, Task.ItemId);
-                    throw new NeedsPlayerException(_LE("Unable to unequip gear - armory chest is full."));
+                    return EquipmentSlots.ChestFullResult;
                 }
 
                 logger.LogInformation(

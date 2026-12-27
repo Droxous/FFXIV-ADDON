@@ -6,6 +6,8 @@ namespace Questionable.Controller.Steps.Interactions;
 
 internal static class EquipmentSlots
 {
+    internal const int ChestFullResult = 25;
+
     public static List<ushort>? For(Item item) =>
         item.EquipSlotCategory.RowId switch
         {
@@ -74,6 +76,7 @@ internal static class EquipmentSlots
 
         private int _attempts;
         private bool _armoryFull;
+        private bool _madeRoom;
         private DateTime _continueAt = DateTime.MaxValue;
         private DateTime _waitUntil;
 
@@ -131,10 +134,18 @@ internal static class EquipmentSlots
         // MoveItemSlot: 10/11 = can't change gear right now (busy, combat), 25 = no Armoury Chest room for what comes off.
         internal static bool CountsAsTry(int? result, bool waiting) => result is not (10 or 11) || !waiting;
 
-        internal static bool ChestFull(int? result) => result == 25;
+        internal static bool ChestFull(int? result) => result == ChestFullResult;
 
         private unsafe void TryMove()
         {
+            if (_armoryFull && !_madeRoom && ArmouryRoom.Make(dataManager))
+            {
+                _madeRoom = true;
+                _armoryFull = false;
+                _attempts = 0;
+                return;
+            }
+
             if (_armoryFull)
                 throw new NeedsPlayerException(_LE("The Armoury Chest is full, so the game won't change your gear. Make room in it, then restart Questionable."));
 
