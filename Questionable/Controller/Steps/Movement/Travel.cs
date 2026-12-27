@@ -144,6 +144,7 @@ internal static class Travel
         private bool _resting;
         private Vector3? _leaderAt;
         private DateTime _leaderMoved;
+        private DateTime? _leaderGoneSince;
         private bool _waiting;
         private DateTime _readyAfter;
         private bool _following;
@@ -177,6 +178,7 @@ internal static class Travel
             _standTried = false;
             _retried = false;
             _leaderAt = null;
+            _leaderGoneSince = null;
             _stoodAt = null;
             _spots = null;
             _cancelledAt = DateTime.MinValue;
@@ -530,6 +532,10 @@ internal static class Travel
         }
 
         // Passing the NPC fails the step, and a resting one waits until the player is close (4798).
+        // Farther behind than it ever stays on purpose.
+        private const float LagDistance = 10;
+        private static readonly TimeSpan LeaderGoneLimit = TimeSpan.FromSeconds(10);
+
         internal static (float Min, float Max) FollowRange(bool resting) => resting ? (1.8f, 2) : (3, 5);
 
         private ETaskResult Pace(Vector3 goal, IGameObject leader)
@@ -537,8 +543,24 @@ internal static class Travel
             Vector3 npc = leader.Position;
             if (Vector3.Distance(npc, goal) <= 8)
             {
+                walls.End(arrived: true);
                 mappingTheRealm.Stop();
                 return ETaskResult.TaskComplete;
+            }
+
+            if (walls.StepsBack())
+                return ETaskResult.StillRunning;
+
+            switch (walls.Follow(objectTable[0] is { } player && Vector3.Distance(player.Position, npc) > LagDistance))
+            {
+                case WallWatch.EResult.Avoided:
+                    // Follows again once it has walked back.
+                    _walk = null;
+                    return ETaskResult.StillRunning;
+                case WallWatch.EResult.Enough:
+                    walls.End(arrived: false);
+                    mappingTheRealm.Stop();
+                    throw new TaskException(_LE("Got stuck while following the NPC"));
             }
 
             if (_leaderAt is not { } last || Vector3.Distance(last, npc) > 0.5f)
@@ -572,10 +594,25 @@ internal static class Travel
             return ETaskResult.StillRunning;
         }
 
-        private ETaskResult FollowLeader() =>
-            gameFunctions.FindObjectByDataId(Task.Leader!.Value) is { } npc
-                ? Pace(Task.Position!.Value, npc)
-                : ETaskResult.StillRunning;
+        private ETaskResult FollowLeader()
+        {
+            if (gameFunctions.FindObjectByDataId(Task.Leader!.Value) is { } npc)
+            {
+                _leaderGoneSince = null;
+                return Pace(Task.Position!.Value, npc);
+            }
+
+            _leaderGoneSince ??= DateTime.Now;
+            if (DateTime.Now - _leaderGoneSince < LeaderGoneLimit)
+                return ETaskResult.StillRunning;
+
+            logger.LogWarning("{Leader} is out of sight, going on to where it leads", Task.Leader);
+            _pace = _following = false;
+            _walk = null;
+            mappingTheRealm.Stop();
+            Restart(TimeSpan.Zero);
+            return ETaskResult.StillRunning;
+        }
 
         internal static bool UsesVesperTicket(uint targetZone, Vector3? target, uint currentZone) =>
             currentZone is not (140 or 212) && // Western Thanalan, The Waking Sands

@@ -30,6 +30,7 @@ internal static class GoalNames
         EGoal.WondrousTails => _L("Wondrous Tails"),
         EGoal.Supply => _L("Grand Company missions"),
         EGoal.Collectables => _L("Collectables"),
+        EGoal.Sightseeing => _L("Sightseeing log"),
         _ => _L("Command"),
     };
 
@@ -55,6 +56,7 @@ internal static class GoalNames
         EGoal.WondrousTails => _L("Gets the week's journal from Khloe in Idyllshire, runs its duties that you can do alone, collects the stickers and hands the full journal in."),
         EGoal.Supply => _L("The day's supply and provisioning missions of your Grand Company: crafts and gathers what they ask for and hands it in for EXP and seals."),
         EGoal.Collectables => _L("Crafts or gathers collectables for your level and trades them in for scrips and EXP."),
+        EGoal.Sightseeing => _L("Goes to the spots of the sightseeing log and does their emotes. Waits for the right time of day and weather where a spot needs them."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };

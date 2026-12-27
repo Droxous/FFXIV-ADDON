@@ -27,4 +27,5 @@ internal enum EGoal
     WondrousTails = 19,
     Supply = 20,
     Collectables = 21,
+    Sightseeing = 22,
 }
