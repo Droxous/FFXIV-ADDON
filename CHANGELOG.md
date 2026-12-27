@@ -1,2 +1,1 @@
-- Feature: Levequests for fighters. The "Levequests" goal now also takes them for combat jobs up to level 60: fights, things to collect, patrols, leading someone and calming enemies down.
-- Feature: The 16 quests that unlock levemetes, like "Leves of Hawthorne", now take and do their levequest by themselves instead of waiting for you.
+- Feature: While a quest runs, the navigation maps of the next zones are built in the background, so there is less waiting on arrival. It needs a navigation plugin that can do this, such as Tireless Navigation.
