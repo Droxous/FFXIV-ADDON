@@ -462,7 +462,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     public bool HasExternalOperation => _externalOperations.HasOperation;
 
     public bool CanAnswerDialogue => !HasExternalOperation && !JobGear.Active && !Steps.Common.Mail.Active &&
-                                     !Steps.Common.SummoningBell.Active && !Repair.Active;
+                                     !Steps.Common.SummoningBell.Active && !Repair.Active &&
+                                     !Steps.Activities.GearDelivery.Active;
     internal string? ExternalBlockReason => _externalOperations.BlockReason;
     ITaskExecutor? IExternalOperationHost.CurrentExecutor => _taskQueue.CurrentTaskExecutor;
     bool IExternalOperationHost.IsActive => IsRunning || AutomationType != EAutomationType.Manual;
@@ -752,6 +753,12 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                     x => (_priorityManager.IsAcceptOnly(x) && !_questFunctions.IsQuestAccepted(x)) ||
                          _priorityManager.TimesLeft(x) > 1))
             {
+                // Not done: what is left only lacks levels, which the player or a plan can take care of.
+                if (_priorityManager.Quests.FirstOrDefault(x => !_priorityManager.IsAcceptOnly(x.Id) && !_questFunctions.IsQuestAccepted(x.Id) &&
+                        !SetAsideQuests.Contains(x.Id, _questFunctions.GetQuestSequence(x.Id)) &&
+                        _questFunctions.IsReadyToAcceptQuest(x.Id, ignoreLevel: true)) is { } tooHigh && StopIfLevelTooLow(tooHigh))
+                    return;
+
                 _stopPolicy.ReportPriorityListDone();
                 StopFinished("Priority list done");
                 return;
@@ -1069,7 +1076,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (AutomationType != EAutomationType.Manual &&
             _questFunctions.LevelLockedMainScenario() is var (lockedMsq, playerLevel))
         {
-            if (_storyCatchUp?.Enabled == true)
+            // A single quest is over by now; leveling would go on for hours.
+            if (_storyCatchUp?.Enabled == true && AutomationType == EAutomationType.Automatic)
             {
                 if (IsRunning)
                     return;
@@ -1552,7 +1560,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not JobGear.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Mail.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Repair.TakeExecutor &&
-            _taskQueue.CurrentTaskExecutor is not Steps.Activities.HuntBoard.Executor)
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.HuntBoard.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.GearDelivery.Executor)
             return;
 
         if (_condition[ConditionFlag.BoundByDuty] && _taskCreator.EnteredEarly(_taskQueue.RemainingTasks))

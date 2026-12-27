@@ -21,6 +21,9 @@ internal static class GearDelivery
         [GrandCompany.ImmortalFlames] = (130, new(-142.82619f, 4.0999994f, -106.31349f), 1002391),
     };
 
+    // AutoRetainer answers the windows meanwhile.
+    internal static bool Active { get; private set; }
+
     internal sealed record Task : ITask
     {
         public override string ToString() => "DeliverGear";
@@ -54,6 +57,7 @@ internal static class GearDelivery
             _freeBefore = Inventory.FreeSlots();
             if (!autoRetainer.StartDelivery())
                 throw new TaskException(_LE("AutoRetainer couldn't start the gear delivery"));
+            Active = true;
             return true;
         }
 
@@ -74,7 +78,13 @@ internal static class GearDelivery
             }
 
             if (!_seenBusy)
-                return time < StartTime ? ETaskResult.StillRunning : throw new TaskException(_LE("AutoRetainer didn't start the gear delivery"));
+            {
+                if (time < StartTime)
+                    return ETaskResult.StillRunning;
+
+                Active = false;
+                throw new TaskException(_LE("AutoRetainer didn't start the gear delivery"));
+            }
 
             _idleSince ??= DateTime.Now;
             if (DateTime.Now - _idleSince < Settle)
@@ -87,12 +97,14 @@ internal static class GearDelivery
                 return ETaskResult.StillRunning;
             }
 
+            Active = false;
             logger.LogInformation("Gear delivered, {Before} to {After} free slots", _freeBefore, Inventory.FreeSlots());
             return ETaskResult.TaskComplete;
         }
 
         public void StopNow()
         {
+            Active = false;
             if (autoRetainer.IsBusy)
                 autoRetainer.StopTasks();
         }

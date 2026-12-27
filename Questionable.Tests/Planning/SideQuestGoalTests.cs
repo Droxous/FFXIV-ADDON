@@ -1,5 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using Questionable.Controller;
 using Questionable.Controller.Planning;
 using Questionable.Model.Questing;
 using Xunit;
@@ -32,7 +34,7 @@ public sealed class SideQuestGoalTests
     [Fact]
     public void FailedQuest_WaitsLongerEachTime()
     {
-        SideQuestGoal goal = new(null!, null!, null!, null!, null!, null!, null!, null!, null!);
+        SideQuestGoal goal = new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
         DateTime now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Local);
         goal.NoteEnd(First, ok: false, now);
         Assert.True(goal.IsWaiting(First, now.AddMinutes(10)));
@@ -43,5 +45,30 @@ public sealed class SideQuestGoalTests
         Assert.True(goal.IsWaiting(First, now.AddMinutes(30)));
         goal.NoteEnd(First, ok: true, now);
         Assert.False(goal.IsWaiting(First, now));
+
+        goal.NoteEnd(First, ok: false, now);
+        goal.Begin();
+        Assert.False(goal.IsWaiting(First, now));
     }
+
+    [Fact]
+    public void Job_FitsQuestAndPrefersFighter()
+    {
+        (Job, int)[] gearsets = [(Job.CRP, 100), (Job.PLD, 60), (Job.WHM, 90)];
+        Assert.Equal(Job.PLD, SideQuestGoal.PickJob([Job.PLD, Job.WHM], 50, Job.PLD, 60, gearsets));
+        Assert.Equal(Job.WHM, SideQuestGoal.PickJob([], 50, Job.CRP, 100, gearsets));
+        Assert.Equal(Job.WHM, SideQuestGoal.PickJob([], 80, Job.PLD, 60, gearsets));
+        Assert.Equal(Job.CRP, SideQuestGoal.PickJob([Job.CRP], 50, Job.WHM, 90, gearsets));
+        Assert.Null(SideQuestGoal.PickJob([Job.BLM], 50, Job.WHM, 90, gearsets));
+        Assert.Null(SideQuestGoal.PickJob([], 101, Job.WHM, 90, gearsets));
+    }
+
+    [Theory]
+    [InlineData(QuestController.FinishedReason, "Level stop condition reached [50]", true)]
+    [InlineData(QuestController.FinishedReason, QuestController.NoQuestReason, false)]
+    [InlineData(QuestController.FinishedReason, QuestController.GroupDutyReason, false)]
+    [InlineData("Step", "Task failed to update", false)]
+    [InlineData(null, null, false)]
+    public void StopCondition_IsNoFailure(string? kind, string? reason, bool expected) =>
+        Assert.Equal(expected, Planner.IsStopCondition(kind, reason));
 }

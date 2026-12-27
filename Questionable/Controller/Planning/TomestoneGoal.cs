@@ -13,17 +13,18 @@ namespace Questionable.Controller.Planning;
 [RegisterSingleton<IGoalRunner, TomestoneGoal>(Duplicate = DuplicateStrategy.Append)]
 internal sealed class TomestoneGoal(
     StoryCatchUp storyCatchUp,
+    JobLeveling leveling,
     ClassJobUtils classJobUtils,
     IDataManager dataManager,
     Configuration configuration) : IGoalRunner
 {
     private const int HoldLimit = 2000;
-    internal const int MaxEmptyRuns = 2;
-    private static readonly TimeSpan EmptyWait = TimeSpan.FromHours(12);
-    private int _emptyRuns;
-    private DateTime? _emptyUntil;
+    // Older dungeons give other tomestones.
+    private readonly HashSet<uint> _empty = [];
 
     public EGoal Kind => EGoal.Tomestones;
+
+    public void Begin() => _empty.Clear();
 
     public GoalCheck Check(PlanGoal goal)
     {
@@ -37,14 +38,14 @@ internal sealed class TomestoneGoal(
             return GoalCheck.Blocked(_L("Running duties with AutoDuty is turned off in the settings."));
         if (job != JobLeveling.CurrentJob && classJobUtils.GetJobGearSets(combatOnly: true).All(x => x.ClassJob != job))
             return GoalCheck.Blocked(_LF("No gearset found for {0}", job));
-        return Decide(earned, limit, Held(), _emptyUntil, DateTime.Now);
+        return Decide(earned, limit, Held(), job != JobLeveling.CurrentJob || Find(job) != null);
     }
 
-    internal static GoalCheck Decide(int earned, int limit, int held, DateTime? emptyUntil, DateTime now) =>
+    internal static GoalCheck Decide(int earned, int limit, int held, bool hasDungeon) =>
         limit <= 0 ? GoalCheck.Done(_L("No tomestones have a weekly limit right now"))
         : earned >= limit ? GoalCheck.Done(_L("All done for this week"), GameResets.WeeklyLocal)
         : held >= HoldLimit ? GoalCheck.Blocked(_L("You can't hold more of these tomestones. Spend some first."))
-        : emptyUntil is { } until && now < until ? GoalCheck.Blocked(_L("The dungeon gave none of these tomestones."), until)
+        : !hasDungeon ? GoalCheck.Blocked(_L("No dungeon that you can run with NPCs gives these tomestones."))
         : GoalCheck.Ready;
 
     public GoalRound? CreateRound(PlanGoal goal)
@@ -57,8 +58,7 @@ internal sealed class TomestoneGoal(
                 Tasks = [new SwitchClassJob.Task(job), new EquipRecommended.EquipTask(), new WaitAtEnd.WaitDelay()],
             };
 
-        if (storyCatchUp.FindDungeon(JobLeveling.LevelOf(job), configuration.Duties.BlacklistedDutyCfcIds.Contains) is not { } dungeon ||
-            dungeon.RequiredLevel < JobLeveling.MaxLevel)
+        if (Find(job) is not { } dungeon)
             return null;
 
         (int earned, int limit) = Week();
@@ -66,25 +66,28 @@ internal sealed class TomestoneGoal(
         {
             Tasks = [new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support), new EquipRecommended.EquipTask()],
             Count = () => 1,
-            Ended = ok => NoteRun(ok, Week().Earned > earned, DateTime.Now),
+            Ended = ok =>
+            {
+                if (ok && Week().Earned <= earned)
+                    _empty.Add(dungeon.Id);
+            },
         };
     }
 
-    internal bool NoteRun(bool ok, bool gained, DateTime now)
+    private TerritoryData.CfcData? Find(Job job) =>
+        storyCatchUp.FindNewest(JobLeveling.LevelOf(job), x => _empty.Contains(x) || configuration.Duties.BlacklistedDutyCfcIds.Contains(x));
+
+    // An earlier goal may have left the player on a crafter.
+    private Job JobFor(PlanGoal goal)
     {
-        if (!ok)
-            return false;
+        if (goal.JobId != 0)
+            return (Job)goal.JobId;
 
-        _emptyRuns = gained ? 0 : _emptyRuns + 1;
-        if (_emptyRuns < MaxEmptyRuns)
-            return false;
-
-        _emptyRuns = 0;
-        _emptyUntil = now + EmptyWait;
-        return true;
+        Job start = leveling.StartJob ?? JobLeveling.CurrentJob;
+        return !CombatController.CantFight(start) ? start
+            : !CombatController.CantFight(JobLeveling.CurrentJob) ? JobLeveling.CurrentJob
+            : classJobUtils.StoryJobToSwitchTo() ?? start;
     }
-
-    private static Job JobFor(PlanGoal goal) => goal.JobId == 0 ? JobLeveling.CurrentJob : (Job)goal.JobId;
 
     private static unsafe (int Earned, int Limit) Week()
     {

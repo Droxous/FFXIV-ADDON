@@ -144,6 +144,8 @@ internal sealed class Planner : IDisposable
 
         _stopPolicy.CancelEnding();
         _leveling.Begin();
+        foreach (IGoalRunner runner in _runners.Values)
+            runner.Begin();
         Progress = new(_configuration.Plan.Goals);
         _entry = null;
         _round = null;
@@ -413,20 +415,30 @@ internal sealed class Planner : IDisposable
             Fail(entry, _questController.ExternalBlockReason ?? _L("It would not start"));
     }
 
+    private void WatchStandstill(DateTime now)
+    {
+        ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
+        bool elsewhere = _questController.HasExternalOperation || task is CommandStep.Task || _condition[ConditionFlag.BoundByDuty];
+        bool busy = elsewhere || _gameFunctions.IsOccupied() || task is FateStep.Wait || _objectTable[0] == null || _condition[ConditionFlag.BetweenAreas];
+        if (elsewhere)
+            _roundSince = now;
+        // A fight can stand still for a while.
+        if (_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit))
+            _questController.StopForPass("Nothing happened");
+        else if (now - _roundSince > RoundLimit)
+            _questController.StopForPass("It took too long");
+    }
+
+    // The player's own stop condition, rather than a problem with the quest.
+    internal static bool IsStopCondition(string? kind, string? reason) =>
+        kind == QuestController.FinishedReason && reason is not (null or QuestController.FinishedReason or QuestController.NoQuestReason or
+            QuestController.LevelTooHighReason or QuestController.GroupDutyReason);
+
     private void WatchTasks(DateTime now)
     {
         if (_questController.IsRunning || _questController.IsRecovering)
         {
-            ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
-            bool elsewhere = _questController.HasExternalOperation || task is CommandStep.Task || _condition[ConditionFlag.BoundByDuty];
-            bool busy = elsewhere || _gameFunctions.IsOccupied() || task is FateStep.Wait || _objectTable[0] == null || _condition[ConditionFlag.BetweenAreas];
-            if (elsewhere)
-                _roundSince = now;
-            // A fight can stand still for a while.
-            if (_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit))
-                _questController.StopForPass("Nothing happened");
-            else if (now - _roundSince > RoundLimit)
-                _questController.StopForPass("It took too long");
+            WatchStandstill(now);
             return;
         }
 
@@ -457,6 +469,13 @@ internal sealed class Planner : IDisposable
         Entry entry = _entry!;
         if (_questController.AutomationType != EAutomationType.Manual)
         {
+            // Nothing else looks after a run of a single quest.
+            if (_round?.IsDone != null)
+            {
+                WatchStandstill(now);
+                return;
+            }
+
             if (entry.Goal.Kind != EGoal.Story || entry.Goal.Minutes == 0 || !entry.IsLimitReached)
                 return;
             _questController.StopAfterCurrentQuest = true;
@@ -472,6 +491,12 @@ internal sealed class Planner : IDisposable
         if (_round?.IsDone is { } isDone)
         {
             bool ok = isDone();
+            if (!ok && IsStopCondition(stop?.Kind, stop?.Reason))
+            {
+                Done(entry, _L("Reached your stop condition"), until: null);
+                return;
+            }
+
             _round.Ended?.Invoke(ok);
             if (ok)
             {

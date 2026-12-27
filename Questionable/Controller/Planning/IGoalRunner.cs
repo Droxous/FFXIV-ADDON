@@ -7,6 +7,11 @@ namespace Questionable.Controller.Planning;
 internal interface IGoalRunner
 {
     EGoal Kind { get; }
+    // A plan starts, maybe on another character: forget what didn't work before.
+    void Begin()
+    {
+    }
+
     GoalCheck Check(PlanGoal goal);
     // Null: nothing could be found to do.
     GoalRound? CreateRound(PlanGoal goal);

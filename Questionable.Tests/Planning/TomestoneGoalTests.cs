@@ -7,28 +7,14 @@ namespace Questionable.Tests.Planning;
 
 public sealed class TomestoneGoalTests
 {
-    private static readonly DateTime Now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Local);
-
     [Fact]
     public void Decide_StopsAtEachLimit()
     {
-        Assert.Equal(GoalCheck.EState.Ready, TomestoneGoal.Decide(0, 900, 0, null, Now).State);
-        Assert.Equal(GoalCheck.EState.Done, TomestoneGoal.Decide(900, 900, 0, null, Now).State);
-        Assert.Equal(GoalCheck.EState.Done, TomestoneGoal.Decide(0, 0, 0, null, Now).State);
-        Assert.Equal(GoalCheck.EState.Blocked, TomestoneGoal.Decide(0, 900, 2000, null, Now).State);
-        Assert.Equal(GoalCheck.EState.Blocked, TomestoneGoal.Decide(0, 900, 0, Now.AddHours(1), Now).State);
-        Assert.Equal(GoalCheck.EState.Ready, TomestoneGoal.Decide(0, 900, 0, Now.AddHours(-1), Now).State);
-    }
-
-    [Fact]
-    public void EmptyRuns_StopOnlyInARow()
-    {
-        TomestoneGoal goal = new(null!, null!, null!, null!);
-        Assert.False(goal.NoteRun(ok: true, gained: false, Now));
-        Assert.False(goal.NoteRun(ok: true, gained: true, Now));
-        Assert.False(goal.NoteRun(ok: true, gained: false, Now));
-        Assert.False(goal.NoteRun(ok: false, gained: false, Now));
-        Assert.True(goal.NoteRun(ok: true, gained: false, Now));
+        Assert.Equal(GoalCheck.EState.Ready, TomestoneGoal.Decide(0, 900, 0, hasDungeon: true).State);
+        Assert.Equal(GoalCheck.EState.Done, TomestoneGoal.Decide(900, 900, 0, hasDungeon: true).State);
+        Assert.Equal(GoalCheck.EState.Done, TomestoneGoal.Decide(0, 0, 0, hasDungeon: true).State);
+        Assert.Equal(GoalCheck.EState.Blocked, TomestoneGoal.Decide(0, 900, 2000, hasDungeon: true).State);
+        Assert.Equal(GoalCheck.EState.Blocked, TomestoneGoal.Decide(0, 900, 0, hasDungeon: false).State);
     }
 
     [Fact]
