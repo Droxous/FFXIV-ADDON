@@ -50,6 +50,14 @@ internal sealed class QuestionableIpc : IDisposable
     private const string IpcGetActiveProfile = "Questionable.GetActiveProfile";
     private const string IpcSetSessionProfile = "Questionable.SetSessionProfile";
     private const string IpcClearSessionProfile = "Questionable.ClearSessionProfile";
+    private const string IpcStartPlan = "Questionable.StartPlan";
+    private const string IpcStopPlan = "Questionable.StopPlan";
+    private const string IpcIsPlanRunning = "Questionable.IsPlanRunning";
+    private const string IpcGetPlanStatus = "Questionable.GetPlanStatus";
+    private readonly ICallGateProvider<bool> _startPlan;
+    private readonly ICallGateProvider<bool> _stopPlan;
+    private readonly ICallGateProvider<bool> _isPlanRunning;
+    private readonly ICallGateProvider<string> _getPlanStatus;
     private readonly ICallGateProvider<string, bool> _markAcceptOnly;
     private readonly ICallGateProvider<string, bool> _clearAcceptOnly;
     private readonly ICallGateProvider<string> _getDailiesResult;
@@ -118,6 +126,7 @@ internal sealed class QuestionableIpc : IDisposable
         RedoUtil redoUtil,
         RetainerPass retainerPass,
         DailiesController dailies,
+        Planner planner,
         ProfileController profiles,
         Configuration configuration,
         IFramework framework,
@@ -135,7 +144,25 @@ internal sealed class QuestionableIpc : IDisposable
 
         _isRunning = pluginInterface.GetIpcProvider<bool>(IpcIsRunning);
         _isRunning.RegisterFunc(() =>
-            questController.AutomationType != QuestController.EAutomationType.Manual || questController.IsRunning);
+            questController.AutomationType != QuestController.EAutomationType.Manual || questController.IsRunning ||
+            planner.IsRunning);
+
+        _startPlan = pluginInterface.GetIpcProvider<bool>(IpcStartPlan);
+        _startPlan.RegisterFunc(planner.Start);
+
+        _stopPlan = pluginInterface.GetIpcProvider<bool>(IpcStopPlan);
+        _stopPlan.RegisterFunc(() =>
+        {
+            bool running = planner.IsRunning;
+            planner.Cancel();
+            return running;
+        });
+
+        _isPlanRunning = pluginInterface.GetIpcProvider<bool>(IpcIsPlanRunning);
+        _isPlanRunning.RegisterFunc(() => planner.IsRunning);
+
+        _getPlanStatus = pluginInterface.GetIpcProvider<string>(IpcGetPlanStatus);
+        _getPlanStatus.RegisterFunc(() => planner.Status ?? string.Empty);
 
         _getCurrentQuestId = pluginInterface.GetIpcProvider<string?>(IpcGetCurrentQuestId);
         _getCurrentQuestId.RegisterFunc(() => questController.CurrentQuest?.Quest.Id.ToString());
@@ -356,6 +383,10 @@ internal sealed class QuestionableIpc : IDisposable
 
     public void Dispose()
     {
+        _startPlan.UnregisterFunc();
+        _stopPlan.UnregisterFunc();
+        _isPlanRunning.UnregisterFunc();
+        _getPlanStatus.UnregisterFunc();
         _isRunning.UnregisterFunc();
         _getCurrentQuestId.UnregisterFunc();
         _getCurrentStepData.UnregisterFunc();

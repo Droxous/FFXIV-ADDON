@@ -73,6 +73,11 @@ internal sealed class QuestStopPolicy
 
     internal Func<bool, bool>? StopHandler { get; set; }
 
+    // While a plan runs, the end of one of its runs isn't the end.
+    internal Func<bool>? HoldsEnd { get; set; }
+
+    internal int? NeededLevel { get; set; }
+
     internal bool IsListRun { get; set; }
 
     internal bool EndsList { get; set; }
@@ -90,6 +95,9 @@ internal sealed class QuestStopPolicy
             StopHandler?.Invoke(false);
             return;
         }
+
+        if (HoldsEnd?.Invoke() == true)
+            return;
 
         Configuration.StopConfiguration stop = _configuration.Stop;
         // Play with nothing left must not travel, run commands, log out or close the game.
@@ -307,6 +315,7 @@ internal sealed class QuestStopPolicy
 
     public void ReportLevelTooLow(IQuestInfo quest, int playerLevel)
     {
+        NeededLevel = quest.Level;
         _logger.LogInformation(
             "Stopping automation, player level ({PlayerLevel}) < quest level ({QuestLevel}",
             playerLevel, quest.Level);
@@ -318,6 +327,7 @@ internal sealed class QuestStopPolicy
 
     public void ReportMainScenarioLocked(IQuestInfo quest, int playerLevel)
     {
+        NeededLevel = quest.Level;
         _logger.LogInformation("Stopping automation, next MSQ {QuestId} needs level {QuestLevel} (player level {PlayerLevel})",
             quest.QuestId, quest.Level, playerLevel);
         PrintLevelStop(quest, playerLevel);

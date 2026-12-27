@@ -73,6 +73,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     private bool _disposed;
     private EAutomationType _automationType;
     private bool _manualTasks;
+    private bool _planTasks;
     private IDailiesRun? _dailies;
     private HashSet<ElementId>? _dailyAccepted;
     private bool _retryDaily;
@@ -701,6 +702,12 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             {
                 ResetState();
                 DebugState = _L("Not logged in");
+                return;
+            }
+
+            if (RunsPlanTasks)
+            {
+                DebugState = _L("Working on the plan");
                 return;
             }
 
@@ -1403,7 +1410,13 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         : null;
     bool IQuestRecoveryHost.ClearTasks() => ClearTasksInternal();
     void IQuestRecoveryHost.StopMovement() => _movementController.Stop();
-    void IQuestRecoveryHost.RetryCurrentStep() => ExecuteNextStep();
+    void IQuestRecoveryHost.RetryCurrentStep()
+    {
+        // The planner starts its next round itself.
+        if (AutomationType != EAutomationType.Manual || !_planTasks)
+            ExecuteNextStep();
+    }
+
     void IQuestRecoveryHost.ReportDeathLimit(int deaths)
     {
         _stopPolicy.ReportDeathLimit(deaths);
@@ -1602,7 +1615,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not { } executor)
             return false;
 
-        if (_condition[ConditionFlag.InCombat] && AutomationType != EAutomationType.Manual)
+        if (_condition[ConditionFlag.InCombat] && (AutomationType != EAutomationType.Manual || RunsPlanTasks))
         {
             // Queueing another fight for each failed walk inside a fight would never end.
             if (executor is Combat.Executor)
@@ -1946,14 +1959,31 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (!IsRunning)
             return;
 
-        if (AutomationType == EAutomationType.Manual)
+        if (AutomationType == EAutomationType.Manual && !RunsPlanTasks)
             return;
 
         base.HandleInterruption(sender, e);
     }
 
+    internal bool RunsPlanTasks => _planTasks && IsRunning;
+
+    internal bool IsRecovering => _recovery.IsRecovering;
+
+    // Tasks that belong to no quest, so the current quest must not replace them.
+    internal bool TryRunPlanTasks(IReadOnlyList<ITask> tasks)
+    {
+        if (IsRunning || AutomationType != EAutomationType.Manual || !CanPrepareQuestTasks())
+            return false;
+
+        foreach (ITask task in tasks)
+            UnsafeEnqueueManualTask(task);
+        _planTasks = true;
+        return true;
+    }
+
     internal void UnsafeEnqueueManualTask(ITask task)
     {
+        _planTasks = false;
         _manualTasks = true;
         _taskQueue.Enqueue(task);
     }

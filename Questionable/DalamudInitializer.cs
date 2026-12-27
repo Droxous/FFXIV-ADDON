@@ -41,6 +41,7 @@ internal sealed class DalamudInitializer : IDisposable
         QuestSimWindow questSimWindow,
         WhatsNewWindow whatsNewWindow,
         RunLogWindow runLogWindow,
+        PlanWindow planWindow,
         IChatGui chatGui,
         IToastGui toastGui,
         Configuration configuration,
@@ -74,6 +75,7 @@ internal sealed class DalamudInitializer : IDisposable
         _windowSystem.AddWindow(questSimWindow);
         _windowSystem.AddWindow(whatsNewWindow);
         _windowSystem.AddWindow(runLogWindow);
+        _windowSystem.AddWindow(planWindow);
 
         _pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
         _pluginInterface.UiBuilder.OpenMainUi += ToggleQuestWindow;

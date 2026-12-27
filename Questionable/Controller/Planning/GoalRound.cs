@@ -1,0 +1,13 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+namespace Questionable.Controller.Planning;
+
+// One piece of work for a goal: either tasks to queue, or a run to start.
+internal sealed record GoalRound(string Label)
+{
+    public IReadOnlyList<ITask> Tasks { get; init; } = [];
+    public Action? StartRun { get; init; }
+    public Action<bool>? Ended { get; init; }
+    // How much of the goal's count the round finished.
+    public Func<int> Count { get; init; } = () => 0;
+}

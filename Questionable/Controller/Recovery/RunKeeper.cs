@@ -72,7 +72,7 @@ internal sealed class RunKeeper : IDisposable
         _logger = logger;
 
         _questController.KeepsGoing = OnStop;
-        _questController.StopWaiting = Cancel;
+        _questController.StopWaiting += Cancel;
         _questController.AutomationTypeChanged += OnAutomationChanged;
         _framework.Update += Update;
     }
@@ -102,7 +102,7 @@ internal sealed class RunKeeper : IDisposable
         _framework.Update -= Update;
         _questController.AutomationTypeChanged -= OnAutomationChanged;
         _questController.KeepsGoing = null;
-        _questController.StopWaiting = null;
+        _questController.StopWaiting -= Cancel;
     }
 
     public void Cancel()
@@ -219,11 +219,18 @@ internal sealed class RunKeeper : IDisposable
         }
 
         ConfirmPlugins();
-        if (DateTime.Now >= at && CanResume())
+        if (DateTime.Now >= at && CanResume)
             Resume();
     }
 
-    private bool CanResume() =>
+    // The run is over for whoever started it, without being the player's stop.
+    internal void Forget()
+    {
+        _resumeAt = null;
+        _policy.Reset();
+    }
+
+    internal bool CanResume =>
         _clientState.IsLoggedIn && _objectTable[0] is { } && !_questController.HasExternalOperation && !_questController.IsRunning &&
         !_gameFunctions.IsOccupied() && !_condition.Any(ConditionFlag.Unconscious, ConditionFlag.InCombat,
             ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56,
@@ -258,7 +265,7 @@ internal sealed class RunKeeper : IDisposable
     }
 
     // A lost reply from AutoDuty or Artisan otherwise waits for a click that nobody makes at night.
-    private void ConfirmPlugins()
+    internal void ConfirmPlugins()
     {
         if (!_configuration.Recovery.ConfirmIdlePlugins || !_questController.HasExternalOperation || !IsQuiet() ||
             _movement.IsPathRunning || _condition[ConditionFlag.InCombat])

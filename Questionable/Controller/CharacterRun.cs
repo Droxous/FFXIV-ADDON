@@ -54,13 +54,15 @@ internal sealed class CharacterRun : IDisposable
     private readonly IQuestGameState _gameState;
     private readonly IDalamudPluginInterface _pluginInterface;
     private DateTime _nextResultCheck;
+    private readonly Lazy<Planner> _planner;
 
     public CharacterRun(Configuration configuration, AutoRetainerIpc autoRetainer, LifestreamIpc lifestream,
         NotificationMasterIpc notifications, QuestController questController, QuestStarter questStarter,
         ConfigShare configShare, AetheryteFunctions aetheryteFunctions, QuestStopPolicy stopPolicy, IClientState clientState, IObjectTable objectTable, ICondition condition,
         IFramework framework, IChatGui chatGui, ILogger<CharacterRun> logger, IQuestGameState gameState,
-        IDalamudPluginInterface pluginInterface)
+        IDalamudPluginInterface pluginInterface, Lazy<Planner> planner)
     {
+        _planner = planner;
         _gameState = gameState;
         _pluginInterface = pluginInterface;
         _configuration = configuration;
@@ -87,7 +89,7 @@ internal sealed class CharacterRun : IDisposable
 
     public bool IsActive => State != EState.Idle;
 
-    public bool CanStart => !IsActive && !_questController.IsRunning &&
+    public bool CanStart => !IsActive && !_planner.Value.IsRunning && !_questController.IsRunning &&
                             _questController.AutomationType == EAutomationType.Manual;
 
     public bool HasLifestream => _lifestream.IsLoaded();
@@ -207,7 +209,9 @@ internal sealed class CharacterRun : IDisposable
             return false;
 
         // Read now: a character switch clears the set-aside quests.
-        SaveResult(GetResult(_questController.StopKind, _questController.StopReason, SetAsideQuests.All.Count > 0),
+        SaveResult(_configuration.Characters.RunPlan && canContinue && _planner.Value.Progress?.AllFinished == true
+                ? EResult.NothingLeft
+                : GetResult(_questController.StopKind, _questController.StopReason, SetAsideQuests.All.Count > 0),
             _questController.StopReason);
         if (NextIndex(canContinue, _index, _queue.Count) is not { } next)
         {
@@ -382,9 +386,13 @@ internal sealed class CharacterRun : IDisposable
     {
         // Set first: Start can stop and move on before it returns.
         State = EState.Questing;
-        _questStarter.Start("Character list");
+        bool plan = _configuration.Characters.RunPlan;
+        if (plan)
+            _planner.Value.Start();
+        else
+            _questStarter.Start("Character list");
 #pragma warning disable CA1508 // Start's callbacks can change State.
-        if (State == EState.Questing && _questController.AutomationType == EAutomationType.Manual)
+        if (State == EState.Questing && (plan ? !_planner.Value.IsRunning : _questController.AutomationType == EAutomationType.Manual))
 #pragma warning restore CA1508
             Fail(_LF("Character list stopped: questing would not start on {0}.", _queue[_index].Name));
     }

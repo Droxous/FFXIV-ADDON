@@ -1,0 +1,98 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using Questionable.Controller.Planning;
+using Xunit;
+using PlanGoal = Questionable.Configuration.PlanGoal;
+
+namespace Questionable.Tests.Planning;
+
+public sealed class PlanProgressTests
+{
+    private static readonly DateTime Now = new(2026, 12, 27, 22, 0, 0, DateTimeKind.Local);
+
+    private static PlanProgress Create(params PlanGoal[] goals) => new(goals);
+
+    [Fact]
+    public void DisabledGoal_IsLeftOut()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Story, Enabled = false }, new() { Kind = EGoal.Fates });
+        Assert.Equal(EGoal.Fates, plan.Next(Now)!.Goal.Kind);
+        Assert.Single(plan.Entries);
+    }
+
+    [Fact]
+    public void Failures_LetTheNextGoalRun()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Story }, new() { Kind = EGoal.Fates });
+        PlanProgress.Entry story = plan.Next(Now)!;
+        Assert.False(plan.Failed(story, Now, "a"));
+        Assert.Same(story, plan.Next(Now));
+        Assert.False(plan.Failed(story, Now, "b"));
+        Assert.True(plan.Failed(story, Now, "c"));
+
+        Assert.Equal(EGoal.Fates, plan.Next(Now)!.Goal.Kind);
+        // It's the more important one, so it goes first again.
+        Assert.Same(story, plan.Next(Now.AddMinutes(16)));
+    }
+
+    [Fact]
+    public void RepeatedHolds_GetLonger()
+    {
+        PlanProgress plan = Create(new PlanGoal());
+        PlanProgress.Entry entry = plan.Entries[0];
+        List<double> waits = [];
+        for (int i = 0; i < 4 * PlanProgress.MaxFailures; i++)
+            if (plan.Failed(entry, Now, "x"))
+                waits.Add((entry.NotBefore!.Value - Now).TotalMinutes);
+        Assert.Equal([15, 45, 120, 120], waits);
+    }
+
+    [Fact]
+    public void Success_ClearsFailures()
+    {
+        PlanProgress plan = Create(new PlanGoal());
+        PlanProgress.Entry entry = plan.Entries[0];
+        plan.Failed(entry, Now, "x");
+        Assert.Equal(Now, plan.FailingSince);
+        plan.Succeeded(entry, 1);
+        Assert.Null(plan.FailingSince);
+        Assert.Equal((0, 1), (entry.Failures, entry.Count));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 50, 500, false)]
+    [InlineData(3, 0, 2, 500, false)]
+    [InlineData(3, 0, 3, 0, true)]
+    [InlineData(0, 60, 0, 59, false)]
+    [InlineData(0, 60, 0, 60, true)]
+    public void Limits_EndAGoal(int count, int minutes, int done, int worked, bool reached)
+    {
+        PlanProgress.Entry entry = Create(new PlanGoal { Count = count, Minutes = minutes }).Entries[0];
+        entry.Count = done;
+        entry.Worked = TimeSpan.FromMinutes(worked);
+        Assert.Equal(reached, entry.IsLimitReached);
+    }
+
+    [Fact]
+    public void CommandWait_IsNoLimit()
+    {
+        PlanProgress.Entry entry = Create(new PlanGoal { Kind = EGoal.Command, Minutes = 5 }).Entries[0];
+        entry.Worked = TimeSpan.FromMinutes(10);
+        Assert.False(entry.IsLimitReached);
+    }
+
+    [Fact]
+    public void Restart_KeepsHolds()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Dungeon, Count = 1 });
+        PlanProgress.Hold(plan.Entries[0], Now.AddHours(5), "Done for today");
+        plan.Succeeded(plan.Entries[1], 1);
+        PlanProgress.Finish(plan.Entries[1], "Done");
+        Assert.Null(plan.Next(Now));
+        Assert.False(plan.AllFinished);
+
+        plan.Restart();
+        Assert.Equal(EGoal.Dungeon, plan.Next(Now)!.Goal.Kind);
+        Assert.Equal(0, plan.Entries[1].Count);
+    }
+}

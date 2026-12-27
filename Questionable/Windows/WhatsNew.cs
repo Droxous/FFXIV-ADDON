@@ -61,6 +61,11 @@ internal static class WhatsNew
             () => _L("When it can't get somewhere, it now tries other ways to travel, does the step again and starts the run again if it still stopped. A quest that keeps failing is skipped for a while. See the Overnight page, and /qst log for what happened."),
             new(() => _L("Carry on after a problem"),
                 x => x.Recovery.Enabled, (x, value) => x.Recovery.Enabled = value)),
+        new(Fork,
+            () => _L("A plan for the whole night"),
+            () => _L("The new Plan window (/qst plan) runs several goals in a row: quests, leveling a job in dungeons and FATEs, dailies, deliveries and commands for other plugins. When the story needs a higher level, it levels up first and then goes back to the story."),
+            new(() => _L("Level up when quests need a higher level"),
+                x => x.Plan.LevelForStory, (x, value) => x.Plan.LevelForStory = value)),
     ];
 
     // No saved version means the user is from before this window.

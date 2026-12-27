@@ -437,9 +437,16 @@ internal sealed class CombatController : IDisposable
                 _currentFight.Data.SpawnType != EEnemySpawnType.FateEnemies)
                 return (null, "FATE mob");
 
+            if (_currentFight.Data.FateId is not 0 and var fateId)
+                return !CanBeAttacked(gameObjectStruct) ? (null, "Not an enemy")
+                    : gameObjectStruct->FateId == fateId ? (90, "FATE")
+                    : gameObject.TargetObjectId == _objectTable[0]?.GameObjectId ? (80, "Attacks the player")
+                    : (null, "Not in the FATE");
+
             // The same enemy also roams outside the FATE, where kills don't count.
             if (_currentFight.Data.SpawnType == EEnemySpawnType.FateEnemies && gameObjectStruct->FateId == 0)
                 return (0, "Not in FATE");
+
 
             Vector3 ownPosition = _objectTable[0]?.Position ?? Vector3.Zero;
             bool expectQuestMarker;
@@ -493,6 +500,13 @@ internal sealed class CombatController : IDisposable
         }
 
         return (null, "Not BattleNpc");
+    }
+
+    // Also false for the people a FATE wants protected.
+    private static unsafe bool CanBeAttacked(GameObject* gameObject)
+    {
+        const uint anyAttack = 142;
+        return ActionManager.CanUseActionOnTarget(anyAttack, gameObject);
     }
 
     private void CountKillOfLastTarget()
@@ -725,6 +739,8 @@ internal sealed class CombatController : IDisposable
         public required List<uint> KillEnemyDataIds { get; init; }
         public required List<ComplexCombatData> ComplexCombatDatas { get; init; }
         public required CombatItemUse? CombatItemUse { get; init; }
+        // Any enemy of this FATE.
+        public ushort FateId { get; init; }
 
         public HashSet<int> CompletedComplexDatas { get; } = [];
     }

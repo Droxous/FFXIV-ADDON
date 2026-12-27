@@ -1,0 +1,298 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using PlanGoal = Questionable.Configuration.PlanGoal;
+
+namespace Questionable.Windows;
+
+[RegisterSingleton]
+internal sealed class PlanWindow : LWindow
+{
+    private readonly Configuration _configuration;
+    private readonly Planner _planner;
+    private readonly ClassJobUtils _classJobUtils;
+    private readonly TerritoryData _territoryData;
+    private readonly AutoDutyProvider _autoDuty;
+    private readonly RunLogWindow _runLogWindow;
+    private PlanGoal? _open;
+    private string _search = string.Empty;
+
+    public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
+        AutoDutyProvider autoDuty, RunLogWindow runLogWindow)
+        : base(_L("Plan") + "###QuestionablePlan")
+    {
+        _configuration = configuration;
+        _planner = planner;
+        _classJobUtils = classJobUtils;
+        _territoryData = territoryData;
+        _autoDuty = autoDuty;
+        _runLogWindow = runLogWindow;
+        Size = new Vector2(520, 560);
+        SizeCondition = ImGuiCond.FirstUseEver;
+    }
+
+    public override void DrawContent()
+    {
+        DrawTop();
+        DrawGoals();
+        DrawAdd();
+        DrawOptions();
+    }
+
+    private void DrawTop()
+    {
+        if (_planner.IsRunning)
+        {
+            if (Genesis.Widgets.DangerButton(_L("Stop")))
+                _planner.Cancel();
+            ImGui.SameLine();
+            if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.StepForward, _L("Next goal")))
+                _planner.SkipCurrent();
+            if (ImGui.IsItemHovered())
+                QstWidgets.Tooltip(_L("Leaves the current goal for this run and goes on with the next one."));
+        }
+        else
+        {
+            using (ImRaii.Disabled(!_planner.CanStart))
+                if (Genesis.Widgets.PrimaryButton(_L("Start plan")))
+                    _planner.Start();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                QstWidgets.Tooltip(_planner.CanStart
+                    ? _L("Does the goals below from top to bottom. When one can't go on, the next one gets its turn.")
+                    : _L("Add a goal, log in and stop the current run first."));
+        }
+
+        ImGui.SameLine();
+        if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.ClipboardList, _L("Run Log")))
+            _runLogWindow.IsOpenAndUncollapsed = true;
+
+        if (_planner.Status is { } status)
+            Genesis.Widgets.TextWrapped(status, QstTheme.Accent);
+        else
+            Genesis.Widgets.TextWrapped(_L("Goals run from top to bottom. A goal that can't go on is put on hold and tried again later."), QstTheme.TextMuted);
+    }
+
+    private void DrawGoals()
+    {
+        List<PlanGoal> goals = _configuration.Plan.Goals;
+        Action? change = null;
+        for (int i = 0; i < goals.Count; i++)
+        {
+            PlanGoal goal = goals[i];
+            int index = i;
+            using var id = ImRaii.PushId(i);
+            using (QstWidgets.Card(highlighted: _planner.Current?.Goal == goal))
+            {
+                bool enabled = goal.Enabled;
+                if (Genesis.Widgets.Check(GoalNames.Of(goal), ref enabled))
+                {
+                    goal.Enabled = enabled;
+                    _configuration.Save();
+                }
+
+                float buttons = ImGui.GetFrameHeight() * 4 + ImGui.GetStyle().ItemSpacing.X * 3;
+                ImGui.SameLine(Math.Max(ImGui.GetCursorPosX(), ImGui.GetCursorPosX() + Genesis.Widgets.Available - buttons));
+                if (QstWidgets.RailButton(FontAwesomeIcon.Cog, _L("Options"), enabled: HasOptions(goal.Kind)))
+                    _open = _open == goal ? null : goal;
+                ImGui.SameLine();
+                if (QstWidgets.RailButton(FontAwesomeIcon.ArrowUp, _L("Move up"), enabled: i > 0))
+                    change = () => (goals[index - 1], goals[index]) = (goals[index], goals[index - 1]);
+                ImGui.SameLine();
+                if (QstWidgets.RailButton(FontAwesomeIcon.ArrowDown, _L("Move down"), enabled: i < goals.Count - 1))
+                    change = () => (goals[index + 1], goals[index]) = (goals[index], goals[index + 1]);
+                ImGui.SameLine();
+                if (QstWidgets.RailButton(FontAwesomeIcon.Trash, _L("Remove")))
+                    change = () => goals.RemoveAt(index);
+
+                DrawState(goal);
+                if (_open == goal)
+                    DrawGoalOptions(goal);
+            }
+        }
+
+        if (change == null)
+            return;
+
+        change();
+        _configuration.Save();
+    }
+
+    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries);
+
+    private void DrawState(PlanGoal goal)
+    {
+        PlanProgress.Entry? entry = _planner.Progress?.Entries.FirstOrDefault(x => x.Goal == goal);
+        if (entry == null)
+            return;
+
+        if (entry.Finished)
+            QstWidgets.Chip(entry.Note ?? _L("Done"), QstTheme.TextMuted);
+        else if (entry.NotBefore is { } at && at > DateTime.Now && _planner.IsRunning)
+            Genesis.Widgets.TextWrapped(_LF("On hold until {0}: {1}", at.ToString("g", CultureInfo.CurrentCulture), entry.Note ?? string.Empty), QstTheme.Amber);
+        else if (entry.Count > 0 || entry.Worked > TimeSpan.FromMinutes(1))
+            QstWidgets.Chip(goal.Count > 0
+                ? _LF("{0} of {1}, {2} min", entry.Count, goal.Count, (int)entry.Worked.TotalMinutes)
+                : _LF("{0} done, {1} min", entry.Count, (int)entry.Worked.TotalMinutes), QstTheme.TextMuted);
+    }
+
+    private void DrawGoalOptions(PlanGoal goal)
+    {
+        bool changed = false;
+        switch (goal.Kind)
+        {
+            case EGoal.LevelJob:
+                DrawJob(goal);
+                int level = goal.Level;
+                if (Genesis.Widgets.NumberRow(_L("Up to level"), ref level, 2, 100))
+                    (goal.Level, changed) = (level, true);
+                break;
+
+            case EGoal.Dungeon:
+                DrawDungeon(goal);
+                break;
+
+            case EGoal.Fates:
+                DrawZone(goal);
+                break;
+
+            case EGoal.Command:
+                DrawCommand(goal);
+                return;
+        }
+
+        if (goal.Kind != EGoal.LevelJob)
+        {
+            int count = goal.Count;
+            if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
+                (goal.Count, changed) = (count, true);
+        }
+
+        int minutes = goal.Minutes;
+        if (Genesis.Widgets.NumberRow(_L("Minutes at most"), ref minutes, 0, 1440, step: 10, help: _L("0 means no limit. What is being done is finished first.")))
+            (goal.Minutes, changed) = (minutes, true);
+        if (changed)
+            _configuration.Save();
+    }
+
+    private void DrawJob(PlanGoal goal)
+    {
+        string preview = goal.JobId == 0 ? _L("Current job") : ((Job)goal.JobId).ToString();
+        Genesis.Widgets.ComboRow(_L("Job"), preview, () =>
+        {
+            if (ImGui.Selectable(_L("Current job"), goal.JobId == 0))
+                Set(() => goal.JobId = 0);
+            foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: true).DistinctBy(x => x.ClassJob))
+                if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
+                    Set(() => goal.JobId = (uint)job);
+        }, _L("Only combat jobs with a gearset are listed."));
+    }
+
+    private void DrawDungeon(PlanGoal goal) =>
+        Genesis.Widgets.ComboRow(_L("Dungeon"), TerritoryData.CfcName(goal.DutyId) ?? _L("Pick one"), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _search = string.Empty;
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
+            foreach (TerritoryData.CfcData duty in _territoryData.AllCfcs
+                         .Where(x => x.Name.Length > 0 && _territoryData.HasDutySupport(x.Id) && _autoDuty.HasPath(x.Id) &&
+                                     x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase))
+                         .OrderBy(x => x.RequiredLevel))
+                if (ImGui.Selectable($"{duty.RequiredLevel}: {duty.Name}##{duty.Id}", goal.DutyId == duty.Id))
+                    Set(() => goal.DutyId = duty.Id);
+        }, _L("Duties with Duty Support that AutoDuty has a path for."));
+
+    private void DrawZone(PlanGoal goal) =>
+        Genesis.Widgets.ComboRow(_L("Zone"), goal.TerritoryId == 0 ? _L("Best for your level") : ZoneName(goal.TerritoryId), () =>
+        {
+            if (ImGui.Selectable(_L("Best for your level"), goal.TerritoryId == 0))
+                Set(() => goal.TerritoryId = 0);
+            foreach (FateZones.Zone zone in FateZones.All)
+                if (ImGui.Selectable($"{zone.From}-{zone.To}: {ZoneName(zone.TerritoryId)}", goal.TerritoryId == zone.TerritoryId))
+                    Set(() => goal.TerritoryId = zone.TerritoryId);
+        }, _L("You need to be attuned to an aetheryte there."));
+
+    private static string ZoneName(uint territoryId) => TerritoryData.GetNameAndId(territoryId);
+
+    private void DrawCommand(PlanGoal goal)
+    {
+        string command = goal.Command;
+        ImGui.TextUnformatted(_L("Commands to run"));
+        if (ImGui.InputTextMultiline("##command", ref command, 1000, new Vector2(Genesis.Widgets.Available, ImGui.GetTextLineHeight() * 3.5f)))
+            goal.Command = command;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            _configuration.Save();
+
+        int minutes = goal.Minutes;
+        if (Genesis.Widgets.NumberRow(_L("Minutes to leave it alone"), ref minutes, 0, 1440, step: 5,
+                help: _L("For commands that start another plugin, such as gathering or fishing. The plan goes on after this time.")))
+            Set(() => goal.Minutes = minutes);
+
+        string end = goal.EndCommand;
+        ImGui.TextUnformatted(_L("Commands to run afterwards"));
+        if (ImGui.InputTextMultiline("##endCommand", ref end, 1000, new Vector2(Genesis.Widgets.Available, ImGui.GetTextLineHeight() * 2.5f)))
+            goal.EndCommand = end;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            _configuration.Save();
+    }
+
+    private void DrawAdd()
+    {
+        if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Plus, _L("Add a goal")))
+            ImGui.OpenPopup("AddGoal");
+
+        using ImRaii.PopupDisposable popup = ImRaii.Popup("AddGoal");
+        if (!popup)
+            return;
+
+        foreach (EGoal kind in _planner.Kinds)
+        {
+            if (ImGui.Selectable(GoalNames.Of(kind)))
+                Set(() =>
+                {
+                    PlanGoal goal = new() { Kind = kind, Count = kind is EGoal.Dungeon or EGoal.Command ? 1 : 0 };
+                    _configuration.Plan.Goals.Add(goal);
+                    if (HasOptions(kind))
+                        _open = goal;
+                });
+            if (ImGui.IsItemHovered())
+                QstWidgets.Tooltip(GoalNames.Explain(kind));
+        }
+    }
+
+    private void DrawOptions()
+    {
+        using var section = QstWidgets.Section(_L("Options"));
+        Configuration.PlanConfiguration plan = _configuration.Plan;
+
+        bool loop = plan.Loop;
+        if (Genesis.Widgets.SwitchRow(_L("Start over when everything is done"), ref loop,
+                _L("Dailies and deliveries come back with their next reset.")))
+            Set(() => plan.Loop = loop);
+
+        int hours = plan.StopAfterHours;
+        if (Genesis.Widgets.NumberRow(_L("End the plan after hours"), ref hours, 0, 72, help: _L("0 means no limit. What you set under Stopping runs at the end.")))
+            Set(() => plan.StopAfterHours = hours);
+
+        bool levelForStory = plan.LevelForStory;
+        if (Genesis.Widgets.SwitchRow(_L("Level up when quests need a higher level"), ref levelForStory,
+                _L("Levels in dungeons or FATEs until the next quest can be done, then goes back to quests.")))
+            Set(() => plan.LevelForStory = levelForStory);
+
+        bool fates = plan.LevelInFates;
+        if (Genesis.Widgets.SwitchRow(_L("Use FATEs where no dungeon fits"), ref fates,
+                _L("For low levels, for jobs that Duty Support doesn't take, and when the best dungeon is far below your level.")))
+            Set(() => plan.LevelInFates = fates);
+
+        bool repair = plan.Repair;
+        if (Genesis.Widgets.SwitchRow(_L("Repair gear between dungeons and FATEs"), ref repair,
+                _L("Uses the condition and method set for repairs in the settings.")))
+            Set(() => plan.Repair = repair);
+    }
+
+    private void Set(Action change)
+    {
+        change();
+        _configuration.Save();
+    }
+}

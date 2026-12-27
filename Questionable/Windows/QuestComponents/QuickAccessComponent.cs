@@ -13,6 +13,7 @@ internal sealed class QuickAccessComponent
     QuestValidationWindow questValidationWindow,
     BossModIpc bossModIpc,
     SatisfyIpc satisfy,
+    PlanWindow planWindow,
     DailiesController dailiesController,
     Configuration configuration,
     ICommandManager commandManager,
@@ -42,10 +43,14 @@ internal sealed class QuickAccessComponent
             return;
 
         bool loggedIn = objectTable[0] != null;
+        if (DrawAction(_L("Plan"),
+                _L("Set up several goals in a row: quests, leveling, dungeons, FATEs, dailies and more. Same as /qst plan."), enabled: true, first: true))
+            planWindow.IsOpenAndUncollapsed = true;
+
         bool ticked = configuration.Dailies.Societies.Count > 0;
         if (DrawAction(_L("Society dailies"),
                 ticked ? _L("Does today's allied society dailies for the societies ticked on the Allied Societies page in Journal Progress. Same as /qst dailies.") : _L("Tick the societies to include on the Allied Societies page in Journal Progress first."),
-                ticked && loggedIn && dailiesController.CanStart, first: true))
+                ticked && loggedIn && dailiesController.CanStart))
             dailiesController.Start();
 
         if (DrawAction(_L("Custom Deliveries"),

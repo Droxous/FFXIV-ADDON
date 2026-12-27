@@ -1,0 +1,16 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+namespace Questionable.Controller.Planning;
+
+// Saved as numbers.
+internal enum EGoal
+{
+    Story = 0,
+    LevelJob = 1,
+    Dungeon = 2,
+    Fates = 3,
+    Hunts = 4,
+    Dailies = 5,
+    Deliveries = 6,
+    Command = 7,
+}
