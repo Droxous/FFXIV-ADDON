@@ -1,0 +1,97 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 963,
+      "Steps": [
+        {
+          "DataId": 2012393,
+          "Position": [-238.88, 35.965454, 122.78931],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZF019_04274_Q3_000_000",
+              "Answer": "TEXT_AKTKZF019_04274_A3_000_001"
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,16,null,null]
+        },
+        {
+          "DataId": 2012393,
+          "Position": [-238.88, 35.965454, 122.78931],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZF019_04274_Q3_000_000",
+              "Answer": "TEXT_AKTKZF019_04274_A3_000_002"
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,128,null,null]
+        },
+        {
+          "DataId": 2012392,
+          "Position": [-237.10992, 35.965454, 122.75879],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZF019_04274_Q2_000_000",
+              "Answer": "TEXT_AKTKZF019_04274_A2_000_002"
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,32,null,null]
+        },
+        {
+          "DataId": 2012391,
+          "Position": [-235.52307, 35.965454, 122.23999],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZF019_04274_Q1_000_000",
+              "Answer": "TEXT_AKTKZF019_04274_A1_000_001"
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,8,null,null]
+        },
+        {
+          "DataId": 2012391,
+          "Position": [-235.52307, 35.965454, 122.23999],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_AKTKZF019_04274_Q1_000_000",
+              "Answer": "TEXT_AKTKZF019_04274_A1_000_002"
+            }
+          ],
+          "CompletionQuestVariablesFlags": [null,null,null,64,null,null]
+        },
+        {
+          "DataId": 1041149,
+          "Position": [-226.64227, 36, 108.56787],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "DataId": 1041148,
+          "Position": [-223.59052, 36, 143.328],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

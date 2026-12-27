@@ -1,0 +1,56 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "kaiser",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1039288,
+          "Position": [212.9701, 52.213486, -787.50287],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true}
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1039288,
+          "Position": [212.9701, 52.213486, -787.50287],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 398,
+      "Steps": [
+        {
+          "DataId": 1039288,
+          "Position": [212.9701, 52.213486, -787.50287],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 478,
+      "Steps": [
+        {
+          "DataId": 1039280,
+          "Position": [1.2054443, 210.99997, -16.494995],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

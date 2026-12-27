@@ -1,0 +1,89 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": [
+    "Cacahuetes",
+    "liza"
+  ],
+  "Interruptible": false,
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1000767,
+          "Position": [-483.42108, 10.130882, 209.46057],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 2001229,
+          "Position": [-510.6432, 6.301941, 35.78235],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [
+            295
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1000767,
+          "Position": [-483.42108, 10.130882, 209.46057],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 2001230,
+          "Position": [-510.76526, 6.1798096, 35.568726],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "DataId": 1000767,
+          "Position": [-483.42108, 10.130882, 209.46057],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 133,
+      "Steps": [
+        {
+          "DataId": 1000692,
+          "Position": [-258.8083, -5.7735243, -27.267883],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 92
+        }
+      ]
+    }
+  ]
+}

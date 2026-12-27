@@ -1,0 +1,55 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "LastChecked": {"Username": "Anonymous", "Date": "2026-09-02"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 759,
+      "Steps": [
+        {
+          "DataId": 1032869,
+          "Position": [127.27539, -4.1787133, 98.68005],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 915,
+      "Steps": [
+        {
+          "DataId": 1032901,
+          "Position": [9.567322, -6.0169958E-05, -10.269409],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true},
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_LUCKSA003_03836_Q1_100_098",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 3
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 915,
+      "Steps": [
+        {
+          "DataId": 1032872,
+          "Position": [16.67804, 0.03006095, -17.868408],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

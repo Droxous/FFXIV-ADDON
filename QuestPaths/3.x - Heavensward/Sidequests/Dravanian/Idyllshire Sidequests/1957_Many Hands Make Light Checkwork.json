@@ -1,0 +1,56 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-26"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 478,
+      "Steps": [
+        {
+          "DataId": 1012132,
+          "Position": [43.0156, 206.033, 56.5204],
+          "InteractionType": "AcceptQuest",
+          "$": "auto: issuer 1012132 (Drydox)"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "DataId": 1013646,
+          "Position": [-491.235, 156.249, -238.297],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "Position": [-520.87463, 143.13908, -307.3489],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [
+            4024
+          ],
+          "CompletionQuestVariablesFlags": [{"Low": 5},null,null,null,null,null]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 399,
+      "Steps": [
+        {
+          "DataId": 1013646,
+          "Position": [-491.235, 156.249, -238.297],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

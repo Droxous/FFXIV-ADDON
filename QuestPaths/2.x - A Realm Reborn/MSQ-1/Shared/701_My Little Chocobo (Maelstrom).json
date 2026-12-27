@@ -1,0 +1,52 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-11"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 128,
+      "Steps": [
+        {
+          "DataId": 1002387,
+          "Position": [95.750244, 40.250286, 76.67651],
+          "InteractionType": "PurchaseItem",
+          "ItemId": 6017,
+          "ItemCount": 1
+        },
+        {
+          "DataId": 1001027,
+          "Position": [45.792236, 20, -8.1026],
+          "TerritoryId": 129,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1006002,
+          "Position": [49.576538, 20, -5.722229],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "DataId": 1001027,
+          "Position": [45.792236, 20, -8.1026],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

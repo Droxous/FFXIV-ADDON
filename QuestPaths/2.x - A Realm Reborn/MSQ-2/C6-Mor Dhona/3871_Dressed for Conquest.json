@@ -1,0 +1,80 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "JerryWester",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-15"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "Position": [-429.60284, -15.201682, -477.29346],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 55,
+              "MinimumKillCount": 3,
+              "RewardItemId": 2003022,
+              "RewardItemCount": 3
+            },
+            {
+              "DataId": 61,
+              "MinimumKillCount": 3,
+              "RewardItemId": 2003022,
+              "RewardItemCount": 3
+            },
+            {
+              "DataId": 62,
+              "MinimumKillCount": 0,
+              "RewardItemId": 2003021,
+              "RewardItemCount": 3
+            },
+            {
+              "DataId": 63,
+              "MinimumKillCount": 0,
+              "RewardItemId": 2003021,
+              "RewardItemCount": 3
+            },
+            {
+              "DataId": 64,
+              "MinimumKillCount": 0,
+              "RewardItemId": 2003021,
+              "RewardItemCount": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1006552,
+          "Position": [54.795166, 25.548265, -698.05444],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1006988,
+          "Position": [41.33667, 28.999998, -795.4681],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

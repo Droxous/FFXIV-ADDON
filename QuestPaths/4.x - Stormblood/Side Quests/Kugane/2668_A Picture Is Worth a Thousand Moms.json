@@ -1,0 +1,30 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 628,
+      "Steps": [
+        {
+          "Position": [-59.62348, 7.999999, -59.427254],
+          "InteractionType": "WalkTo",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        },
+        {
+          "Position": [-24.809277, 24.899979, -159.88982],
+          "InteractionType": "WalkTo",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

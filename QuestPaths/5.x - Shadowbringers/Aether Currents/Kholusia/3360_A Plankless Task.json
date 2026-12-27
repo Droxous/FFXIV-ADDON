@@ -1,0 +1,91 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-11-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1030741,
+          "Position": [-446.28064, 7.6579986, 536.15625],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 2010260,
+          "Position": [-444.38855, 8.987488, 532.6771],
+          "InteractionType": "UseItem",
+          "ItemId": 2002688,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128],
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "DataId": 2010286,
+          "Position": [-443.0152, 8.773865, 535.97314],
+          "InteractionType": "UseItem",
+          "ItemId": 2002688,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32],
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "DataId": 2010287,
+          "Position": [-442.92365, 8.895996, 538.6892],
+          "InteractionType": "UseItem",
+          "ItemId": 2002688,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,16],
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "DataId": 2010288,
+          "Position": [-441.88605, 8.590759, 542.3513],
+          "InteractionType": "UseItem",
+          "ItemId": 2002688,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,8],
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "DataId": 2010261,
+          "Position": [-444.6327, 8.804443, 544.51807],
+          "InteractionType": "UseItem",
+          "ItemId": 2002688,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64],
+          "DelaySecondsAtStart": 1
+        },
+        {
+          "DataId": 2010289,
+          "Position": [-443.47296, 8.499207, 548.30237],
+          "InteractionType": "UseItem",
+          "ItemId": 2002688,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,4],
+          "DelaySecondsAtStart": 1
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1030741,
+          "Position": [-446.28064, 7.6579986, 536.15625],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

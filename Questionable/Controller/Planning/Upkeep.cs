@@ -1,0 +1,78 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using Questionable.Controller.Steps.Activities;
+using Questionable.Controller.Steps.Common;
+using Questionable.Controller.Steps.Shared;
+
+namespace Questionable.Controller.Planning;
+
+// What has to be done now and then between the rounds of a plan. None of it counts as a failure of the goal.
+[RegisterSingleton]
+internal sealed class Upkeep(
+    Repair.Factory repair,
+    RetainerPass retainers,
+    AutoRetainerIpc autoRetainer,
+    QuestFunctions questFunctions,
+    IDataManager dataManager,
+    Configuration configuration)
+{
+    private static readonly TimeSpan RepairWait = TimeSpan.FromMinutes(20);
+    private static readonly TimeSpan MateriaWait = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan FoodWait = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan BellWait = TimeSpan.FromMinutes(30);
+
+    private static readonly TimeSpan DeliveryWait = TimeSpan.FromMinutes(40);
+    private static readonly TimeSpan UselessWait = TimeSpan.FromHours(3);
+
+    private DateTime _nextDelivery;
+    private DateTime _nextRepair;
+    private DateTime _nextFood;
+    private DateTime _nextBell;
+    private DateTime _nextMateria;
+
+    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = _nextMateria = DateTime.MinValue;
+
+    public GoalRound? Next(DateTime now)
+    {
+        if (now >= _nextDelivery && Inventory.FreeSlots() is var free && free < configuration.Plan.DeliverGearBelow &&
+            autoRetainer.IsReady() && GearDelivery.Tasks() is { } delivery)
+        {
+            _nextDelivery = now + DeliveryWait;
+            return Extra(_L("Handing in gear for seals"), delivery) with
+            {
+                // Nothing in the bags was gear to hand in, so another trip soon wouldn't help either.
+                Ended = ok => _nextDelivery = ok && Inventory.FreeSlots() > free ? _nextDelivery : DateTime.Now + UselessWait,
+            };
+        }
+
+        if (configuration.Plan.Repair && now >= _nextRepair && repair.CreateTasks() is { Count: > 0 } tasks)
+        {
+            _nextRepair = now + RepairWait;
+            return Extra(_L("Repairing gear"), tasks);
+        }
+
+        if (configuration.General.SendRetainers && now >= _nextBell && retainers.HasReadyRetainers)
+        {
+            _nextBell = now + BellWait;
+            // Without its group end, which would do a quest step again.
+            return Extra(_L("Sending out retainers"), [.. SummoningBell.Tasks(configuration.General.RetainerBell).Where(x => x is not SummoningBell.Done)]);
+        }
+
+        if (configuration.Plan.ExtractMateria && now >= _nextMateria && MateriaExtraction.IsNeeded(questFunctions, dataManager))
+        {
+            _nextMateria = now + MateriaWait;
+            return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]);
+        }
+
+        // Last, so that it isn't eaten before a trip to town.
+        if (now >= _nextFood && Food.IsNeeded(configuration.Plan.FoodId))
+        {
+            _nextFood = now + FoodWait;
+            return Extra(_L("Eating"), [new Food.Task(configuration.Plan.FoodId)]);
+        }
+
+        return null;
+    }
+
+    private static GoalRound Extra(string label, IReadOnlyList<ITask> tasks) => new(label) { Tasks = tasks, IsExtra = true };
+}

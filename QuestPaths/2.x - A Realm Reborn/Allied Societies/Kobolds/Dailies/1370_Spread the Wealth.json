@@ -1,0 +1,106 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-09"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 1005932,
+          "Position": [-1.236023, 33.38838, -244.19019],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 2003911,
+          "Position": [296.5896, 21.499878, -722.13324],
+          "InteractionType": "UseItem",
+          "ItemId": 2001278,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,32]
+        },
+        {
+          "Position": [296.5896, 21.499878, -722.13324],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "ComplexCombatData": [
+            {
+              "DataId": 755,
+              "NameId": 2711
+            }
+          ]
+        },
+        {
+          "DataId": 2003910,
+          "Position": [293.41565, 21.499878, -721.91956],
+          "InteractionType": "UseItem",
+          "ItemId": 2001278,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,64]
+        },
+        {
+          "Position": [293.41565, 21.499878, -721.91956],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "ComplexCombatData": [
+            {
+              "DataId": 755,
+              "NameId": 2711
+            }
+          ]
+        },
+        {
+          "DataId": 2003909,
+          "Position": [290.0282, 21.530457, -721.3397],
+          "InteractionType": "UseItem",
+          "ItemId": 2001278,
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,128]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "Position": [290.0282, 21.530457, -721.3397],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "ComplexCombatData": [
+            {
+              "DataId": 755,
+              "NameId": 2711
+            }
+          ]
+        },
+        {
+          "DataId": 2003912,
+          "Position": [295.76562, 21.469421, -711.9402],
+          "InteractionType": "UseItem",
+          "ItemId": 2001279
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 180,
+      "Steps": [
+        {
+          "DataId": 1005930,
+          "Position": [12.558105, 16.159302, -176.5622],
+          "InteractionType": "CompleteQuest",
+          "DelaySecondsAtStart": 3
+        }
+      ]
+    }
+  ]
+}

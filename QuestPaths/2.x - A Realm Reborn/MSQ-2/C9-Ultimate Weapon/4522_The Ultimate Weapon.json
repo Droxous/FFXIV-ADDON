@@ -1,0 +1,80 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "JerryWester",
+  "Interruptible": false,
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-15"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 147,
+      "Steps": [
+        {
+          "DataId": 1006668,
+          "Position": [-115.19043, 47.372406, 28.67163],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 147,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "ContentFinderConditionId": 16,
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 3
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 1053,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "ContentFinderConditionId": 830,
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 5
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 1053,
+      "Steps": [
+        {
+          "DataId": 1039201,
+          "Position": [-704.0055, -185.66042, 479.9724],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 212,
+      "Steps": [
+        {
+          "DataId": 1006692,
+          "Position": [39.261353, 1.2148079, 0.8086548],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

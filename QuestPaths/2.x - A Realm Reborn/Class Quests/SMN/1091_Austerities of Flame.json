@@ -1,0 +1,69 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "Interruptible": false,
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-09"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 129,
+      "Steps": [
+        {
+          "InteractionType": "UnequipItem",
+          "ItemId": 4550
+        },
+        {
+          "DataId": 1000909,
+          "Position": [-326.37524, 12.899658, 9.994568],
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 133,
+      "Steps": [
+        {
+          "DataId": 1006756,
+          "Position": [-16.891846, 10.17425, -246.87573],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 1006786,
+          "Position": [-347.15802, 0.9522269, 741.3595],
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {"Enabled": true}
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 1006786,
+          "Position": [-347.15802, 0.9522269, 741.3595],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 133,
+      "Steps": [
+        {
+          "DataId": 1006756,
+          "Position": [-16.891846, 10.17425, -246.87573],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 1092
+        }
+      ]
+    }
+  ]
+}

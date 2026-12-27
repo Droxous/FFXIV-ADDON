@@ -1,0 +1,166 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Kiarra",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": [
+        {
+          "DataId": 1046050,
+          "Position": {
+            "X": -146.138,
+            "Y": 4.1097,
+            "Z": -33.1762
+          },
+          "TerritoryId": 133,
+          "InteractionType": "AcceptQuest"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "Steps": [
+        {
+          "DataId": 1046055,
+          "Position": {
+            "X": -30.1977,
+            "Y": 10.2693,
+            "Z": -258.137
+          },
+          "TerritoryId": 133,
+          "InteractionType": "SinglePlayerDuty",
+          "SinglePlayerDutyOptions": {
+            "Enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "Steps": [
+        {
+          "Position": {
+            "X": -30.0239,
+            "Y": 35.298462,
+            "Z": -258.165
+          },
+          "TerritoryId": 133,
+          "InteractionType": "WalkTo"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "Steps": [
+        {
+          "DataId": 1046054,
+          "Position": {
+            "X": 434.172,
+            "Y": 7.74215,
+            "Z": 152.174
+          },
+          "TerritoryId": 145,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "Steps": [
+        {
+          "DataId": 1046052,
+          "Position": {
+            "X": 433.423,
+            "Y": 7.74111,
+            "Z": 151.393
+          },
+          "TerritoryId": 145,
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_FESSXT103_04798_Q1_000_085",
+              "Type": "YesNo",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "Steps": [
+        {
+          "DataId": 1046053,
+          "TerritoryId": 145,
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_FESSXT103_04798_Q1_000_085",
+              "Type": "YesNo",
+              "Yes": true
+            }
+          ]
+        },
+        {
+          "DataId": 1046053,
+          "Position": {
+            "X": 395.15833,
+            "Y": -8.069527,
+            "Z": 202.0083
+          },
+          "TerritoryId": 145,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 10,
+          "Mount": false
+        },
+        {
+          "DataId": 1046053,
+          "Position": {
+            "X": 377.9299,
+            "Y": -17.379961,
+            "Z": 262.46588
+          },
+          "TerritoryId": 145,
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 10,
+          "Mount": false
+        },
+        {
+          "DataId": 1046053,
+          "Position": {"X": 435.56238, "Y": -21.033821, "Z": 216.20306},
+          "InteractionType": "WaitForNpcAtPosition",
+          "NpcWaitDistance": 10,
+          "TerritoryId": 145
+        },
+        {
+          "DataId": 1046052,
+          "Position": {
+            "X": 457.37253,
+            "Y": -14.22,
+            "Z": 283.26285
+          },
+          "TerritoryId": 145,
+          "InteractionType": "Interact",
+          "Mount": false,
+          "DelaySecondsAtStart": 2
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": [
+        {
+          "DataId": 1046056,
+          "Position": {
+            "X": 461.156,
+            "Y": -4.92405,
+            "Z": 275.812
+          },
+          "TerritoryId": 145,
+          "InteractionType": "CompleteQuest",
+          "Mount": false
+        }
+      ]
+    }
+  ]
+}

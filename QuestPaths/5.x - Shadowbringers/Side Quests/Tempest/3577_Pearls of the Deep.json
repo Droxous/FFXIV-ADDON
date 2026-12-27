@@ -1,0 +1,96 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "LastChecked": {
+    "Username": "alydev",
+    "Date": "2026-06-04"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 818,
+      "Steps": [
+        {
+          "Position": [529.9056, 375.61404, -47.72653],
+          "InteractionType": "Combat",
+          "Comment": "Attack Morgawr, bring health below 50%, then use item",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [
+            10309
+          ],
+          "CombatItemUse": {
+            "Condition": "Health%",
+            "Value": 50,
+            "ItemId": 2002616
+          },
+          "CompletionQuestVariablesFlags": [
+            null,
+            {
+              "High": 1
+            },
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "Position": [463.74878, 391.7334, -650.34375],
+          "InteractionType": "Combat",
+          "Comment": "Attack Mnyiri, bring health below 50%, then use item",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [
+            10318
+          ],
+          "CombatItemUse": {
+            "Condition": "Health%",
+            "Value": 50,
+            "ItemId": 2002616
+          },
+          "CompletionQuestVariablesFlags": [
+            {
+              "Low": 1
+            },
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "Position": [441.4224, 430.61417, -871.17426],
+          "InteractionType": "Combat",
+          "Comment": "Attack Deep-sea Leech, bring health below 50%, then use item",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [
+            10317
+          ],
+          "CombatItemUse": {
+            "Condition": "Health%",
+            "Value": 50,
+            "ItemId": 2002616
+          },
+          "CompletionQuestVariablesFlags": [
+            null,
+            {
+              "Low": 1
+            },
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

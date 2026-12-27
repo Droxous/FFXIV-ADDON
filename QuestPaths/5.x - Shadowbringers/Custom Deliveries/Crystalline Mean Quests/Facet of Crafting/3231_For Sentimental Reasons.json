@@ -1,0 +1,56 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "ShermTank",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-07"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "DataId": 1028438,
+          "Position": [-55.832825, 3.9998174, 198.6571],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "DataId": 1027234,
+          "Position": [10.2387085, 20.185999, -138.2315],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_LUCKLA202_03231_Q1_000_000",
+              "Type": "List",
+              "Answer": "TEXT_LUCKLA202_03231_A1_000_002"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "InteractionType": "Craft",
+          "ItemId": 27245,
+          "ItemCount": 1
+        },
+        {
+          "DataId": 1027234,
+          "Position": [10.2387085, 20.185999, -138.2315],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "plogon_enjoyer",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 2452,
+          "Position": [-24.15509, 7.5814295, 120.1953],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [2452],
+          "CompletionQuestVariablesFlags": [{"Low": 1},null,null,null,null,null]
+        },
+        {
+          "DataId": 2452,
+          "Position": [-114.458, 7.8163004, 222.3391],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "KillEnemyDataIds": [2452]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

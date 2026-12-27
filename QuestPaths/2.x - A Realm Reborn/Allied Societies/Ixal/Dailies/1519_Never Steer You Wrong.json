@@ -1,0 +1,86 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1009220,
+          "Position": [40.93994, 29, -798.3673],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "InteractionType": "SwitchClass",
+          "TargetClass": "ConfiguredCombatJob"
+        },
+        {
+          "DataId": 1009669,
+          "Position": [-134.47784, -1.2726249, -637.7814],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [725],
+          "CompletionQuestVariablesFlags": [null, null, null, null, null, 64]
+        },
+        {
+          "DataId": 1009640,
+          "Position": [-143.45007, 3.3107295, -663.99634],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [725],
+          "CompletionQuestVariablesFlags": [null, null, null, null, null, 128]
+        },
+        {
+          "DataId": 1009670,
+          "Position": [-189.28821, 4.6535096, -654.9325],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AfterInteraction",
+          "KillEnemyDataIds": [725]
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 156,
+      "Steps": [
+        {
+          "DataId": 1009220,
+          "Position": [40.93994, 29, -798.3673],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "InteractionType": "SwitchClass",
+          "TargetClass": "QuestStartJob"
+        },
+        {
+          "InteractionType": "Craft",
+          "ItemId": 8118,
+          "ItemCount": 2
+        },
+        {
+          "DataId": 1009215,
+          "Position": [167.01001, -13.604617, 110.85681],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

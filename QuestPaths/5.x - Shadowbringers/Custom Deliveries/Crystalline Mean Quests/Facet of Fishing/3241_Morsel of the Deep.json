@@ -1,0 +1,92 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "ShermTank",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "InteractionType": "PurchaseItem",
+          "ItemId": 27583,
+          "ItemCount": 99
+        },
+        {
+          "DataId": 1028475,
+          "Position": [719.173, 26.886168, 298.39014],
+          "TerritoryId": 814,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 814,
+      "Steps": [
+        {
+          "DataId": 1028476,
+          "Position": [695.12463, 28.117487, 274.92175],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 818,
+      "Comment": "Fish for 1x Prospero Eel (!) using Moyebi Shrimp or Versatile Lure",
+      "Steps": [
+        {
+          "$": "Teleport and fly to fishing hole",
+          "Position": [463.6224, 312.5834, -292.67758],
+          "InteractionType": "WalkTo",
+          "SkipConditions": {
+            "StepIf": {
+              "NearPosition": {
+                "Position": [463.6224, 312.5834, -292.67758],
+                "TerritoryId": 818,
+                "MaximumDistance": 20
+              }
+            }
+          }
+        },
+        {
+          "Comment": "Fish for 1x Prospero Eel (!) using Moyebi Shrimp or Versatile Lure",
+          "InteractionType": "Fish",
+          "ItemsToGather": [
+            {
+              "ItemId": 26751,
+              "ItemCount": 1
+            }
+          ]
+        },
+        {
+          "DataId": 1027237,
+          "Position": [-8.957031, 20.186, -119.18823],
+          "TerritoryId": 819,
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "DataId": 1029869,
+          "Position": [-3.7995605, -7.264316E-07, -63.70642],
+          "InteractionType": "Interact",
+          "NextQuestId": 3242
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

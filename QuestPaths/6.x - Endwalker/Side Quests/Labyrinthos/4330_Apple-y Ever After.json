@@ -1,0 +1,63 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Saputello",
+  "LastChecked": {
+    "Username": "Saputello",
+    "Date": "2026-05-07"
+  },
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "Position": [-146.746, -9.659, -255.299],
+          "Mount": false,
+          "InteractionType": "UseItem",
+          "ItemId": 2003319,
+          "GroundTarget": true,
+          "DelaySecondsAtStart": 1
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 956,
+      "Steps": [
+        {
+          "DataId": 2012757,
+          "Position": [-146.105, -9.48161, -253.864],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2012758,
+          "Position": [-147.449, -9.3564, -257.047],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2012759,
+          "Position": [-145.775, -9.46139, -256.488],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2012760,
+          "Position": [-147.821, -9.3107, -255.79],
+          "InteractionType": "Interact"
+        },
+        {
+          "DataId": 2012761,
+          "Position": [-145.708, -9.50674, -255.177],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

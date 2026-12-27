@@ -1,0 +1,68 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-11-06"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "DataId": 1028945,
+          "Position": [588.55554, 9.151089, 342.7328],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "Position": [-163.7502, 5.7616043, -84.08555],
+          "InteractionType": "WalkTo"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "Position": [-621.27985, 56.75789, -151.14738],
+          "InteractionType": "WalkTo"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "DataId": 1027395,
+          "Position": [-618.06665, 56.75789, -148.24146],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 813,
+      "Steps": [
+        {
+          "InteractionType": "AttuneAetheryte",
+          "Aetheryte": "Lakeland - Ostall Imperative"
+        },
+        {
+          "DataId": 1028947,
+          "Position": [-648.9509, 64.32663, -271.65643],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

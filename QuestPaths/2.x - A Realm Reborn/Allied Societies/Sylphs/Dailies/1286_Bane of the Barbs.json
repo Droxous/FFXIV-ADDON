@@ -1,0 +1,54 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 152,
+      "Steps": [
+        {
+          "Position": [137.0787, -29.800467, -246.0627],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 2465,
+              "MinimumKillCount": 1
+            },
+            {
+              "DataId": 763,
+              "MinimumKillCount": 1,
+              "$": "Part of aggro group"
+            }
+          ]
+        },
+        {
+          "DataId": 2465,
+          "Position": [119.1272, -25.143417, -324.0864],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "OverworldEnemies",
+          "ComplexCombatData": [
+            {
+              "DataId": 2465,
+              "MinimumKillCount": 1
+            },
+            {
+              "DataId": 762,
+              "MinimumKillCount": 1,
+              "$": "Part of aggro group"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

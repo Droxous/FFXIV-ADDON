@@ -1,0 +1,46 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "goatzone",
+  "LastChecked": {"Username": "alydev", "Date": "2026-08-15"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 958,
+      "Steps": [
+        {
+          "Position": [-310.5188, 10.813947, -720.8323],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            14102
+          ]
+        },
+        {
+          "DataId": 14102,
+          "Position": [-313.222, 10.821807, -720.4852],
+          "InteractionType": "UseItem",
+          "ItemId": 2003208
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 958,
+      "Steps": [
+        {
+          "DataId": 1040629,
+          "Position": [-310.47534, 10.815676, -720.2411],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

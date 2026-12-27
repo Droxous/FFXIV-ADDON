@@ -1,0 +1,32 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Clockwise Starr",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "Position": [-301.52243, 0.4953022, 160.67256],
+          "InteractionType": "None",
+          "CompletionQuestVariablesFlags": [null,null,null,null,
+            null,
+            {"High": 8}
+          ]
+        },
+        {
+          "Position": [-707.16205, 39.079216, 149.52554],
+          "InteractionType": "None"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

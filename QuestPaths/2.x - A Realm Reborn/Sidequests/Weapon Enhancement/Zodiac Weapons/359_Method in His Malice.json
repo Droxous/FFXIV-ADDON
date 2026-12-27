@@ -1,0 +1,137 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 10
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "DataId": 1010810,
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 18
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "DataId": 1010810,
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 23
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "DataId": 1010810,
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "InteractionType": "Duty",
+          "DutyOptions": {
+            "Enabled": true,
+            "ContentFinderConditionId": 26
+          }
+        }
+      ]
+    },
+    {
+      "Sequence": 8,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "DataId": 1010810,
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 9,
+      "TerritoryId": 141,
+      "Steps": [
+        {
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "WaitForManualProgress",
+          "ItemId": 9514,
+          "ItemCount": 1,
+          "ItemQuality": "HQ",
+          "Comment": "Bring a high-quality page of perfect vellum, then hand it in."
+        },
+        {
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "WaitForManualProgress",
+          "ItemId": 9515,
+          "ItemCount": 1,
+          "ItemQuality": "HQ",
+          "Comment": "Bring a high-quality pinch of perfect pounce, then hand it in."
+        },
+        {
+          "DataId": 1010810,
+          "Position": [109.4834, 31, -388.8457],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

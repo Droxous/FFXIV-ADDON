@@ -1,0 +1,42 @@
+﻿namespace Questionable.Controller.Steps.Interactions;
+
+internal static class StatusOff
+{
+    internal sealed class Factory : SimpleTaskFactory
+    {
+        public override ITask? CreateTask(Quest quest, QuestSequence sequence, QuestStep step)
+        {
+            if (step.InteractionType != EInteractionType.StatusOff)
+                return null;
+            if (!step.Status.HasValue)
+                throw new ArgumentException($"{nameof(step.Status)} is missing", nameof(step));
+
+            return new Task(step.Status.Value);
+        }
+    }
+
+    internal sealed record Task(EStatus Status) : ITask
+    {
+        public bool ShouldRedoOnInterrupt() => true;
+
+        public override string ToString() => $"StatusOff({Status})";
+    }
+
+    internal sealed class Executor
+    (
+        GameFunctions gameFunctions)
+        : DelayedTaskExecutor<Task>
+    {
+        protected override bool StartInternal()
+        {
+            if (gameFunctions.HasStatus(Task.Status))
+                return GameFunctions.RemoveStatus(Task.Status);
+
+            return false;
+        }
+
+        public override ETaskResult Update() => gameFunctions.HasStatus(Task.Status) ? ETaskResult.StillRunning : ETaskResult.TaskComplete;
+
+        public override bool ShouldInterruptOnDamage() => false;
+    }
+}

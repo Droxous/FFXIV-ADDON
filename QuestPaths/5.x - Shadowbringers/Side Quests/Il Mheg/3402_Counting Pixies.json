@@ -1,0 +1,55 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1030271,
+          "Position": [-549.82837, 48.51715, 201.31226],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 2010157,
+          "Position": [-546.53235, 48.386353, 202.56348],
+          "InteractionType": "Snipe",
+          "Comment": "Three pixies visible, plus one\nup here, answer is four"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 816,
+      "Steps": [
+        {
+          "DataId": 1030271,
+          "Position": [-549.82837, 48.51715, 201.31226],
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Prompt": "TEXT_LUCKZC019_03402_Q1_000_000",
+              "Answer": "TEXT_LUCKZC019_03402_A1_000_003",
+              "Type": "List"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "Steps": []
+    }
+  ]
+}

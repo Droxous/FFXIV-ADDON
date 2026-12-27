@@ -1,0 +1,66 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "Censored",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-03"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "InteractionType": "SwitchClass",
+          "TargetClass": "ConfiguredCombatJob"
+        },
+        {
+          "Position": [83.55191, -42.160282, 359.22104],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "AutoOnEnterArea",
+          "KillEnemyDataIds": [
+            747
+          ],
+          "CompletionQuestVariablesFlags": [1,null,null,null,null,null]
+        },
+        {
+          "DataId": 2004461,
+          "Position": [82.993774, -41.519836, 362.2339],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "DataId": 1009218,
+          "Position": [-4.264094, -40.94998, 178.43575],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 154,
+      "Steps": [
+        {
+          "InteractionType": "SwitchClass",
+          "TargetClass": "QuestStartJob"
+        },
+        {
+          "InteractionType": "Craft",
+          "ItemId": 8095,
+          "ItemCount": 3
+        },
+        {
+          "DataId": 1009212,
+          "Position": [151.29321, -9.752633, 79.697754],
+          "InteractionType": "CompleteQuest"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "Comment": "Completion of at least one role questline is required to finish The Light of Inspiration.",
+  "LastChecked": {"Username": "alydev", "Date": "2026-10-10"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 819,
+      "Steps": [
+        {
+          "DataId": 1029900,
+          "Position": [-35.385742, 3.9998174, 251.75854],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3243,
+          "RequiredCurrentJob": ["Paladin", "Warrior", "Gunbreaker", "Dark Knight"]
+        },
+        {
+          "DataId": 1029889,
+          "Position": [-35.385742, 3.9998174, 251.75854],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3244,
+          "RequiredCurrentJob": ["Paladin", "Warrior", "Gunbreaker", "Dark Knight"]
+        },
+        {
+          "DataId": 1029893,
+          "Position": [-248.34064, 21.086334, 346.0287],
+          "TerritoryId": 814,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3245,
+          "RequiredCurrentJob": ["Paladin", "Warrior", "Gunbreaker", "Dark Knight"]
+        },
+        {
+          "DataId": 1029959,
+          "Position": [295.27722, 1.4685827, -290.18085],
+          "TerritoryId": 815,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3246,
+          "RequiredCurrentJob": ["Paladin", "Warrior", "Gunbreaker", "Dark Knight"]
+        },
+        {
+          "DataId": 1029963,
+          "Position": [61.020752, 100.95007, -872.4651],
+          "TerritoryId": 816,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3247,
+          "RequiredCurrentJob": ["Paladin", "Warrior", "Gunbreaker", "Dark Knight"]
+        },
+        {
+          "DataId": 1029963,
+          "Position": [61.020752, 100.95007, -872.4651],
+          "TerritoryId": 816,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3248,
+          "RequiredCurrentJob": ["Paladin", "Warrior", "Gunbreaker", "Dark Knight"]
+        },
+        
+        {
+          "DataId": 1029998,
+          "Position": [-26.657532, 3.999815, 209.88782],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3267,
+          "RequiredCurrentJob": ["White Mage", "Scholar", "Astrologian", "Sage"]
+        },
+        {
+          "DataId": 1031158,
+          "Position": [-26.657532, 3.999815, 209.88782],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3268,
+          "RequiredCurrentJob": ["White Mage", "Scholar", "Astrologian", "Sage"]
+        },
+        {
+          "DataId": 1031158,
+          "Position": [-26.657532, 3.999815, 209.88782],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3269,
+          "RequiredCurrentJob": ["White Mage", "Scholar", "Astrologian", "Sage"]
+        },
+        {
+          "DataId": 1031158,
+          "Position": [-26.657532, 3.999815, 209.88782],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3270,
+          "RequiredCurrentJob": ["White Mage", "Scholar", "Astrologian", "Sage"]
+        },
+        {
+          "DataId": 1031158,
+          "Position": [-26.657532, 3.999815, 209.88782],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3271,
+          "RequiredCurrentJob": ["White Mage", "Scholar", "Astrologian", "Sage"]
+        },
+        {
+          "DataId": 1030021,
+          "Position": [-456.6568, 417.12558, -597.1008],
+          "TerritoryId": 814,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3272,
+          "RequiredCurrentJob": ["White Mage", "Scholar", "Astrologian", "Sage"]
+        },
+        
+        {
+          "DataId": 1030126,
+          "Position": [-18.143005, 3.9998174, 235.40088],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3273,
+          "RequiredCurrentJob": ["Monk", "Dragoon", "Ninja", "Samurai", "Reaper", "Viper", "Bard", "Machinist", "Dancer"]
+        },
+        {
+          "DataId": 1030964,
+          "Position": [-18.143005, 3.9998174, 235.40088],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3274,
+          "RequiredCurrentJob": ["Monk", "Dragoon", "Ninja", "Samurai", "Reaper", "Viper", "Bard", "Machinist", "Dancer"]
+        },
+        {
+          "DataId": 1030964,
+          "Position": [-18.143005, 3.9998174, 235.40088],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3275,
+          "RequiredCurrentJob": ["Monk", "Dragoon", "Ninja", "Samurai", "Reaper", "Viper", "Bard", "Machinist", "Dancer"]
+        },
+        {
+          "DataId": 1030964,
+          "Position": [-18.143005, 3.9998174, 235.40088],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3276,
+          "RequiredCurrentJob": ["Monk", "Dragoon", "Ninja", "Samurai", "Reaper", "Viper", "Bard", "Machinist", "Dancer"]
+        },
+        {
+          "DataId": 1030145,
+          "Position": [93.461426, 37.43559, 611.50525],
+          "TerritoryId": 814,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3277,
+          "RequiredCurrentJob": ["Monk", "Dragoon", "Ninja", "Samurai", "Reaper", "Viper", "Bard", "Machinist", "Dancer"]
+        },
+        {
+          "DataId": 1030144,
+          "Position": [94.68213, 37.377014, 611.1085],
+          "TerritoryId": 814,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3278,
+          "RequiredCurrentJob": ["Monk", "Dragoon", "Ninja", "Samurai", "Reaper", "Viper", "Bard", "Machinist", "Dancer"]
+        },
+        
+        {
+          "DataId": 1030643,
+          "Position": [-0.16790771, 3.9998174, 201.9226],
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3623,
+          "RequiredCurrentJob": ["Black Mage", "Summoner", "Red Mage", "Pictomancer"]
+        },
+        {
+          "DataId": 1030625,
+          "Position": [218.73804, 7.1558266, -249.1341],
+          "TerritoryId": 815,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3624,
+          "RequiredCurrentJob": ["Black Mage", "Summoner", "Red Mage", "Pictomancer"]
+        },
+        {
+          "DataId": 1030625,
+          "Position": [218.73804, 7.1558266, -249.1341],
+          "TerritoryId": 815,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3625,
+          "RequiredCurrentJob": ["Black Mage", "Summoner", "Red Mage", "Pictomancer"]
+        },
+        {
+          "DataId": 1030625,
+          "Position": [218.73804, 7.1558266, -249.1341],
+          "TerritoryId": 815,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3626,
+          "RequiredCurrentJob": ["Black Mage", "Summoner", "Red Mage", "Pictomancer"]
+        },
+        {
+          "DataId": 1030625,
+          "Position": [218.73804, 7.1558266, -249.1341],
+          "TerritoryId": 815,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3627,
+          "RequiredCurrentJob": ["Black Mage", "Summoner", "Red Mage", "Pictomancer"]
+        },
+        {
+          "DataId": 1030625,
+          "Position": [218.73804, 7.1558266, -249.1341],
+          "TerritoryId": 815,
+          "InteractionType": "AcceptQuest",
+          "PickUpQuestId": 3628,
+          "RequiredCurrentJob": ["Black Mage", "Summoner", "Red Mage", "Pictomancer"]
+        },
+
+        {
+          "DataId": 1027758,
+          "Position": [568.1085, 350.2004, -230.36548],
+          "TerritoryId": 818,
+          "InteractionType": "Interact",
+          "DialogueChoices": [
+            {
+              "Type": "List",
+              "Prompt": "TEXT_LUCKMF107_03650_Q1_000_000",
+              "Answer": "TEXT_LUCKMF107_03650_A1_000_002"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 818,
+      "Steps": [
+        {
+          "DataId": 1030519,
+          "Position": [638.97156, 402.23993, 212.78699],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 818,
+      "Steps": [
+        {
+          "DataId": 1030519,
+          "Position": [638.97156, 402.23993, 212.78699],
+          "InteractionType": "Emote",
+          "Emote": "psych"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 818,
+      "Steps": [
+        {
+          "DataId": 1030586,
+          "Position": [638.97156, 402.23993, 212.78699],
+          "InteractionType": "CompleteQuest",
+          "DialogueChoices": [
+            {
+              "Type": "YesNo",
+              "Prompt": "TEXT_LUCKMF107_03650_A3_000_000",
+              "Yes": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

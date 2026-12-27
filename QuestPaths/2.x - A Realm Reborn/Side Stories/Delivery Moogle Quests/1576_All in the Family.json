@@ -1,0 +1,121 @@
+﻿{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "liza",
+  "LastChecked": {"Username": "alydev", "Date": "2026-09-30"},
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "Steps": []
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 1006211,
+          "Position": [-217.48688, 26.258211, -361.2574],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 2004884,
+          "Position": [-64.86609, -1.5411987, -69.50488],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,4]
+        },
+        {
+          "DataId": 2004883,
+          "Position": [-53.635498, -1.3886108, -53.391357],
+          "InteractionType": "Interact",
+          "CompletionQuestVariablesFlags": [null,null,null,null,null,8]
+        },
+        {
+          "DataId": 2004882,
+          "Position": [-69.077576, -2.1820679, -32.913757],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 1006211,
+          "Position": [-217.48688, 26.258211, -361.2574],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 145,
+      "Steps": [
+        {
+          "DataId": 1006196,
+          "Position": [-63.98114, -20.296238, -5.142395],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 5,
+      "TerritoryId": 145,
+      "Steps": [
+        {
+          "Position": [-155.2711, -32.952675, 242.00226],
+          "InteractionType": "WalkTo"
+        }
+      ]
+    },
+    {
+      "Sequence": 6,
+      "TerritoryId": 145,
+      "Steps": [
+        {
+          "Position": [-155.2711, -32.952675, 242.00226],
+          "InteractionType": "Combat",
+          "EnemySpawnType": "FinishCombatIfAny",
+          "KillEnemyDataIds": [
+            3554,
+            3555
+          ]
+        },
+        {
+          "DataId": 1010417,
+          "Position": [-154.37555, -31.787657, 244.7699],
+          "InteractionType": "Interact",
+          "DelaySecondsAtStart": 1
+        }
+      ]
+    },
+    {
+      "Sequence": 7,
+      "TerritoryId": 145,
+      "Steps": [
+        {
+          "DataId": 1006196,
+          "Position": [-63.98114, -20.296238, -5.142395],
+          "InteractionType": "Interact"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 146,
+      "Steps": [
+        {
+          "DataId": 1006211,
+          "Position": [-217.48688, 26.258211, -361.2574],
+          "InteractionType": "CompleteQuest",
+          "NextQuestId": 1577
+        }
+      ]
+    }
+  ]
+}

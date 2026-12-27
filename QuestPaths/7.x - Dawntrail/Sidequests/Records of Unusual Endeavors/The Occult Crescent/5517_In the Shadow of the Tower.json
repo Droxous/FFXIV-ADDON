@@ -1,0 +1,93 @@
+{
+  "$schema": "https://qstxiv.github.io/schema/quest-v2.json",
+  "Author": "alydev",
+  "QuestSequence": [
+    {
+      "Sequence": 0,
+      "TerritoryId": 1278,
+      "Steps": [
+        {
+          "DataId": 1059640,
+          "Position": [-3.95461, 30.02, -65.864],
+          "InteractionType": "AcceptQuest",
+          "$": "auto: issuer 1059640 (Ketenramm)"
+        }
+      ]
+    },
+    {
+      "Sequence": 1,
+      "TerritoryId": 1278,
+      "Steps": [
+        {
+          "DataId": 1059627,
+          "Position": [875.578, 258.5, 864.439],
+          "TerritoryId": 1346,
+          "InteractionType": "Interact",
+          "$": "auto: todo location -> 1059627 (Ketenramm)"
+        }
+      ]
+    },
+    {
+      "Sequence": 2,
+      "TerritoryId": 1346,
+      "Steps": [
+        {
+          "Position": [875.578, 258.5, 864.439],
+          "InteractionType": "Instruction",
+          "Comment": "By continuing, you acknowledge the risk of being killed in one hit and losing Knowledge Level during automatic completion of this quest.\nAll steps in this quest path are for reference only and should never be left unattended."
+        },
+        {
+          "Position": [803.04175, 61.25, -556.47906],
+          "InteractionType": "WaitForManualProgress",
+          "Comment": "Complete critical encounter"
+        },
+        {
+          "Position": [-196.34914, 18.200039, -53.35111],
+          "InteractionType": "WaitForManualProgress",
+          "Comment": "Complete critical encounter"
+        },
+        {
+          "Position": [-522.34454, 123.4291, -646.3351],
+          "InteractionType": "WaitForManualProgress",
+          "Comment": "Complete critical encounter"
+        }
+      ]
+    },
+    {
+      "Sequence": 3,
+      "TerritoryId": 1346,
+      "Steps": [
+        {
+          "DataId": 1059627,
+          "Position": [875.578, 258.5, 864.439],
+          "InteractionType": "Interact",
+          "$": "auto: todo location -> 1059627 (Ketenramm)"
+        }
+      ]
+    },
+    {
+      "Sequence": 4,
+      "TerritoryId": 1346,
+      "Steps": [
+        {
+          "DataId": 2015450,
+          "Position": [-290.681, 9.83041, 424.358],
+          "InteractionType": "Interact",
+          "$": "auto: todo location -> 2015450 (confluence)"
+        }
+      ]
+    },
+    {
+      "Sequence": 255,
+      "TerritoryId": 1346,
+      "Steps": [
+        {
+          "DataId": 1059627,
+          "Position": [875.578, 258.5, 864.439],
+          "InteractionType": "CompleteQuest",
+          "$": "auto: todo turn-in -> 1059627 (Ketenramm)"
+        }
+      ]
+    }
+  ]
+}

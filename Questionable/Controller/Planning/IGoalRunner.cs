@@ -1,0 +1,18 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using PlanGoal = Questionable.Configuration.PlanGoal;
+
+namespace Questionable.Controller.Planning;
+
+internal interface IGoalRunner
+{
+    EGoal Kind { get; }
+    // A plan starts, maybe on another character: forget what didn't work before.
+    void Begin()
+    {
+    }
+
+    GoalCheck Check(PlanGoal goal);
+    // Null: nothing could be found to do.
+    GoalRound? CreateRound(PlanGoal goal);
+}
