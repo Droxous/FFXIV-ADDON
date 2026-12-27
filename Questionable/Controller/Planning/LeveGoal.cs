@@ -37,6 +37,7 @@ internal sealed class LeveGoal(
 
     private readonly Dictionary<uint, int> _fails = [];
     private readonly Dictionary<(uint Levemete, Job Job), DateTime> _nothingAt = [];
+    private readonly Dictionary<PlanGoal, int> _handedIn = [];
 
     public EGoal Kind => EGoal.Leves;
 
@@ -46,7 +47,11 @@ internal sealed class LeveGoal(
     {
         _fails.Clear();
         _nothingAt.Clear();
+        _handedIn.Clear();
     }
+
+    // No more than the goal still needs. A repeating plan counts from the start again.
+    internal static int TripSize(int wanted, int done) => wanted > 0 ? Math.Min(wanted - done % wanted, PerTrip) : PerTrip;
 
     private Job JobOf(PlanGoal goal) => goal.JobId == 0 ? jobLeveling.StartJob ?? JobLeveling.CurrentJob : (Job)goal.JobId;
 
@@ -70,7 +75,7 @@ internal sealed class LeveGoal(
         if (Open(job, level).Any())
             return GoalCheck.Ready;
         if (LeveFunctions.Allowances == 0)
-            return GoalCheck.Done(_L("No leve allowances left"), LeveFunctions.NextAllowances);
+            return GoalCheck.Done(_L("No leve allowances left"), LeveFunctions.NextAllowances.AddMinutes(5));
         if (LeveFunctions.Accepted.Count >= LeveFunctions.MaxAccepted)
             return GoalCheck.Blocked(_L("Your journal is full of other levequests."));
         return Offers(job, level).Any()
@@ -90,7 +95,7 @@ internal sealed class LeveGoal(
         int level = JobLeveling.LevelOf(job);
         List<Leve> open = [.. Open(job, level)];
         if (open.Count > 0)
-            return CreateWork(job, [.. open.Where(x => x.Client.DataId == open[0].Client.DataId)]);
+            return CreateWork(goal, job, [.. open.Where(x => x.Client.DataId == open[0].Client.DataId)]);
 
         HashSet<uint> worn = ArmouryRoom.GearsetItems();
         foreach ((Levemete levemete, List<Leve> offered) in Offers(job, level))
@@ -103,7 +108,7 @@ internal sealed class LeveGoal(
             }
 
             int before = LeveFunctions.Accepted.Count;
-            int count = Math.Min(goal.Count > 0 ? Math.Min(goal.Count, PerTrip) : PerTrip, LeveFunctions.Allowances);
+            int count = Math.Min(TripSize(goal.Count, _handedIn.GetValueOrDefault(goal)), LeveFunctions.Allowances);
             return new(_LF("Taking levequests for {0}", job))
             {
                 Tasks =
@@ -152,7 +157,7 @@ internal sealed class LeveGoal(
              (Inventory.Count(leve.ItemId) >= leve.Amount || craftPick.CanMake(leve.Job, leve.ItemId, leve.Amount * leve.HandIns)),
     };
 
-    private GoalRound CreateWork(Job job, List<Leve> leves)
+    private GoalRound CreateWork(PlanGoal goal, Job job, List<Leve> leves)
     {
         List<ITask> tasks = [];
         if (JobLeveling.IsGatherer(job))
@@ -177,7 +182,11 @@ internal sealed class LeveGoal(
             Tasks = [new EquipRecommended.EquipTask(), .. tasks],
             GotSome = () => leves.Any(x => !LeveFunctions.IsAccepted(x.Id)),
             Count = () => leves.Count(x => !LeveFunctions.IsAccepted(x.Id)),
-            Ended = _ => Remember(leves),
+            Ended = _ =>
+            {
+                _handedIn[goal] = _handedIn.GetValueOrDefault(goal) + leves.Count(x => !LeveFunctions.IsAccepted(x.Id));
+                Remember(leves);
+            },
         };
     }
 

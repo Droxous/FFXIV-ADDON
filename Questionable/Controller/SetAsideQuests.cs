@@ -14,6 +14,9 @@ internal static class SetAsideQuests
     // The ones that need a higher level first.
     public static IReadOnlySet<ElementId> TooHigh => TooHighQuests;
 
+    // A duty that waits for the player.
+    public static bool HasDuties => Quests.Count > FailedQuests.Count + TooHighQuests.Count;
+
     public static void Add(ElementId questId, byte sequence)
     {
         Quests[questId] = sequence;

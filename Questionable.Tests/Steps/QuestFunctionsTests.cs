@@ -492,6 +492,15 @@ public sealed class QuestFunctionsTests
 
         _state.CompanySeals = 200;
         Assert.Equal(new QuestId(701), _functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest);
+        SetAsideQuests.AddFailed(new QuestId(701), 0);
+        try
+        {
+            Assert.NotEqual(new QuestId(701), _functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest);
+        }
+        finally
+        {
+            SetAsideQuests.Remove(new QuestId(701));
+        }
     }
 
     [Fact]
@@ -681,6 +690,34 @@ public sealed class QuestFunctionsTests
         _state.TerritoryType = territory;
 
         Assert.Equal(new QuestId(expected), _functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest);
+        SetAsideQuests.AddFailed(new QuestId(expected), 1);
+        try
+        {
+            Assert.NotEqual(new QuestId(expected), _functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest);
+        }
+        finally
+        {
+            SetAsideQuests.Remove(new QuestId(expected));
+        }
+    }
+
+    [Fact]
+    public void FailedStandIn_SkipsTheStoryQuest()
+    {
+        GuideShows(681);
+        _functions.GetCurrentQuest();
+        Assert.Equal(new QuestId(681), _functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest);
+        // Without a chosen company, one of the three is picked.
+        List<QuestId> companies = [new(680), new(681), new(682)];
+        companies.ForEach(x => SetAsideQuests.AddFailed(x, 0));
+        try
+        {
+            Assert.Null(_functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest);
+        }
+        finally
+        {
+            companies.ForEach(x => SetAsideQuests.Remove(x));
+        }
     }
 
     [Theory]

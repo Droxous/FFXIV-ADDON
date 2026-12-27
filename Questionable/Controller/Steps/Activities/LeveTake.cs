@@ -65,7 +65,7 @@ internal static class LeveTake
                 return ETaskResult.TaskComplete;
             }
 
-            if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            if (YesNoWindow.TryGet(out var yesno))
             {
                 yesno.Yes();
                 return ETaskResult.StillRunning;
@@ -153,7 +153,7 @@ internal static class LeveTake
         private void TakeNext(AtkUnitBase* window)
         {
             _listSince ??= DateTime.Now;
-            IReadOnlySet<uint>? offered = Offered();
+            IReadOnlySet<uint>? offered = Offered(Task.Wanted);
             uint next = Task.Wanted.FirstOrDefault(x => offered?.Contains(x) == true && !IsAccepted(x) && _tries.GetValueOrDefault(x) < TriesEach);
             if (next == 0)
             {

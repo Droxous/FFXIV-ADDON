@@ -9,7 +9,8 @@ namespace Questionable.Controller.Steps.Interactions;
 // A full Armoury Chest section refuses every job switch and gear change. Moves a few old pieces into the bags.
 internal static class ArmouryRoom
 {
-    internal sealed record Piece(ushort Slot, uint ItemId, int ItemLevel);
+    // Valuable: the Grand Company takes it for seals.
+    internal sealed record Piece(ushort Slot, uint ItemId, int ItemLevel, bool Valuable = false);
 
     // Ring swaps take two.
     private const int PerSection = 2;
@@ -24,10 +25,10 @@ internal static class ArmouryRoom
         InventoryType.ArmoryNeck, InventoryType.ArmoryWrist, InventoryType.ArmoryRings,
     ];
 
-    // The oldest pieces that no gear set needs.
-    internal static List<Piece> Pick(IEnumerable<Piece> pieces, IReadOnlySet<uint> inGearsets, int freeSlots) =>
+    // The oldest pieces that no gear set needs. In the bags, gear can be handed in, and that can't be undone.
+    internal static List<Piece> Pick(IEnumerable<Piece> pieces, IReadOnlySet<uint> inGearsets, int freeSlots, bool handsIn = false) =>
     [
-        .. pieces.Where(x => !inGearsets.Contains(x.ItemId))
+        .. pieces.Where(x => !inGearsets.Contains(x.ItemId) && !(handsIn && x.Valuable))
             .OrderBy(x => x.ItemLevel)
             .Take(Math.Clamp(freeSlots - KeepFree, 0, PerSection)),
     ];
@@ -54,11 +55,11 @@ internal static class ArmouryRoom
             for (ushort i = 0; i < container->Size; ++i)
             {
                 InventoryItem* item = container->GetInventorySlot(i);
-                if (item != null && !item->IsSymbolic)
-                    pieces.Add(new(i, item->ItemId, (int)(items.GetRowOrDefault(item->ItemId)?.LevelItem.RowId ?? 0)));
+                if (item != null && !item->IsSymbolic && items.GetRowOrDefault(item->ItemId) is { } data)
+                    pieces.Add(new(i, item->ItemId, (int)data.LevelItem.RowId, data.Rarity > 1));
             }
 
-            foreach (Piece piece in Pick(pieces, inGearsets, free.Count))
+            foreach (Piece piece in Pick(pieces, inGearsets, free.Count, Configuration.Instance().Plan.DeliverGearBelow > 0))
             {
                 (InventoryType bag, ushort slot) = free.Dequeue();
                 if (inventory->MoveItemSlot(section, piece.Slot, bag, slot, a6: true) == 0)

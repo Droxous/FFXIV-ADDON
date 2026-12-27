@@ -199,12 +199,6 @@ internal static class Craft
 
     internal static NeedsPlayerException ArtisanMissing() => NeedsPlayerException.PluginMissing("Artisan", _LE("crafting"));
 
-    internal static bool IsQuestObjectiveMet(Task task, bool questComplete, QuestProgressInfo? questWork) =>
-        QuestWorkUtils.HasCompletionFlags(task.Step.CompletionQuestVariablesFlags) &&
-        (questComplete || questWork != null &&
-            (questWork.Sequence > task.Sequence ||
-             questWork.Sequence == task.Sequence && QuestWorkUtils.Matches(task.Step.CompletionQuestVariablesFlags, questWork)));
-
     internal static IReadOnlyList<CraftingItem> GetItemTargets(Task task)
     {
         if (task.ItemId is null or 0 || task.ItemCount is null or <= 0)
@@ -232,7 +226,7 @@ internal static class Craft
     }
 
 
-    internal sealed class Progress(ArtisanStatus initialStatus, bool requireObjective = true)
+    internal sealed class Progress(ArtisanStatus initialStatus)
     {
         internal static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(15);
         internal static readonly TimeSpan IdleGrace = TimeSpan.FromSeconds(2);
@@ -263,7 +257,7 @@ internal static class Craft
             _idleSince ??= elapsed;
             if (elapsed - _idleSince.Value < IdleGrace)
                 return false;
-            if (requireObjective ? objectiveMet : _observedBusy)
+            if (objectiveMet)
                 return true;
             if (_observedBusy)
             {
@@ -297,10 +291,13 @@ internal static class Craft
         private QuestStep? _giver;
         private List<ITask>? _fetch;
         private Task? _next;
-        private bool _requireObjective;
         private IReadOnlyList<CraftingItem> _itemTargets = [];
         private int[] _previousCounts = [];
         private Progress _progress = null!;
+        // One craft takes a minute or two.
+        private static readonly TimeSpan NothingMadeLimit = TimeSpan.FromMinutes(20);
+        private TimeSpan _madeAt;
+        private int _made;
         private readonly Stopwatch _elapsed = new();
         private Guid? _operationId;
         private byte? _startSequence;
@@ -311,7 +308,6 @@ internal static class Craft
                 return StartPart(part);
 
             _itemTargets = GetItemTargets(Task);
-            _requireObjective = _itemTargets.Count > 0 || QuestWorkUtils.HasCompletionFlags(Task.Step.CompletionQuestVariablesFlags);
             _previousCounts = _itemTargets.Select(CountInInventory).ToArray();
             IReadOnlySet<uint>? requiredItemIds = null;
             if (Task.Quest.Id is QuestId questId &&
@@ -405,15 +401,14 @@ internal static class Craft
             _startSequence = QuestSequence;
             // Artisan has no cancel for just our work.
             _elapsed.Restart();
+            _madeAt = TimeSpan.Zero;
+            _made = MadeOfAnyQuality();
             _operationId = state.Id ??
                 throw new TaskException(_LE("Crafting work was not tracked; check Artisan before restarting"));
             ArtisanStatus status = artisanIpc.GetStatus();
             state.ObserveStatus(status);
-            _progress = new Progress(status, _requireObjective);
-            if (_requireObjective)
-                logger.LogInformation("Artisan request sent; waiting for activity and verified craft output");
-            else
-                logger.LogWarning("Legacy list-only craft for {QuestId} has no item target or completion flags; waiting for Artisan to start and then go idle, but outputs cannot be verified", Task.Quest.Id);
+            _progress = new Progress(status);
+            logger.LogInformation("Artisan request sent; waiting for activity and verified craft output");
             return true;
         }
 
@@ -439,6 +434,14 @@ internal static class Craft
                 }
             }
 
+            if (MadeOfAnyQuality() is var made && made != _made)
+                (_made, _madeAt) = (made, _elapsed.Elapsed);
+            if (status == ArtisanStatus.Busy && _elapsed.Elapsed - _madeAt > NothingMadeLimit)
+            {
+                artisanIpc.StopCrafting();
+                throw new TaskException(_LE("Artisan made nothing for {0} minutes", (int)NothingMadeLimit.TotalMinutes));
+            }
+
             bool finished;
             try
             {
@@ -451,7 +454,7 @@ internal static class Craft
                 if (retries && freeSlots > 0)
                     return RetryCraft();
 
-                string item = dataManager.ItemName(_itemTargets.Count > 0 ? _itemTargets[0].ItemId : Task.ItemId!.Value);
+                string item = dataManager.ItemName(_itemTargets[0].ItemId);
                 if (ShortReason(item, freeSlots, _itemTargets, CountInInventory) is not { } reason)
                     throw;
 
@@ -461,16 +464,16 @@ internal static class Craft
 
             if (finished)
             {
-                if (_requireObjective)
-                    logger.LogInformation("Craft objective met for {QuestId}, closing crafting window", Task.Quest.Id);
-                else
-                    logger.LogInformation("Legacy Artisan list finished for {QuestId}; outputs remain unverified, closing crafting window", Task.Quest.Id);
+                logger.LogInformation("Craft objective met for {QuestId}, closing crafting window", Task.Quest.Id);
                 if (CloseCraftingLog() && state.TryComplete(_operationId))
                     return ETaskResult.TaskComplete;
             }
 
             return ETaskResult.StillRunning;
         }
+
+        // A low quality one counts too: it shows that Artisan works.
+        private int MadeOfAnyQuality() => _itemTargets.Sum(x => Inventory.Count(x.ItemId));
 
         public void StopNow() => state.Abandon(_operationId);
 
@@ -540,7 +543,7 @@ internal static class Craft
                     itemId => gatherChill.CanGather(itemId) && gatheringData.CanReach(itemId, level)));
             List<CraftPlan.Material> plan = result.Materials;
             if (plan.Count == 0)
-                return CraftParts(targets, result.Crafts, craftedHere);
+                return CraftParts(targets, result.Crafts, craftedHere, job);
 
             string goal = Names(targets.Select(x => (x.ItemId, x.ItemCount)));
             List<CraftPlan.Material> missing = [.. plan.Where(x => x.Source == CraftPlan.ESource.Missing)];
@@ -579,7 +582,7 @@ internal static class Craft
             return tasks;
         }
 
-        private List<ITask>? CraftParts(IReadOnlyList<CraftingItem> targets, List<CraftPlan.Step> crafts, uint? craftedHere)
+        private List<ITask>? CraftParts(IReadOnlyList<CraftingItem> targets, List<CraftPlan.Step> crafts, uint? craftedHere, Job job)
         {
             List<CraftPlan.Step> parts = [.. crafts.Where(x => x.ItemId != craftedHere)];
             if (parts.Count == 0)
@@ -589,7 +592,8 @@ internal static class Craft
 
             logger.LogInformation("Crafting parts one at a time: {Parts}",
                 string.Join(", ", parts.Select(x => string.Create(CultureInfo.InvariantCulture, $"{x.Runs}x recipe {x.RecipeId} ({x.ItemId})"))));
-            _next = Task with { Prepared = true, Crafted = true };
+            // Artisan switches jobs for the parts.
+            _next = Task with { Prepared = true, Crafted = true, Crafter = job };
             List<ITask> tasks = [];
             foreach (CraftPlan.Step step in parts)
             {
@@ -609,7 +613,6 @@ internal static class Craft
             int owned = CountInInventory(part);
             part = part with { ItemCount = owned + part.ItemCount };
             _itemTargets = [part];
-            _requireObjective = true;
             _previousCounts = [owned];
 
             Recipe recipe = dataManager.GetExcelSheet<Recipe>().GetRowOrDefault(Task.PartRecipe) ??
@@ -682,15 +685,7 @@ internal static class Craft
 
         private byte? QuestSequence => questFunctions.GetQuestProgressInfo(Task.Quest.Id)?.Sequence;
 
-        private bool IsObjectiveMet()
-        {
-            if (_itemTargets.Count > 0)
-                return AreItemsSatisfied(_itemTargets, CountInInventory);
-            if (!_requireObjective)
-                return false;
-            QuestProgressInfo? questWork = questFunctions.GetQuestProgressInfo(Task.Quest.Id);
-            return IsQuestObjectiveMet(Task, questFunctions.IsQuestComplete(Task.Quest.Id), questWork);
-        }
+        private bool IsObjectiveMet() => AreItemsSatisfied(_itemTargets, CountInInventory);
 
         internal static List<(uint ItemId, int Missing)> MissingCrystals(IEnumerable<(uint ItemId, int Amount)> ingredients,
             int crafts, Func<uint, int> owned) =>

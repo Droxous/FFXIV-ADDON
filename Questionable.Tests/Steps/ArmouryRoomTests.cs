@@ -21,6 +21,12 @@ public sealed class ArmouryRoomTests
     public void GearsetPieces_Stay() => Assert.Equal([12u], Pick(30, 10, 11, 13));
 
     [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void ValuablePieces_StayWhenHandingIn(bool handsIn, int expected) =>
+        Assert.Equal(expected, ArmouryRoom.Pick([new(0, 10, 50, Valuable: true), new(1, 11, 5)], new HashSet<uint>(), 30, handsIn).Count);
+
+    [Theory]
     [InlineData(ArmouryRoom.KeepFree, 0)]
     [InlineData(ArmouryRoom.KeepFree + 1, 1)]
     [InlineData(0, 0)]

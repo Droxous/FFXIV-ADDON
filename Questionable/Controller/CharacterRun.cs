@@ -215,7 +215,7 @@ internal sealed class CharacterRun : IDisposable
         // Read now: a character switch clears the set-aside quests.
         SaveResult(_configuration.Characters.RunPlan && canContinue && _planner.Value.Progress?.AllFinished == true
                 ? EResult.NothingLeft
-                : GetResult(_questController.StopKind, _questController.StopReason, SetAsideQuests.All.Count > 0),
+                : GetResult(_questController.StopKind, _questController.StopReason, SetAsideQuests.HasDuties),
             _questController.StopReason);
         if (NextIndex(canContinue, _index, _queue.Count) is not { } next)
         {

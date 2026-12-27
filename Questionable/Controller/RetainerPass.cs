@@ -34,6 +34,7 @@ internal sealed class RetainerPass : IDisposable
     private readonly NotificationMasterIpc _notifications;
     private readonly QuestController _questController;
     private readonly QuestStarter _questStarter;
+    private readonly QuestStopPolicy _stopPolicy;
     private readonly IClientState _clientState;
     private readonly IObjectTable _objectTable;
     private readonly ICondition _condition;
@@ -50,7 +51,7 @@ internal sealed class RetainerPass : IDisposable
     private DateTime _deadline;
 
     public RetainerPass(Configuration configuration, AutoRetainerIpc autoRetainer, LifestreamIpc lifestream,
-        NotificationMasterIpc notifications, QuestController questController, QuestStarter questStarter,
+        NotificationMasterIpc notifications, QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework,
         IChatGui chatGui, ILogger<RetainerPass> logger)
     {
@@ -60,6 +61,7 @@ internal sealed class RetainerPass : IDisposable
         _notifications = notifications;
         _questController = questController;
         _questStarter = questStarter;
+        _stopPolicy = stopPolicy;
         _clientState = clientState;
         _objectTable = objectTable;
         _condition = condition;
@@ -120,6 +122,8 @@ internal sealed class RetainerPass : IDisposable
         if (IsActive || DateTime.Now < _nextPass ||
             !(onStart ? _configuration.General.RetainersOnStart : _configuration.General.SendRetainers) ||
             _questController.AutomationType != EAutomationType.Automatic || !_autoRetainer.IsReady() ||
+            // Leaving this character would look like a failure to a plan, which sends its own retainers.
+            !bell && _stopPolicy.HoldsEnd?.Invoke() == true ||
             !bell && !_lifestream.IsLoaded() || FreeBagSlots() < 2)
             return false;
 
@@ -315,6 +319,9 @@ internal sealed class RetainerPass : IDisposable
         End();
         _chatGui.PrintError(message, CommandHandler.MessageTag, CommandHandler.TagColor);
         _notifications.NotifyOnFailure(message);
+        // The pass ended the run without telling the character list.
+        if (_stopPolicy.IsListRun)
+            _stopPolicy.StopHandler?.Invoke(true);
     }
 
     private void End()

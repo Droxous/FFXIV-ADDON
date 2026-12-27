@@ -85,7 +85,7 @@ internal static class LeveHandIn
             if (GenericHelpers.TryGetAddonMaster<AddonMaster.JournalResult>(out var result) && result.IsAddonReady)
                 result.Complete();
             // High quality goods are asked about.
-            else if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
+            else if (YesNoWindow.TryGet(out var yesno))
                 yesno.Yes();
             else if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectIconString>(out var list) && list.IsAddonReady)
             {
