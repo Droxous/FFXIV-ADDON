@@ -4,6 +4,7 @@ using NSubstitute;
 using Questionable.Controller;
 using Questionable.Controller.CombatModules;
 using Questionable.Controller.Operations;
+using Questionable.Controller.Recovery;
 using Questionable.Data;
 using Questionable.External;
 
@@ -50,7 +51,9 @@ internal sealed class ExternalOperationFixture : IDisposable
         BossMod = new(new Configuration(), null!, Substitute.For<ICommandManager>(), NullLogger<BossModIpc>.Instance, Substitute.For<IChatGui>());
         MappingTheRealm = new(NullLogger<MappingTheRealmIpc>.Instance, new Configuration());
         Movement = new(MappingTheRealm, Client, null!, null!, Objects,
-            Framework, new Lazy<OperationCoordinator>(() => Coordinator!), NullLogger<MovementController>.Instance);
+            Framework, new Lazy<OperationCoordinator>(() => Coordinator!),
+            new WallWatch(new(file: null, mappingTheRealm: null, NullLogger<WallMemory>.Instance), MappingTheRealm, Client, Objects, Condition, null!, null!,
+                new Configuration(), NullLogger<WallWatch>.Instance), NullLogger<MovementController>.Instance);
         Combat = new(combatModules ?? [], Movement, Substitute.For<ITargetManager>(), Objects,
             Condition, Client, null!, null!, null!, Framework, new Configuration(), Substitute.For<Dalamud.Plugin.IDalamudPluginInterface>(),
             NullLogger<CombatController>.Instance);

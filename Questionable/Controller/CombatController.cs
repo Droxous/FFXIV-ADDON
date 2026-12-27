@@ -24,6 +24,11 @@ internal sealed class CombatController : IDisposable
     private const float MaxTargetRange = 55f;
     private const float MaxNameplateRange = 50f;
     private static readonly TimeSpan NoTargetGrace = TimeSpan.FromSeconds(10);
+    // Above what any enemy that doesn't fight gets.
+    private const int EnmityPriority = 125;
+    private const int AttackerPriority = 150;
+    internal static readonly TimeSpan CountWait = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan DistanceEvery = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan AmbushWait = TimeSpan.FromSeconds(15);
     private readonly ChatFunctions _chatFunctions;
     private readonly GameFunctions _gameFunctions;
@@ -44,6 +49,7 @@ internal sealed class CombatController : IDisposable
     private ICombatModule? _pendingCleanup;
     private bool _cleanupFailureLogged;
     private ulong? _lastTargetId;
+    private DateTime? _diedAt;
     private List<byte>? _previousQuestVariables;
     private bool _wasInCombat;
     private DateTime? _noTargetSince;
@@ -224,69 +230,30 @@ internal sealed class CombatController : IDisposable
             return EStatus.Moving;
         }
 
-        if (_currentFight.Data.SpawnType is EEnemySpawnType.OverworldEnemies)
-        {
-            if (_targetManager.Target != null)
-                _lastTargetId = _targetManager.Target?.GameObjectId;
-            else
-            {
-                if (_lastTargetId != null)
-                {
-                    IGameObject? lastTarget = _objectTable.FirstOrDefault(x => x.GameObjectId == _lastTargetId);
-                    if (lastTarget != null)
-                    {
-                        if (lastTarget.IsDead)
-                        {
-                            ElementId? elementId = _currentFight.Data.ElementId;
-                            QuestProgressInfo? questProgressInfo = elementId != null
-                                ? _questFunctions.GetQuestProgressInfo(elementId)
-                                : null;
+        EKill kill = JudgeKill();
+        if (kill == EKill.Last && !_condition[ConditionFlag.InCombat])
+            return EStatus.Complete;
 
-                            if (questProgressInfo != null &&
-                                questProgressInfo.Sequence == _currentFight.Data.Sequence &&
-                                QuestWorkUtils.HasCompletionFlags(_currentFight.Data.CompletionQuestVariablesFlags) &&
-                                QuestWorkUtils.Matches(_currentFight.Data.CompletionQuestVariablesFlags,
-                                    questProgressInfo))
-                                return EStatus.InCombat;
-
-                            if (questProgressInfo != null &&
-                                                                 questProgressInfo.Sequence == _currentFight.Data.Sequence &&
-                                                                 _previousQuestVariables != null &&
-                                                                 !questProgressInfo.Variables.SequenceEqual(_previousQuestVariables))
-                                ResetTracking();
-                            else
-                                return EStatus.InCombat;
-                        }
-                    }
-                    else
-                        _lastTargetId = null;
-                }
-            }
-        }
-
+        // Whoever attacks is fought in any case, but nobody new until it's clear that the quest needs more kills.
+        bool attackersOnly = kill != EKill.None;
         IGameObject? target = _targetManager.Target;
         if (target != null)
         {
             int currentTargetPriority = GetKillPriority(target).Priority;
-            IGameObject? nextTarget = FindNextTarget();
+            IGameObject? nextTarget = FindNextTarget(attackersOnly);
             int nextTargetPriority = nextTarget != null ? GetKillPriority(nextTarget).Priority : 0;
 
-            if (nextTarget != null && nextTarget.Equals(target))
-            {
-                if (!IsMovingOrShouldMove(target))
-                    _currentFight!.Module.Update(target);
-            }
-            else if (nextTarget != null)
-            {
-                if (nextTargetPriority > currentTargetPriority || currentTargetPriority == 0)
-                    SetTarget(nextTarget);
-            }
-            else
+            if (nextTarget == null)
                 SetTarget(target: null);
+            else if (!nextTarget.Equals(target) && (nextTargetPriority > currentTargetPriority || currentTargetPriority == 0))
+                SetTarget(nextTarget);
+            // Another enemy may be nearer, but this one is fought to the end.
+            else if (!IsMovingOrShouldMove(target))
+                _currentFight!.Module.Update(target);
         }
         else
         {
-            IGameObject? nextTarget = FindNextTarget();
+            IGameObject? nextTarget = FindNextTarget(attackersOnly);
             if (nextTarget is { IsDead: false })
             {
                 SetTarget(nextTarget);
@@ -302,6 +269,9 @@ internal sealed class CombatController : IDisposable
             return EStatus.InCombat;
         }
 
+        if (kill == EKill.NotCounted)
+            return EStatus.InCombat;
+
         if (_wasInCombat)
             return EStatus.Complete;
 
@@ -313,6 +283,51 @@ internal sealed class CombatController : IDisposable
 
         return EStatus.InCombat;
     }
+
+    internal enum EKill
+    {
+        // Nothing has just been killed, or the quest needs more.
+        None,
+        // The quest hasn't counted the kill yet.
+        NotCounted,
+        // The quest needs no more of them.
+        Last,
+    }
+
+    private EKill JudgeKill()
+    {
+        if (_currentFight is not { Data: { SpawnType: EEnemySpawnType.OverworldEnemies, ElementId: { } elementId } data })
+            return EKill.None;
+
+        IGameObject? target = _targetManager.Target;
+        if (target != null)
+            _lastTargetId = target.GameObjectId;
+        if (_lastTargetId is not { } lastTargetId)
+            return EKill.None;
+
+        IGameObject? enemy = target ?? _objectTable.FirstOrDefault(x => x.GameObjectId == lastTargetId);
+        if (enemy is not { IsDead: true })
+        {
+            _diedAt = null;
+            if (enemy == null)
+                _lastTargetId = null;
+            return EKill.None;
+        }
+
+        _diedAt ??= DateTime.Now;
+        QuestProgressInfo? progress = _questFunctions.GetQuestProgressInfo(elementId);
+        bool needsNoMore = progress != null && (progress.Sequence != data.Sequence ||
+            QuestWorkUtils.HasCompletionFlags(data.CompletionQuestVariablesFlags) && QuestWorkUtils.Matches(data.CompletionQuestVariablesFlags, progress));
+        bool counted = progress == null || _previousQuestVariables == null || !progress.Variables.SequenceEqual(_previousQuestVariables);
+        EKill kill = JudgeKill(needsNoMore, counted, DateTime.Now - _diedAt.Value);
+        if (kill == EKill.None && counted && target == null)
+            ResetTracking();
+        return kill;
+    }
+
+    // Not every kill counts, and its corpse stays for a long time.
+    internal static EKill JudgeKill(bool needsNoMore, bool counted, TimeSpan dead) =>
+        needsNoMore ? EKill.Last : counted || dead > CountWait ? EKill.None : EKill.NotCounted;
 
     // An ambush that starts while still riding in is fought as an interruption and never comes back (939).
     internal static bool AmbushIsOver(EEnemySpawnType spawnType, bool hasTarget, TimeSpan waited) =>
@@ -344,7 +359,7 @@ internal sealed class CombatController : IDisposable
             $"{npc.Name} base {GameFunctions.GetBaseId(npc)} kind {npc.BattleNpcKind} marker {gameObject->NamePlateIconId} fate {gameObject->FateId} targetable {npc.IsTargetable} on me {npc.TargetObjectId == _objectTable[0]?.GameObjectId} {Vector3.Distance(npc.Position, own):0} y: {priority} {reason}");
     }
 
-    private IGameObject? FindNextTarget()
+    private IGameObject? FindNextTarget(bool attackersOnly)
     {
         if (_currentFight == null)
             return null;
@@ -399,8 +414,9 @@ internal sealed class CombatController : IDisposable
             GetKillPriority(x).Priority,
             Distance = Vector3.Distance(x.Position, playerPosition.Value)
         })
-            .Where(x => x.Priority > 0)
-            .OrderBy(x => x.Distance)
+            .Where(x => x.Priority > (attackersOnly ? EnmityPriority - 1 : 0))
+            .OrderByDescending(x => x.Priority >= EnmityPriority)
+            .ThenBy(x => x.Distance)
             .ThenByDescending(x => x.Priority)
             .Select(x => x.GameObject)
             .FirstOrDefault();
@@ -415,14 +431,14 @@ internal sealed class CombatController : IDisposable
         if (gameObject is IBattleNpc battleNpc && battleNpc.StatusFlags.HasFlag(StatusFlags.InCombat))
         {
             if (gameObject.TargetObjectId == _objectTable[0]?.GameObjectId)
-                return (rawPriority.Value + 150, reason + "/" + "Targeted");
+                return (rawPriority.Value + AttackerPriority, reason + "/" + "Targeted");
 
             Hater haters = UIState.Instance()->Hater;
             for (int i = 0; i < haters.HaterCount; ++i)
             {
                 HaterInfo hater = haters.Haters[i];
                 if (hater.EntityId == gameObject.GameObjectId)
-                    return (rawPriority.Value + 125, reason + "/" + "Enmity");
+                    return (rawPriority.Value + EnmityPriority, reason + "/" + "Enmity");
             }
         }
 
@@ -599,11 +615,11 @@ internal sealed class CombatController : IDisposable
         if (_movementController.IsPathRunning)
             return true;
 
-        if (DateTime.Now > _currentFight!.LastDistanceCheck.AddSeconds(10))
+        if (DateTime.Now > _currentFight!.LastDistanceCheck + DistanceEvery)
         {
             MoveToTarget(gameObject);
             _currentFight!.LastDistanceCheck = DateTime.Now;
-            return true;
+            return _movementController.IsPathRunning;
         }
 
         return false;
@@ -685,6 +701,7 @@ internal sealed class CombatController : IDisposable
     private void ResetTracking()
     {
         _lastTargetId = null;
+        _diedAt = null;
         _previousQuestVariables = _currentFight!.Data.ElementId != null
             ? _questFunctions.GetQuestProgressInfo(_currentFight.Data.ElementId)?.Variables
             : null;

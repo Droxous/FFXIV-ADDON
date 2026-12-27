@@ -14,11 +14,13 @@ internal sealed class MovementController
     IObjectTable objectTable,
     IFramework framework,
     Lazy<OperationCoordinator> externalOperations,
+    WallWatch walls,
     ILogger<MovementController> logger) : IDisposable
 {
     public const float DefaultVerticalDistance = 1.95f;
 
     private Task? _route;
+    private Func<Task>? _again;
 
     // True until Update has seen how the route ended, so a failed route can't pass as arrival.
     public bool IsPathRunning => _route != null;
@@ -54,7 +56,9 @@ internal sealed class MovementController
 
                 logger.LogInformation("No way to the target itself, going near it: {Reason}", _route.Exception!.GetBaseException().Message);
                 Destination = Destination with { TargetId = null };
-                _route = GoNear(Destination, OptionsFor(Destination.MovementType));
+                DestinationData near = Destination;
+                _again = () => GoNear(near, OptionsFor(near.MovementType));
+                _route = _again();
                 return;
             }
         }
@@ -68,9 +72,32 @@ internal sealed class MovementController
         }
 
         if (_route.IsCompleted)
+        {
+            walls.End(arrived: true);
             ClearLocalState();
+        }
         else if (!Destination.Lands && HasArrived(Destination))
+        {
+            walls.End(arrived: true);
             Stop();
+        }
+        else
+            WatchForWalls();
+    }
+
+    private void WatchForWalls()
+    {
+        switch (walls.Update())
+        {
+            case WallWatch.EResult.Avoided:
+                _route = _again!();
+                break;
+
+            case WallWatch.EResult.Enough:
+                var failure = CreateFailure(PathfindingFailureReason.ProviderFault, "The way is blocked by something invisible");
+                Stop();
+                throw failure;
+        }
     }
 
     private bool HasArrived(DestinationData destination)
@@ -126,14 +153,17 @@ internal sealed class MovementController
         bool elsewhere = territory != clientState.TerritoryType;
         MappingTheRealmIpc.MovementOptions? travel = OptionsFor(type, options.MayRide, options.MayLand);
         StartedAt = DateTime.Now;
+        DestinationData destination = Destination;
         if (dataId is { } id && (elsewhere || ById(gameFunctions.FindObjectByDataId(id)?.ObjectKind)))
-            _route = mappingTheRealm.Travel(territory, to, id, range, travel);
+            _again = () => mappingTheRealm.Travel(territory, to, id, range, travel);
         else if (elsewhere)
-            _route = mappingTheRealm.Travel(territory, to, null, options: travel);
-        else if (Destination.TargetId is { } targetId)
-            _route = mappingTheRealm.Approach(targetId, range);
+            _again = () => mappingTheRealm.Travel(territory, to, null, options: travel);
+        else if (destination.TargetId is { } targetId)
+            _again = () => mappingTheRealm.Approach(targetId, range);
         else
-            _route = GoNear(Destination, travel);
+            _again = () => GoNear(destination, travel);
+        walls.Begin();
+        _route = _again();
     }
 
     private Task GoNear(DestinationData destination, MappingTheRealmIpc.MovementOptions? options) =>
