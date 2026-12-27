@@ -33,6 +33,7 @@ global using Questionable.Controller;
 global using Questionable.Controller.CombatModules;
 global using Questionable.Controller.GameUi;
 global using Questionable.Controller.Operations;
+global using Questionable.Controller.Planning;
 global using Questionable.Controller.Recovery;
 global using Questionable.Controller.Steps;
 global using Questionable.Controller.Steps.Common;

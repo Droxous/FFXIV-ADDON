@@ -48,8 +48,7 @@ internal sealed class StoryCatchUp(
 
     public List<ITask>? LevelRun(string reason, int playerLevel)
     {
-        if (PickDungeon(territoryData.AllCfcs, playerLevel,
-                x => territoryData.HasDutySupport(x) && IsUnlocked(x), autoDuty.HasPath, ItemLevel()) is not { } dungeon)
+        if (FindDungeon(playerLevel) is not { } dungeon)
         {
             logger.LogInformation("No dungeon to level in at level {Level}", playerLevel);
             return null;
@@ -60,8 +59,12 @@ internal sealed class StoryCatchUp(
         return [new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support), new EquipRecommended.EquipTask()];
     }
 
+    internal TerritoryData.CfcData? FindDungeon(int playerLevel, Func<uint, bool>? avoid = null) =>
+        PickDungeon(territoryData.AllCfcs, playerLevel,
+            x => territoryData.HasDutySupport(x) && IsUnlocked(x) && avoid?.Invoke(x) != true, autoDuty.HasPath, ItemLevel());
+
     // AutoDuty keeps clicking forever on a duty that Duty Support doesn't list yet.
-    private bool IsUnlocked(uint cfcId) =>
+    internal bool IsUnlocked(uint cfcId) =>
         gameFunctions.CfcToContentId.TryGetValue(cfcId, out uint contentId) && UIState.IsInstanceContentUnlocked(contentId);
 
     public List<ITask>? GearUp(TerritoryData.CfcData duty, int playerLevel, short itemLevel)

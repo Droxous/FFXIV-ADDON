@@ -23,7 +23,8 @@ public sealed class QuestionablePlugin(
     IToastGui toastGui,
     IGameInteropProvider gameInteropProvider,
     ITextureProvider textureProvider,
-    ISeStringEvaluator seStringEvaluator) : IAsyncDalamudPlugin
+    ISeStringEvaluator seStringEvaluator,
+    IFateTable fateTable) : IAsyncDalamudPlugin
 {
     private readonly PluginLifetime _lifetime = new();
     private readonly CancellationTokenSource _buildCancel = new();
@@ -205,6 +206,7 @@ public sealed class QuestionablePlugin(
         serviceCollection.AddSingleton(gameInteropProvider);
         serviceCollection.AddSingleton(textureProvider);
         serviceCollection.AddSingleton(seStringEvaluator);
+        serviceCollection.AddSingleton(fateTable);
         serviceCollection.AddSingleton(new WindowSystem(nameof(Questionable)));
 
         ImportSettings();
@@ -263,6 +265,8 @@ public sealed class QuestionablePlugin(
 
         // Breaks the QuestController <-> MovementController constructor cycle.
         serviceCollection.AddSingleton(sp => new Lazy<QuestController>(sp.GetRequiredService<QuestController>));
+        // Breaks the CharacterRun <-> Planner cycle.
+        serviceCollection.AddSingleton(sp => new Lazy<Planner>(sp.GetRequiredService<Planner>));
         // Breaks the MovementController <-> operation providers cycle.
         serviceCollection.AddSingleton(sp =>
             new Lazy<OperationCoordinator>(sp.GetRequiredService<OperationCoordinator>));
@@ -305,6 +309,7 @@ public sealed class QuestionablePlugin(
         serviceProvider.GetRequiredService<CharacterRun>();
         serviceProvider.GetRequiredService<RetainerPass>();
         serviceProvider.GetRequiredService<RunKeeper>();
+        serviceProvider.GetRequiredService<Planner>();
         serviceProvider.GetRequiredService<PluginSwitch>();
         serviceProvider.GetRequiredService<ErrorZip>();
         serviceProvider.GetRequiredService<BossModPresetCleanup>();

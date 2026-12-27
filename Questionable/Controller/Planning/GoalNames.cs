@@ -1,0 +1,41 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using PlanGoal = Questionable.Configuration.PlanGoal;
+
+namespace Questionable.Controller.Planning;
+
+internal static class GoalNames
+{
+    public static string Of(EGoal kind) => kind switch
+    {
+        EGoal.Story => _L("Quests"),
+        EGoal.LevelJob => _L("Level a job"),
+        EGoal.Dungeon => _L("Dungeon"),
+        EGoal.Fates => _L("FATEs"),
+        EGoal.Hunts => _L("Hunt bills"),
+        EGoal.Dailies => _L("Society dailies"),
+        EGoal.Deliveries => _L("Custom Deliveries"),
+        _ => _L("Command"),
+    };
+
+    public static string Explain(EGoal kind) => kind switch
+    {
+        EGoal.Story => _L("Your priority quests, then the story, like the Start button."),
+        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Wears better gear and repairs in between."),
+        EGoal.Dungeon => _L("Runs one dungeon with Duty Support as often as you like."),
+        EGoal.Fates => _L("Travels between zones for your level and joins FATEs."),
+        EGoal.Hunts => _L("Picks up mark bills and hunts what is on them."),
+        EGoal.Dailies => _L("Today's quests of the allied societies ticked in Journal Progress."),
+        EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
+        _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
+    };
+
+    public static string Of(PlanGoal goal) => goal.Kind switch
+    {
+        EGoal.LevelJob => _LF("Level {0} to {1}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString(), goal.Level),
+        EGoal.Dungeon when goal.DutyId != 0 => TerritoryData.CfcName(goal.DutyId) ?? Of(goal.Kind),
+        EGoal.Command when goal.Command.Length > 0 => goal.Command.Split('\n')[0].Trim(),
+        _ => Of(goal.Kind),
+    };
+}

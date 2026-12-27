@@ -38,6 +38,7 @@ internal sealed partial class ActiveQuestComponent
     QuestReporter questReporter,
     MappingTheRealmIpc mappingTheRealm,
     RunKeeper runKeeper,
+    Planner planner,
     ILogger<ActiveQuestComponent> logger)
 {
     [GeneratedRegex(@"\s\s+", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000, "en-US")]
@@ -50,7 +51,7 @@ internal sealed partial class ActiveQuestComponent
     private bool IsActive => questController.IsRunning || questController.HasExternalOperation ||
                              questController.AutomationType != QuestController.EAutomationType.Manual ||
                              stopPolicy.EndingStatus != null || retainerPass.Status != null || characterRun.Status != null ||
-                             runKeeper.IsWaiting;
+                             runKeeper.IsWaiting || planner.IsRunning;
 
     public void Draw(bool isMinimized)
     {
@@ -139,6 +140,15 @@ internal sealed partial class ActiveQuestComponent
 
     private void DrawCharacterRun()
     {
+        if (planner.Status is { } plan)
+        {
+            if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
+                planner.Cancel();
+            if (ImGui.IsItemHovered())
+                QstWidgets.Tooltip(_L("Stop the plan and what it is doing."));
+            DrawStatusText(plan, QstTheme.Accent);
+        }
+
         if (runKeeper.Status is { } waiting)
         {
             if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
@@ -814,6 +824,7 @@ internal sealed partial class ActiveQuestComponent
 
     private void StopAll()
     {
+        planner.Cancel();
         if (!questController.HasExternalOperation)
             movementController.Stop();
         questController.StopFromUi("UI stop");

@@ -82,11 +82,17 @@ internal static class Repair
 
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
-            int belowPercent = configuration.General.RepairBelowPercent;
             if (!configuration.General.RepairGear || Retry.Waiting ||
                 !BetweenQuests.CanDetour(quest, step, questFunctions, condition, gameFunctions, priorityManager))
                 return [];
 
+            List<ITask> tasks = CreateTasks();
+            return tasks.Count == 0 ? [] : [.. tasks, new Done()];
+        }
+
+        public List<ITask> CreateTasks()
+        {
+            int belowPercent = configuration.General.RepairBelowPercent;
             List<uint> worn = WornItems(belowPercent);
             if (worn.Count == 0)
                 return [];
@@ -94,7 +100,7 @@ internal static class Repair
             if (worn.All(x => CanSelfRepair(dataManager, x)))
             {
                 logger.LogInformation("Repairing {Count} worn items with Dark Matter", worn.Count);
-                return [new Take([], belowPercent), new Done()];
+                return [new Take([], belowPercent)];
             }
 
             logger.LogInformation("Repairing {Count} worn items at the nearest mender", worn.Count);
@@ -102,7 +108,6 @@ internal static class Repair
             [
                 new Travel.Task(0, null, null, AnyOf: _menders.Value),
                 new Take(_menders.Value, belowPercent),
-                new Done(),
             ];
         }
     }

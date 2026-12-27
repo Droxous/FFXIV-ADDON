@@ -42,6 +42,8 @@ internal sealed class CommandHandler : IDisposable
     private readonly NavCheck _navCheck;
     private readonly WhatsNewWindow _whatsNewWindow;
     private readonly RunLogWindow _runLogWindow;
+    private readonly Planner _planner;
+    private readonly PlanWindow _planWindow;
 
     private IReadOnlyList<uint> _lastUnlockLinks = [];
 
@@ -76,6 +78,8 @@ internal sealed class CommandHandler : IDisposable
         NavCheck navCheck,
         WhatsNewWindow whatsNewWindow,
         RunLogWindow runLogWindow,
+        Planner planner,
+        PlanWindow planWindow,
         PathEditorWindow pathEditorWindow)
     {
         _pathEditorWindow = pathEditorWindow;
@@ -83,6 +87,8 @@ internal sealed class CommandHandler : IDisposable
         _navCheck = navCheck;
         _whatsNewWindow = whatsNewWindow;
         _runLogWindow = runLogWindow;
+        _planner = planner;
+        _planWindow = planWindow;
         _commandManager = commandManager;
         _chatGui = chatGui;
         _questController = questController;
@@ -184,7 +190,27 @@ internal sealed class CommandHandler : IDisposable
                 _dailiesController.Start();
                 break;
 
+            case "plan":
+                switch (parts.ElementAtOrDefault(1))
+                {
+                    case "start":
+                        _planner.Start();
+                        break;
+                    case "stop":
+                        _planner.Cancel();
+                        break;
+                    case "skip":
+                        _planner.SkipCurrent();
+                        break;
+                    default:
+                        _planWindow.ToggleOrUncollapse();
+                        break;
+                }
+
+                break;
+
             case "stop":
+                _planner.Cancel();
                 if (!_questController.HasExternalOperation)
                     _movementController.Stop();
                 _questController.StopRequested(QuestStopPolicy.CommandStopReason);
@@ -449,6 +475,7 @@ internal sealed class CommandHandler : IDisposable
         _L("/qst config - opens the settings window"),
         _L("/qst start - starts doing quests"),
         _L("/qst stop - stops doing quests"),
+        _L("/qst plan [start|stop|skip] - opens the Plan window, starts or stops the plan, or goes on with its next goal"),
         _L("/qst dailies - accepts and does the allied society dailies ticked in the journal"),
         _L("/qst reload - reloads all quest data"),
         _L("/qst skipstep - skips the current quest step, e.g. one you finished by hand"),

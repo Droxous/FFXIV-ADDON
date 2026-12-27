@@ -80,6 +80,8 @@ internal sealed class TerritoryData
 
     public string? GetInstanceName(ushort instanceId) => _instanceNames.GetValueOrDefault(instanceId);
 
+    public static string? CfcName(uint cfcId) => _instance.GetCfc(cfcId)?.Name;
+
     public CfcData? GetCfc(uint cfcId) => _cfcs.GetValueOrDefault(cfcId);
 
     public IEnumerable<CfcData> AllCfcs => _cfcs.Values;

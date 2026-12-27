@@ -44,6 +44,7 @@ internal sealed class Configuration : IPluginConfiguration
     public JournalConfiguration Journal { get; } = new();
     public DailiesConfiguration Dailies { get; } = new();
     public RecoveryConfiguration Recovery { get; } = new();
+    public PlanConfiguration Plan { get; } = new();
     public int Version { get; set; } = PluginConfigVersion;
     public int WigglyQuestOffIn { get; set; }
 
@@ -440,6 +441,31 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ConfirmIdlePlugins { get; set; } = true;
     }
 
+    internal sealed class PlanConfiguration
+    {
+        public List<PlanGoal> Goals { get; set; } = [];
+        public bool Loop { get; set; }
+        public int StopAfterHours { get; set; }
+        public bool LevelForStory { get; set; } = true;
+        public bool LevelInFates { get; set; } = true;
+        public bool Repair { get; set; } = true;
+    }
+
+    internal sealed class PlanGoal
+    {
+        public Controller.Planning.EGoal Kind { get; set; }
+        public bool Enabled { get; set; } = true;
+        public uint JobId { get; set; }
+        public int Level { get; set; } = 100;
+        public uint DutyId { get; set; }
+        public uint TerritoryId { get; set; }
+        // 0: no limit.
+        public int Count { get; set; }
+        public int Minutes { get; set; }
+        public string Command { get; set; } = string.Empty;
+        public string EndCommand { get; set; } = string.Empty;
+    }
+
     internal sealed class JobGearConfiguration
     {
         public Dictionary<string, List<string>> Collected { get; set; } = [];
@@ -451,6 +477,7 @@ internal sealed class Configuration : IPluginConfiguration
         public Dictionary<ulong, uint> EmptyMailCount { get; set; } = [];
         public bool StopAtGroupDuties { get; set; }
         public bool StopButtonsEndList { get; set; }
+        public bool RunPlan { get; set; }
         public bool ApplyShare { get; set; }
         public string ShareCode { get; set; } = string.Empty;
         public uint ShareCategories { get; set; }

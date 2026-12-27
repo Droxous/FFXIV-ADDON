@@ -171,6 +171,10 @@ internal sealed class ProfilesConfigComponent
         using (ImRaii.TextWrapPos(ImGui.GetCursorPosX() + Widgets.Available - ImGui.GetFrameHeight() - ImGui.GetStyle().ItemSpacing.X))
             ImGui.TextUnformatted(_L("Tick characters to quest on them in a row. Start on a ticked one; when its run ends, Questionable moves to the next. Each uses its own profile and stop conditions."));
         Genesis.Widgets.HelpMarker(_L("The run-end commands on the Stopping page run for every character; logging out or closing the game only happens after the last one."));
+        DrawCheck(_L("Do the plan on each character"),
+            () => Configuration.Characters.RunPlan,
+            value => Configuration.Characters.RunPlan = value,
+            _L("Works through the goals in the Plan window instead of only quests, then moves on to the next character. Turn off \"Start over when everything is done\" there, or set a time limit, or the plan never ends."));
         DrawCheck(_L("Stop at duties without Duty Support"),
             () => Configuration.Characters.StopAtGroupDuties,
             value => Configuration.Characters.StopAtGroupDuties = value,

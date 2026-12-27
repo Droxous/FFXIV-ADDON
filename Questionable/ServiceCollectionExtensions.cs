@@ -1,4 +1,5 @@
 ﻿using JetBrains.Annotations;
+using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Movement;
 using Questionable.Controller.Steps.Shared;
@@ -47,6 +48,10 @@ internal static class ServiceCollectionExtensions
     {
         serviceCollection.AddTaskFactory<QuestCleanUp.CheckAlliedSocietyMount>();
         serviceCollection.AddTaskExecutor<StepRetry.Task, StepRetry.Executor>();
+        serviceCollection.AddTaskExecutor<RoundEnd.Task, RoundEnd.Executor>();
+        serviceCollection.AddTaskExecutor<CommandStep.Task, CommandStep.Executor>();
+        serviceCollection.AddTaskExecutor<FateStep.Task, FateStep.Executor>();
+        serviceCollection.AddTaskExecutor<FateStep.Wait, FateStep.WaitExecutor>();
         serviceCollection.AddTaskExecutor<QuestCleanUp.WaitForMount, QuestCleanUp.WaitForMountExecutor>();
         serviceCollection.AddTaskFactoryAndExecutor<QuestCleanUp.CloseAddonTask, QuestCleanUp.CloseAddonFactory, QuestCleanUp.CloseAddonExecutor>();
         serviceCollection.AddTaskExecutor<AbandonQuest.Task, AbandonQuest.Executor>();
