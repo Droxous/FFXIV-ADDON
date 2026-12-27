@@ -60,6 +60,7 @@ internal sealed class Planner : IDisposable
     private DateTime _startedAt;
     private DateTime _lastUpdate;
     private DateTime _roundSince;
+    private DateTime _roundStart;
     private DateTime _nextTry;
     private DateTime? _loggedOutSince;
     private string? _announced;
@@ -394,7 +395,7 @@ internal sealed class Planner : IDisposable
         _round = round;
         _stop = null;
         _roundReached = false;
-        _roundSince = DateTime.Now;
+        _roundSince = _roundStart = DateTime.Now;
         _idle.Reset();
         _logger.LogInformation("Plan round for {Goal}: {Label}", entry.Goal.Kind, round.Label);
         if (round.StartRun is { } startRun)
@@ -425,7 +426,7 @@ internal sealed class Planner : IDisposable
         // A fight can stand still for a while.
         if (_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit))
             _questController.StopForPass("Nothing happened");
-        else if (now - _roundSince > RoundLimit)
+        else if (now - _roundSince > RoundLimit || task is not CommandStep.Task && now - _roundStart > (_round?.Limit ?? RoundLimit))
             _questController.StopForPass("It took too long");
     }
 

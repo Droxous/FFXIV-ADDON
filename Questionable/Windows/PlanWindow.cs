@@ -18,6 +18,7 @@ internal sealed class PlanWindow : LWindow
     private readonly GatheringData _gatheringData;
     private readonly PriorityPresets _presets;
     private readonly NightCheck _nightCheck;
+    private readonly FishGoal? _fish;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private List<uint> _food = [];
@@ -25,7 +26,7 @@ internal sealed class PlanWindow : LWindow
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck)
+        AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck, IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
@@ -37,6 +38,7 @@ internal sealed class PlanWindow : LWindow
         _gatheringData = gatheringData;
         _presets = presets;
         _nightCheck = nightCheck;
+        _fish = runners.OfType<FishGoal>().FirstOrDefault();
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -171,6 +173,10 @@ internal sealed class PlanWindow : LWindow
                 DrawItem(goal);
                 break;
 
+            case EGoal.Fish:
+                DrawFish(goal);
+                break;
+
             case EGoal.Craft:
                 DrawCraft(goal);
                 break;
@@ -188,7 +194,7 @@ internal sealed class PlanWindow : LWindow
                 return;
         }
 
-        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft))
+        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish))
         {
             int count = goal.Count;
             if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
@@ -246,6 +252,22 @@ internal sealed class PlanWindow : LWindow
                 if (ImGui.Selectable($"{name} ({spot.Job}, {_LF("level {0}", spot.Level)})##{spot.ItemId}", goal.ItemId == spot.ItemId))
                     Set(() => goal.ItemId = spot.ItemId);
         }, _L("Items from nodes that are always there."));
+        DrawAmount(goal);
+    }
+
+    private void DrawFish(PlanGoal goal)
+    {
+        Genesis.Widgets.ComboRow(_L("Item"), goal.ItemId == 0 ? _L("Pick one") : Svc.Data.ItemName(goal.ItemId), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _search = string.Empty;
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##search", _L("Search"), ref _search, 64);
+            foreach ((uint item, string name) in (_fish?.All ?? [])
+                         .Where(x => x.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase)).Take(50))
+                if (ImGui.Selectable($"{name}##{item}", goal.ItemId == item))
+                    Set(() => goal.ItemId = item);
+        }, _L("Some only bite at certain hours or in certain weather. After 45 minutes without the fish, the plan tries something else first."));
         DrawAmount(goal);
     }
 

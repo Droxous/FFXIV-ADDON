@@ -17,4 +17,5 @@ internal enum EGoal
     Craft = 9,
     SideQuests = 10,
     Tomestones = 11,
+    Fish = 12,
 }

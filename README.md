@@ -26,6 +26,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Society dailies | Today's quests of the allied societies you ticked |
 | Custom Deliveries | This week's deliveries, through Satisfy |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
+| Catch fish | Catches a fish until you have enough, through Feesh |
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
@@ -88,8 +89,8 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 | [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons.** |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters |
-| [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing quests, through its Feesh module |
-| [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items. Allow Questionable in its IPC settings. |
+| [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module |
+| [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items. Allow Tireless in its IPC settings. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
 | [MogVault](https://github.com/Knightmore/MogVault) | Finding craft materials on your retainers, together with AutoRetainer |
@@ -123,6 +124,7 @@ These parts depend on things that can only be checked in the game:
 - **Hunt bills:** taking bills at the board. If that doesn't work, take them yourself; hunting the marks still works. Marks that only appear in a FATE are skipped.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time.
+- **Catching fish** as a goal of the plan.
 - **Materia:** extracting it from worn gear.
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.
