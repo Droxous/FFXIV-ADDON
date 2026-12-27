@@ -64,9 +64,10 @@ internal sealed class JobLeveling(
     // "Current job" in a goal means the one at the start, not what another goal switched to.
     public Job? StartJob { get; private set; }
 
-    public void Begin()
+    // StartedOn: a plan that goes on keeps the job it began with.
+    public void Begin(Job? startedOn = null)
     {
-        StartJob = CurrentJob;
+        StartJob = startedOn is null or Job.ADV ? CurrentJob : startedOn;
         _told = EWay.None;
         craftPick.Begin();
     }

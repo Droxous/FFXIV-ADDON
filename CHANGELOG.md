@@ -1,4 +1,8 @@
-- Feature: New plan goal "Sightseeing log": goes to the spots of the log and does their emotes. The first 80 spots need a time of day and a weather, so it goes there when both fit and does other goals in between.
-- Feature: Better gear in your bags is moved to the Armoury Chest and put on, for jobs that fight. Pieces that can still be sold and relic weapons are left alone.
-- Feature: When the gear you wear has a higher item level than your gear set, the set is updated, so switching jobs no longer puts the old gear back on. You can turn this off under "Between quests" in the settings.
-- Change: When it gets stuck while following an NPC, it walks back and around, like on every other way. When the NPC is out of sight, it goes on to where the NPC was leading.
+- Feature: A plan can go on where it stopped, with everything it had already counted. After an update, a reload, a crash or a lost connection, a chat message tells you about it. Press "Continue" in the Plan window or type "/tireless plan continue" within 24 hours.
+- Bug fix: The run no longer stops over and over with "Carrying on by itself in 15 s" when the next class quest needs the White Wolf Gate in Gridania, for example "Proof of Might" for lancers. It attunes to the missing aethernet shards first, and goes on with the story if that doesn't work.
+- Change: The next story quest shows as "Not picked up yet" under "In your journal" until you have accepted it.
+- Bug fix: Unfinished relic weapons are no longer put on from the bags or saved into the gear set.
+- Bug fix: The gear set isn't updated when a piece with materia would drop out of it.
+- Bug fix: A repeating plan no longer gives up when everything is simply done for today.
+- Bug fix: Two later spots of the sightseeing log are only visited at their time of day.
+- Bug fix: Better gear in the bags is no longer skipped because the game was busy, and Stylist isn't started before every step.

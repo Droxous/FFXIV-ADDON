@@ -14,10 +14,11 @@ internal sealed class SightseeingLog(IDataManager dataManager, QuestFunctions qu
     // From and To are minutes of the day in the game. Both 0: at any time.
     internal sealed record Vista(int Index, string Name, uint TerritoryId, Vector3 Position, int MinLevel, EEmote Emote, int From, int To)
     {
-        public bool IsTimed => Index < FirstWithoutTime;
+        public bool IsTimed => NeedsWeather || From != To;
+        public bool NeedsWeather => Index < FirstWithoutWeather;
     }
 
-    internal const int FirstWithoutTime = 80;
+    internal const int FirstWithoutWeather = 80;
     // The rest of the first log only opens after these.
     internal const int Beginners = 20;
     // An hour in the game.
@@ -54,7 +55,7 @@ internal sealed class SightseeingLog(IDataManager dataManager, QuestFunctions qu
             : dataManager.GetExcelSheet<Lumina.Excel.Sheets.Quest>().GetRowOrDefault(quest)?.Name.ExtractText() ?? "?";
     }
 
-    public bool WaitsForBeginners(Vista vista) => vista.Index is >= Beginners and < FirstWithoutTime && All.Any(x => x.Index < Beginners && !IsDone(x));
+    public bool WaitsForBeginners(Vista vista) => vista.Index is >= Beginners and < FirstWithoutWeather && All.Any(x => x.Index < Beginners && !IsDone(x));
 
     public static unsafe bool KnowsEmote(Vista vista) => UIState.Instance()->IsEmoteUnlocked((ushort)vista.Emote);
 
@@ -65,6 +66,9 @@ internal sealed class SightseeingLog(IDataManager dataManager, QuestFunctions qu
             return true;
         if (!IsInTime(vista.From, vista.To, MinuteOfDay(Framework.GetServerTime() + hours * (long)Hour.TotalSeconds)))
             return false;
+
+        if (!vista.NeedsWeather)
+            return true;
 
         WeatherManager* weather = WeatherManager.Instance();
         return weather != null && Suits(Weathers[vista.Index], weather->GetWeatherForHour((ushort)vista.TerritoryId, hours));
@@ -116,6 +120,6 @@ internal sealed class SightseeingLog(IDataManager dataManager, QuestFunctions qu
                 .Select(x => ((int)(x.AdventureBegin.RowId - FirstRow), (int)(x.AdventureEnd.RowId - FirstRow), x.Quest.RowId)),
         ];
         int last = later.Count == 0 ? int.MaxValue : later.Min(x => x.From) - 1;
-        return [(0, FirstWithoutTime - 1, FirstQuest), (FirstWithoutTime, last, HeavenswardQuest), .. later];
+        return [(0, FirstWithoutWeather - 1, FirstQuest), (FirstWithoutWeather, last, HeavenswardQuest), .. later];
     }
 }

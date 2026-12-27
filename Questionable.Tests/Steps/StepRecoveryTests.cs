@@ -31,8 +31,7 @@ public sealed class StepRecoveryTests : IDisposable
     {
         _highlight = new(_operations.Framework, _configuration, _operations.Condition, _operations.Objects);
         _operations.Client.IsLoggedIn.Returns(true);
-        QuestProgressTracker tracker = new(new(new FakeQuestCatalog(), new FakeQuestGameState(), new(), _configuration,
-            Substitute.For<Dalamud.Plugin.Services.IChatGui>()), null!, _highlight, NullLogger<QuestProgressTracker>.Instance)
+        QuestProgressTracker tracker = new(new(new FakeQuestCatalog(), new FakeQuestGameState(), new(), _configuration), null!, _highlight, NullLogger<QuestProgressTracker>.Instance)
         {
             StartedQuest = new QuestProgress(QuestTestData.CreateQuest(new QuestId(1234),
                 QuestTestData.Seq(1, new QuestStep(EInteractionType.Interact, 1, null, 132))), 1),

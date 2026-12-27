@@ -34,10 +34,13 @@ internal sealed class Planner : IDisposable
     // The game shows rewards and used up items a moment later.
     private static readonly TimeSpan ProofWait = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan ProofEvery = TimeSpan.FromSeconds(0.5);
+    private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan OfferEvery = TimeSpan.FromSeconds(5);
 
     private readonly Dictionary<EGoal, IGoalRunner> _runners;
     private readonly JobLeveling _leveling;
     private readonly Upkeep _upkeep;
+    private readonly PlanSave _save;
     private readonly ClassJobUtils _classJobUtils;
     private readonly QuestController _questController;
     private readonly QuestStopPolicy _stopPolicy;
@@ -71,14 +74,19 @@ internal sealed class Planner : IDisposable
     private DateTime _nextTry;
     private DateTime? _loggedOutSince;
     private string? _announced;
+    private ulong? _character;
+    private DateTime _nextSave;
+    private DateTime _nextOffer;
+    private bool _offered;
 
-    public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, ClassJobUtils classJobUtils,
+    public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, PlanSave save, ClassJobUtils classJobUtils,
         QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
         _leveling = leveling;
         _upkeep = upkeep;
+        _save = save;
         _summary = summary;
         _classJobUtils = classJobUtils;
         _questController = questController;
@@ -152,7 +160,21 @@ internal sealed class Planner : IDisposable
     public bool CanStart => !IsRunning && _clientState.IsLoggedIn && !_questController.IsRunning &&
                             _questController.AutomationType == EAutomationType.Manual && _configuration.Plan.Goals.Any(x => x.Enabled);
 
-    public bool Start()
+    // Whether the last plan of this character can go on where it stopped.
+    public bool CanContinue => CanStart && _save.For(CharacterRun.CurrentId, DateTime.Now) != null;
+
+    public bool Start() => Start(null);
+
+    public bool Continue()
+    {
+        if (_save.For(CharacterRun.CurrentId, DateTime.Now) is { } save)
+            return Start(save);
+
+        PrintError(_L("There is no plan to go on with. Start it from the beginning instead."));
+        return false;
+    }
+
+    private bool Start(PlanSave.State? save)
     {
         if (!CanStart)
         {
@@ -164,20 +186,28 @@ internal sealed class Planner : IDisposable
 
         _stopPolicy.CancelEnding();
         _runKeeper.Forget();
-        _leveling.Begin();
+        _leveling.Begin(save == null ? null : (Job)save.StartJob);
         foreach (IGoalRunner runner in _runners.Values)
             runner.Begin();
         Progress = new(_configuration.Plan.Goals);
+        if (save != null)
+            PlanSave.Restore(Progress, save.Items);
+        _character = CharacterRun.CurrentId;
+        _offered = true;
         _entry = null;
         _round = null;
         _announced = null;
-        _storyLevel = 0;
+        _storyLevel = save?.StoryLevel ?? 0;
         _loggedOutSince = null;
         _upkeep.Reset();
-        _startedAt = _lastUpdate = DateTime.Now;
+        _lastUpdate = DateTime.Now;
+        _nextSave = _lastUpdate + SaveEvery;
+        _startedAt = _lastUpdate - (save?.Ran ?? TimeSpan.Zero);
         _nextTry = DateTime.MinValue;
         _phase = EPhase.Choosing;
-        _runLog.Add(ERunEvent.Started, _LF("Plan started with {0} goals", Progress.Entries.Count));
+        _runLog.Add(ERunEvent.Started, save == null
+            ? _LF("Plan started with {0} goals", Progress.Entries.Count)
+            : _LF("Plan goes on, {0} of {1} goals are already done", Progress.Entries.Count(x => x.Finished), Progress.Entries.Count));
         return true;
     }
 
@@ -211,8 +241,32 @@ internal sealed class Planner : IDisposable
         _nextTry = DateTime.Now + Settle;
     }
 
+    private void Save(bool interrupted)
+    {
+        if (Progress != null && _character is { } character)
+            _save.Write(new(character, DateTime.Now, DateTime.Now - _startedAt, (uint)(_leveling.StartJob ?? Job.ADV), _storyLevel, interrupted, PlanSave.Read(Progress)));
+    }
+
+    // Once, after the update, reload or crash that ended it.
+    private void Offer(DateTime now)
+    {
+        if (_offered || now < _nextOffer)
+            return;
+
+        _nextOffer = now + OfferEvery;
+        if (!CanContinue || _save.For(CharacterRun.CurrentId, now) is not { } save)
+            return;
+
+        _offered = true;
+        if (save.Interrupted)
+            _chatGui.Print(_L("Your plan was interrupted. Press Continue in the Plan window or type /tireless plan continue to go on where it stopped."),
+                CommandHandler.MessageTag, CommandHandler.TagColor);
+    }
+
     public void Dispose()
     {
+        if (IsRunning)
+            Save(interrupted: true);
         _framework.Update -= Update;
         _questController.Stopped -= OnStopped;
         _questController.QuestCompleted -= OnQuestCompleted;
@@ -251,10 +305,13 @@ internal sealed class Planner : IDisposable
 
     private void Update(IFramework framework)
     {
-        if (!IsRunning || Progress == null)
-            return;
-
         DateTime now = DateTime.Now;
+        if (!IsRunning || Progress == null)
+        {
+            Offer(now);
+            return;
+        }
+
         TimeSpan passed = now - _lastUpdate;
         _lastUpdate = now;
         if (!_clientState.IsLoggedIn)
@@ -266,6 +323,12 @@ internal sealed class Planner : IDisposable
         }
 
         _loggedOutSince = null;
+        if (now >= _nextSave)
+        {
+            _nextSave = now + SaveEvery;
+            Save(interrupted: true);
+        }
+
         if (_phase != EPhase.Choosing && _entry != null)
             _entry.Worked += passed;
 
@@ -298,7 +361,8 @@ internal sealed class Planner : IDisposable
     internal void EndLoggedOut()
     {
         string text = _L("Plan stopped: logged out");
-        End(text, ERunEvent.Stopped);
+        End(text, ERunEvent.Stopped, interrupted: true);
+        _offered = false;
         _stopPolicy.ApplyLoggedOut(text);
     }
 
@@ -629,7 +693,8 @@ internal sealed class Planner : IDisposable
     {
         _runLog.Add(ERunEvent.Done, _LF("{0}: {1}", GoalNames.Of(entry.Goal), note ?? _L("Done")));
         // Without a repeat a goal that comes back tomorrow would keep the plan from ending.
-        if (_phase == EPhase.Quests)
+        // Done for today isn't a failure either, and may be the last thing for hours.
+        if (_phase == EPhase.Quests || until != null && _configuration.Plan.Loop)
             Progress!.NoteWork();
         if (until is { } at && _configuration.Plan.Loop)
             PlanProgress.FinishUntil(entry, at, note);
@@ -662,11 +727,14 @@ internal sealed class Planner : IDisposable
     private void Finish(string text, bool finished)
     {
         End(text, finished ? ERunEvent.Done : ERunEvent.Stopped);
+        if (finished)
+            _save.Clear();
         _stopPolicy.Apply(text, wasAutomatic: true, finished);
     }
 
-    private void End(string text, ERunEvent logAs)
+    private void End(string text, ERunEvent logAs, bool interrupted = false)
     {
+        Save(interrupted);
         _phase = EPhase.Idle;
         _entry = null;
         _round = null;

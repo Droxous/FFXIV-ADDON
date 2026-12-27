@@ -155,17 +155,21 @@ internal static class EquipRecommended
             if (!configuration.General.EquipNewGear || !Fits(quest, step) || objectTable[0] is not IPlayerCharacter player ||
                 condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty) ||
                 AnimaWeapon.For(dataManager.GetExcelSheet<AnimaWeaponItem>(), quest.Id, (Job)player.ClassJob.RowId).Count > 0 ||
-                !gearCheck.IsDue && !bagGear.HasBetter)
+                !gearCheck.IsDue && (UsesStylist(configuration) || !bagGear.HasBetter))
                 return [];
 
             return [new EquipTask()];
         }
     }
 
+    // It takes what it wants from the bags by itself.
+    private static bool UsesStylist(Configuration configuration) =>
+        configuration.General.GearsetUpdateSource is EGearsetUpdateSource.Stylist && StylistIpc.IsInstalled;
+
     private const int WaistSlot = 5;
     private const int CrystalSlot = 13;
 
-    // Never a set that only looks different or that the player chose for its stats.
+    // Never a set that only looks different.
     internal static bool IsBetterSet(IReadOnlyList<int> worn, IReadOnlyList<int> saved)
     {
         return Sum(worn) > Sum(saved);
@@ -328,14 +332,29 @@ internal static class EquipRecommended
             foreach (InventoryItem item in items)
                 worn.Add(ItemLevel(item.ItemId));
             List<int> saved = [];
+            List<uint> melded = [];
             foreach (RaptureGearsetModule.GearsetItem item in gearsets->Entries[index].Items)
-                saved.Add(ItemLevel(item.ItemId % 1_000_000));
+            {
+                uint itemId = item.ItemId % 1_000_000;
+                saved.Add(ItemLevel(itemId));
+                foreach (ushort materia in item.Materia)
+                    if (materia != 0 && itemId != 0)
+                        melded.Add(itemId);
+            }
+
             if (!IsBetterSet(worn, saved))
                 return;
 
+            // Somebody put work into those pieces.
+            if (NotWorn(melded.Distinct(), WornIds()).Count > 0)
+            {
+                logger.LogInformation("Not saving the gear set, because a piece with materia would drop out of it");
+                return;
+            }
+
             uint weapon = items[0].ItemId;
             if (weapon != gearsets->Entries[index].Items[0].ItemId % 1_000_000 &&
-                dataManager.GetExcelSheet<Item>().GetRowOrDefault(weapon) is { Rarity: >= BagGear.RelicRarity })
+                dataManager.GetExcelSheet<Item>().GetRowOrDefault(weapon) is { } relic && BagGear.MayBeRelic(relic.Rarity))
             {
                 logger.LogInformation("Not saving the gear set, because {Weapon} may be one that a quest wants", weapon);
                 return;

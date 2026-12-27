@@ -110,6 +110,7 @@ internal static class ServiceCollectionExtensions
                 StepDisabled.Executor>();
         serviceCollection.AddTaskFactory<EquipRecommended.BeforeDutyOrInstance>();
         serviceCollection.AddTaskFactory<EquipRecommended.WhenNew>();
+        serviceCollection.AddTaskFactory<GridaniaGates.Factory>();
         serviceCollection.AddTaskFactoryAndExecutor<Gather.Task, Gather.Factory, Gather.Executor>();
         serviceCollection
             .AddTaskFactoryAndExecutor<WaitAtStart.WaitDelay, WaitAtStart.Factory, WaitAtStart.WaitDelayExecutor>();
