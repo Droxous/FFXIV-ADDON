@@ -10,6 +10,7 @@ internal sealed class DalamudInitializer : IDisposable
     private readonly ConfigWindow _configWindow;
     private readonly IFramework _framework;
     private readonly ILogger<DalamudInitializer> _logger;
+    private readonly MapsAhead _mapsAhead;
     private readonly MovementController _movementController;
     private readonly OneTimeSetupWindow _oneTimeSetupWindow;
     private readonly PartyWatchDog _partyWatchDog;
@@ -28,6 +29,7 @@ internal sealed class DalamudInitializer : IDisposable
         IFramework framework,
         QuestController questController,
         MovementController movementController,
+        MapsAhead mapsAhead,
         WindowSystem windowSystem,
         OneTimeSetupWindow oneTimeSetupWindow,
         QuestWindow questWindow,
@@ -53,6 +55,7 @@ internal sealed class DalamudInitializer : IDisposable
         _framework = framework;
         _questController = questController;
         _movementController = movementController;
+        _mapsAhead = mapsAhead;
         _windowSystem = windowSystem;
         _oneTimeSetupWindow = oneTimeSetupWindow;
         _questWindow = questWindow;
@@ -112,6 +115,7 @@ internal sealed class DalamudInitializer : IDisposable
     {
         _partyWatchDog.Update();
         _questController.Update();
+        _mapsAhead.Update();
 
         try
         {

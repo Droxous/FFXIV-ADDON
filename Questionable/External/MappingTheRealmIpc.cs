@@ -32,6 +32,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     // Only Tireless Navigation answers these two.
     [EzIPC("GetRouteOwner")] private readonly Func<string> _getRouteOwner = null!;
     [EzIPC("GetProblemReport")] private readonly Func<string> _getProblemReport = null!;
+    [EzIPC("BuildZone")] private readonly Func<uint, Task<bool>> _buildZone = null!;
     [EzIPC("GetNavigationStatus")] private readonly Func<string> _getNavigationStatus = null!;
     [EzIPC("GetTravelSettings")] private readonly Func<string> _getTravelSettings = null!;
     [EzIPC("Stop")] private readonly Action _stop = null!;
@@ -274,6 +275,8 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     public (string Code, string Message, string Report) GetLastFailure() => IpcInvoke.SafeFunc(() => _getLastRouteFailure(), ("", "", ""));
 
     // Where the character got stuck and what was tried there. Has no names in it.
+    // In the background. False when it can't, null when nobody answers.
+    public Task<bool>? BuildZone(uint territoryId) => IpcInvoke.SafeFunc<Task<bool>?>(() => _buildZone(territoryId), null);
     public string GetStuckPlaces() => IpcInvoke.SafeFunc(() => _getProblemReport(), "");
 
     public string? GetTravelSettings() => IpcInvoke.SafeFunc<string?>(() => _getTravelSettings(), null);
