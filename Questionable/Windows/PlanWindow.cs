@@ -205,6 +205,10 @@ internal sealed class PlanWindow : LWindow
                 DrawJob(goal, fightersOnly: true);
                 break;
 
+            case EGoal.Leves:
+                DrawJob(goal, LeveGoal.HasLeves, _L("Jobs are listed when they have a gearset. Crafters need Artisan, and Fisher needs Feesh."));
+                break;
+
             case EGoal.Command:
                 DrawCommand(goal);
                 return;
@@ -224,7 +228,11 @@ internal sealed class PlanWindow : LWindow
             Save();
     }
 
-    private void DrawJob(PlanGoal goal, bool fightersOnly = false)
+    private void DrawJob(PlanGoal goal, bool fightersOnly = false) => DrawJob(goal,
+        x => !CombatController.CantFight(x) || !fightersOnly && (JobLeveling.IsGatherer(x) || x.IsCrafter()),
+        fightersOnly ? _L("Jobs are listed when they have a gearset.") : _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill."));
+
+    private void DrawJob(PlanGoal goal, Func<Job, bool> fits, string help)
     {
         string preview = goal.JobId == 0 ? _L("Current job") : ((Job)goal.JobId).ToString();
         Genesis.Widgets.ComboRow(_L("Job"), preview, () =>
@@ -232,10 +240,10 @@ internal sealed class PlanWindow : LWindow
             if (ImGui.Selectable(_L("Current job"), goal.JobId == 0))
                 Set(() => goal.JobId = 0);
             foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: false)
-                         .Where(x => !CombatController.CantFight(x.ClassJob) || !fightersOnly && (JobLeveling.IsGatherer(x.ClassJob) || x.ClassJob.IsCrafter())).DistinctBy(x => x.ClassJob))
+                         .Where(x => fits(x.ClassJob)).DistinctBy(x => x.ClassJob))
                 if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
                     Set(() => goal.JobId = (uint)job);
-        }, fightersOnly ? _L("Jobs are listed when they have a gearset.") : _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill."));
+        }, help);
     }
 
     private void DrawDungeon(PlanGoal goal) =>

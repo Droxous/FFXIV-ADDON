@@ -28,6 +28,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
 | Catch fish | Catches a fish until you have enough, through Feesh |
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
+| Levequests | Takes levequests for a crafter, Miner, Botanist or Fisher, does them and hands them in, until your allowances run out |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
 - Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
@@ -127,12 +128,13 @@ These parts depend on things that can only be checked in the game:
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time.
 - **Catching fish** as a goal of the plan.
+- **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
 - **Materia:** extracting it from worn gear.
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.
 - **Recovery:** the thresholds for "stuck" may need tuning.
 
-Levequests, treasure maps and the Gold Saucer aren't included.
+Treasure maps and the Gold Saucer aren't included yet. Neither are levequests for fighters.
 
 ## Problems
 
@@ -150,5 +152,7 @@ The plugin ends up in `Questionable/dist/Tireless/latest.zip`. To release a new 
 
 Questionable was created by Liza Carvelli and is maintained by the team at [Puni.sh](https://puni.sh/):
 [alydev](https://github.com/alydevs), [Kiarra](https://github.com/Kiarra14), [Kage](https://github.com/Kagekazu), [Jaksuhn](https://github.com/Jaksuhn), [erdelf](https://github.com/erdelf) and [Limiana](https://github.com/NightmareXIV). Nearly all of the quest paths and the code Tireless builds on are theirs.
+
+The levemetes and gathering spots for levequests come from [ChilledLeves](https://github.com/LeontopodiumNivale14/ChilledLeves) (GPL-3.0).
 
 Licensed under the [AGPL-3.0](LICENSE), like Questionable. If you share a changed version, you have to share its source too.
