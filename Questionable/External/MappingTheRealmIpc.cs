@@ -19,6 +19,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     [EzIPC("PathToArea")] private readonly Func<uint, Vector3, float, bool, MovementOptions?, Task> _pathToArea = null!;
     [EzIPC("PathToInteractable")] private readonly Func<uint, Vector3, uint, float, MovementOptions?, Task> _pathToInteractable = null!;
     [EzIPC("PathToInteractableById")] private readonly Func<uint, uint, float, MovementOptions?, Task> _pathToInteractableById = null!;
+    [EzIPC("MoveAlongPath")] private readonly Func<Vector3[], bool, Task> _moveAlongPath = null!;
     [EzIPC("PathToNearestInteractable")] private readonly Func<uint[], MovementOptions?, Task> _pathToNearestInteractable = null!;
     [EzIPC("CanReach")] private readonly Func<uint, Vector3, CancellationToken, MovementOptions?, Task<bool>> _canReach = null!;
     [EzIPC("GetFloor")] private readonly Func<Vector3, bool, float, Vector3?> _getFloor = null!;
@@ -158,6 +159,13 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
             spot => _canReach(territoryId, spot, token, route),
             spot => _pathToArea(territoryId, spot, StandingSpot.Reach, true, route with { StayInZone = true, LandAndDismount = true }),
             "There is no free spot near the NPC.", token), token));
+    }
+
+    // Exactly these points, without planning. Only works while no route is running.
+    public Task Walk(Vector3[] points, bool afloat)
+    {
+        LastCall = "MoveAlongPath";
+        return Track(() => _moveAlongPath(points, afloat));
     }
 
     public Vector3? GetFloor(Vector3 point) => IpcInvoke.SafeFunc<Vector3?>(() => _getFloor(point, false, StandingSpot.Reach), null);

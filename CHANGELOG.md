@@ -1,3 +1,3 @@
-- Bug fix: New gear is put on before the next step of a quest, also when it came from a quest reward, a coffer or a level-up. Before, that only happened ahead of fights and duties.
-- Bug fix: A high quality version of a worn piece and the second of two equal rings are put on, too.
-- Bug fix: Putting on recommended gear waits for conversations and casts to end, and is tried again when the game refuses it.
+- Bug fix: A character caught on a corner now walks a few yalms back the way it came before it tries a new route. Before, every new route started in the same corner and led right back into it.
+- Bug fix: Being caught is noticed after 4 seconds instead of 8.
+- Bug fix: Getting caught at the same place again counts up, also after a failed step or on the way to somewhere else. Each time the character walks back farther and takes a wider way around.

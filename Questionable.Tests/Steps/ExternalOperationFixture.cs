@@ -52,7 +52,7 @@ internal sealed class ExternalOperationFixture : IDisposable
         MappingTheRealm = new(NullLogger<MappingTheRealmIpc>.Instance, new Configuration());
         Movement = new(MappingTheRealm, Client, null!, null!, Objects,
             Framework, new Lazy<OperationCoordinator>(() => Coordinator!),
-            new WallWatch(new(file: null, mappingTheRealm: null, NullLogger<WallMemory>.Instance), MappingTheRealm, Client, Objects, Condition, null!, null!,
+            new WallWatch(new(file: null, mappingTheRealm: null, NullLogger<WallMemory>.Instance), new(), MappingTheRealm, Client, Objects, Condition, null!, null!,
                 new Configuration(), NullLogger<WallWatch>.Instance), NullLogger<MovementController>.Instance);
         Combat = new(combatModules ?? [], Movement, Substitute.For<ITargetManager>(), Objects,
             Condition, Client, null!, null!, null!, Framework, new Configuration(), Substitute.For<Dalamud.Plugin.IDalamudPluginInterface>(),
