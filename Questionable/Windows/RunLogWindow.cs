@@ -7,15 +7,22 @@ internal sealed class RunLogWindow : LWindow
 {
     private readonly RunLog _log;
     private readonly RunSummary _summary;
+    private readonly TrackRecord _trackRecord;
+    private readonly FightMemory _fightMemory;
+    private readonly QuestRegistry _questRegistry;
     private bool _problemsOnly;
+    private bool _showsRecord;
 
     internal Func<string>? Report { get; set; }
 
-    public RunLogWindow(RunLog log, RunSummary summary)
+    public RunLogWindow(RunLog log, RunSummary summary, TrackRecord trackRecord, FightMemory fightMemory, QuestRegistry questRegistry)
         : base(_L("Run Log") + "###QuestionableRunLog")
     {
         _log = log;
         _summary = summary;
+        _trackRecord = trackRecord;
+        _fightMemory = fightMemory;
+        _questRegistry = questRegistry;
         Size = new Vector2(620, 380);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -28,9 +35,19 @@ internal sealed class RunLogWindow : LWindow
         if (Report != null && ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.LifeRing, _L("Copy problem report")))
             ImGui.SetClipboardText(Report());
         if (ImGui.IsItemHovered())
-            QstWidgets.Tooltip(_L("Copies this log, where the run got stuck, your plan, changed settings and plugin versions, to paste where you ask for help. Character names are left out."));
+            QstWidgets.Tooltip(_L("Copies this log, where the run got stuck, what worked and what didn't, your plan, changed settings and plugin versions, to paste where you ask for help. Character names are left out."));
         ImGui.SameLine();
         Genesis.Widgets.Check(_L("Problems only"), ref _problemsOnly);
+        ImGui.SameLine();
+        Genesis.Widgets.Check(_L("What worked"), ref _showsRecord);
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(_L("Shows which goals, new quest routes and story fights worked for you so far, and what was wrong with the others."));
+        if (_showsRecord)
+        {
+            DrawRecord();
+            return;
+        }
+
         ImGui.SameLine();
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Copy, _L("Copy")))
             ImGui.SetClipboardText(string.Join(Environment.NewLine, _log.Entries.Select(x => x.Line)));
@@ -72,6 +89,61 @@ internal sealed class RunLogWindow : LWindow
                 Genesis.Widgets.TextWrapped(place, QstTheme.TextMuted);
         }
     }
+
+    private void DrawRecord()
+    {
+        ImGui.SameLine();
+        if (ImGuiComponentsLocal.CtrlIconButtonWithText(FontAwesomeIcon.Trash, _L("Forget all"), _L("Hold CTRL to enable this button. New routes that failed are tried again then.")))
+        {
+            _trackRecord.Clear();
+            _fightMemory.Clear();
+        }
+
+        List<(string Name, string Kind, int Worked, int Failed, string? Problem)> rows =
+        [
+            .. _trackRecord.Goals.Values.Select(x => (x.Name, _L("Goal"), x.Worked, x.Failed, x.Problem)),
+            .. _trackRecord.Quests.Values.Where(x => x.IsNew || x.Failed > 0).OrderByDescending(x => x.At)
+                .Select(x => (x.Name, x.IsNew ? _L("New route") : _L("Quest"), x.Worked, x.Failed, x.Problem)),
+            .. _fightMemory.Fights.Where(x => x.Value.IsCareful).OrderByDescending(x => x.Value.At)
+                .Select(x => (FightName(x.Key), _L("Fight"), x.Value.Won, x.Value.Lost, x.Value.Change)),
+        ];
+        if (_problemsOnly)
+            rows.RemoveAll(x => x.Failed == 0 || x.Problem == null);
+        if (rows.Count == 0)
+        {
+            ImGui.TextDisabled(_L("Nothing yet. Goals, new quest routes and lost story fights show up here."));
+            return;
+        }
+
+        using ImRaii.TableDisposable table = ImRaii.Table("TrackRecord", 4,
+            ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.ScrollY);
+        if (!table)
+            return;
+
+        ImGui.TableSetupScrollFreeze(0, 1);
+        ImGui.TableSetupColumn(_L("What"), ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn(_L("Worked"), ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn(_L("Failed"), ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn(_L("Details"), ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableHeadersRow();
+        foreach ((string name, string kind, int worked, int failed, string? problem) in rows)
+        {
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.TextWrapped(name);
+            Genesis.Widgets.TextWrapped(kind, QstTheme.TextMuted);
+            ImGui.TableNextColumn();
+            ImGui.TextColored(QstTheme.Text, worked.ToString("N0", CultureInfo.CurrentCulture));
+            ImGui.TableNextColumn();
+            ImGui.TextColored(failed > 0 ? QstTheme.Amber : QstTheme.Text, failed.ToString("N0", CultureInfo.CurrentCulture));
+            ImGui.TableNextColumn();
+            ImGui.TextWrapped(problem ?? "");
+        }
+    }
+
+    // Keys are the quest and its sequence.
+    private string FightName(string key) =>
+        ElementId.TryFromString(key.Split('/')[0], out ElementId? id) && id != null && _questRegistry.TryGetQuest(id, out Quest? quest) ? quest.Info.Name : key;
 
     private static void DrawSummary(RunSummary.Result run)
     {

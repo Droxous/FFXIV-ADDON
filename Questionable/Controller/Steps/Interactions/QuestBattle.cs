@@ -15,8 +15,6 @@ internal static class QuestBattle
         private (string ContentId, ElementId QuestId, uint CfcId, byte Sequence)? _lastKey;
         private int _count;
 
-        public int Failures => _count;
-
         public int Record(string? contentId, ElementId questId, uint cfcId, byte sequence)
         {
             if (contentId == null)
@@ -70,7 +68,7 @@ internal static class QuestBattle
         {
             yield return new MountStep.UnmountTask();
             yield return new Start(cfcId);
-            yield return new EnableAi(cfcId);
+            yield return new EnableAi(cfcId, questId, sequence);
             yield return new WaitForExit(cfcId);
             yield return new DisableAi();
             yield return new WaitForOutcome(cfcId, questId, sequence);
@@ -125,17 +123,19 @@ internal static class QuestBattle
             requestedContent != 0 && regularDuty && poppedContent == requestedContent;
     }
 
-    internal sealed record EnableAi(uint CfcId) : ITask
+    internal sealed record EnableAi(uint CfcId, ElementId? Quest = null, byte Sequence = 0) : ITask
     {
         public override string ToString() => $"BossMod.RunSoloDuty({CfcId})";
     }
 
     internal sealed class EnableAiExecutor
     (
-        BossModIpc bossModIpc) : TaskExecutor<EnableAi>, IStoppable
+        BossModIpc bossModIpc,
+        FightMemory fightMemory) : TaskExecutor<EnableAi>, IStoppable
     {
         protected override bool Start()
         {
+            fightMemory.Enter(Task.Quest, Task.Sequence);
             bossModIpc.StartQuestBattle();
             return true;
         }
@@ -220,6 +220,7 @@ internal static class QuestBattle
         IQuestGameState gameState,
         QuestReporter reporter,
         AllyCare allyCare,
+        FightMemory fightMemory,
         RunLog runLog)
         : TaskExecutor<WaitForOutcome>, IDebugStateProvider
     {
@@ -258,6 +259,7 @@ internal static class QuestBattle
             if (progress == null || progress.Sequence != Task.StartSequence)
                 return ETaskResult.StillRunning;
 
+            FightLesson? lesson = fightMemory.Lose(allyCare.Fallen, allyCare.Killers, DateTime.Now);
             int failures = retryCounter.Record(ProfileController.CurrentContentId,
                 Task.QuestId, Task.CfcId, Task.StartSequence);
             int limit = AttemptLimit(configuration.SinglePlayerDuties.RetryOnFailure,
@@ -277,9 +279,10 @@ internal static class QuestBattle
                 return ETaskResult.End;
             }
 
-            runLog.Add(ERunEvent.Retry, allyCare.Fallen is { } ally
-                ? _LF("The quest battle was lost, probably because {0} was defeated. Trying again, and helping the others first.", ally)
-                : _L("The quest battle was lost. Trying again."));
+            string outcome = allyCare.Fallen is { } ally
+                ? _LF("The quest battle was lost, probably because {0} was defeated. Trying again.", ally)
+                : _L("The quest battle was lost. Trying again.");
+            runLog.Add(ERunEvent.Retry, $"{outcome} {lesson?.Change}".TrimEnd());
             logger.LogWarning(
                 "SinglePlayerDuty {Cfc} appears to have failed (attempt {Failures}/{Max}, no quest progress {Seconds}s after leaving instance) — retrying step",
                 Task.CfcId, failures, limit, GracePeriod.TotalSeconds);

@@ -40,6 +40,7 @@ internal sealed class RunKeeper : IDisposable
     private readonly IFramework _framework;
     private readonly IChatGui _chatGui;
     private readonly RunLog _runLog;
+    private readonly TrackRecord _trackRecord;
     private readonly ILogger<RunKeeper> _logger;
     private readonly KeepPolicy _policy = new();
     private readonly IdleWatch _idle = new();
@@ -59,7 +60,7 @@ internal sealed class RunKeeper : IDisposable
     public RunKeeper(QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         OperationCoordinator operations, MovementController movement, MappingTheRealmIpc mappingTheRealm, Configuration configuration,
         QuestRegistry questRegistry, GameFunctions gameFunctions, IClientState clientState, IObjectTable objectTable,
-        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, ILogger<RunKeeper> logger)
+        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, ILogger<RunKeeper> logger)
     {
         _questController = questController;
         _questStarter = questStarter;
@@ -76,6 +77,7 @@ internal sealed class RunKeeper : IDisposable
         _framework = framework;
         _chatGui = chatGui;
         _runLog = runLog;
+        _trackRecord = trackRecord;
         _logger = logger;
 
         _runLog.Place = Here;
@@ -179,6 +181,7 @@ internal sealed class RunKeeper : IDisposable
         if (cause == EStopCause.Hopeless && Missing.Length > 0)
             cause = EStopCause.Problem;
 
+        cause = Judge(stop, cause);
         if (cause == EStopCause.Player || !settings.Enabled)
         {
             _resumeAt = null;
@@ -225,6 +228,22 @@ internal sealed class RunKeeper : IDisposable
         return true;
     }
 
+    // Notes what failed. A new route that did isn't worth more tries now.
+    private EStopCause Judge(RunStop stop, EStopCause cause)
+    {
+        if (cause is not (EStopCause.Problem or EStopCause.Hopeless) || Missing.Length > 0 ||
+            stop.Quest is not { } id || !_questRegistry.TryGetQuest(id, out Quest? quest))
+            return cause;
+
+        bool untried = _trackRecord.IsUntried(quest);
+        _trackRecord.Note(quest, stop.Where == null ? stop.Detail ?? stop.Reason : $"{stop.Where}: {stop.Detail ?? stop.Reason}", DateTime.Now);
+        if (!untried)
+            return cause;
+
+        _runLog.Add(ERunEvent.Problem, _LF("The new route of {0} doesn't work: {1}", quest.Info.Name, stop.Where ?? "?"));
+        return EStopCause.Hopeless;
+    }
+
     // Null: leave it stopped. Tries: earlier ones at this part of the quest.
     internal static TimeSpan? SingleWait(EStopCause cause, int tries) =>
         cause == EStopCause.Problem && tries < SingleWaits.Length ? SingleWaits[tries] : null;
@@ -235,6 +254,7 @@ internal sealed class RunKeeper : IDisposable
         if (cause == EStopCause.Hopeless && Missing.Length > 0)
             cause = EStopCause.Problem;
 
+        cause = Judge(stop, cause);
         _singleTries = _single is { } last && last.Quest == stop.Quest && last.Sequence == stop.Sequence ? _singleTries : 0;
         _resumeAt = null;
         _releaseSkipped = false;

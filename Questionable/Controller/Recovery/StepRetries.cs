@@ -13,7 +13,7 @@ internal sealed class StepRetries
 
     public int Tries { get; private set; }
 
-    public TimeSpan? Next((ElementId Quest, byte Sequence, int Step) step)
+    public TimeSpan? Next((ElementId Quest, byte Sequence, int Step) step, int? most = null)
     {
         if (_step != step)
         {
@@ -21,7 +21,7 @@ internal sealed class StepRetries
             Tries = 0;
         }
 
-        return Tries < Waits.Length ? Waits[Tries++] : null;
+        return Tries < Math.Min(most ?? Max, Max) ? Waits[Tries++] : null;
     }
 
     public void Reset()

@@ -349,6 +349,12 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     // Answers whether the run goes on by itself after this stop.
     internal Func<RunStop, bool>? KeepsGoing { get; set; }
 
+    // A route nobody has been through yet gets fewer tries.
+    internal Func<Quest, bool>? IsUntried { get; set; }
+
+    // Where in the quest it stopped, in words.
+    internal Func<QuestProgress, string>? PlaceOf { get; set; }
+
     internal Action? StopWaiting { get; set; }
 
     internal bool ContinuesRun { get; set; }
@@ -638,7 +644,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             return false;
         }
 
-        int maxTries = _dailies != null ? 1 : StuckWatch.MaxTries;
+        int maxTries = _dailies != null || IsUntried?.Invoke(current.Quest) == true ? 1 : StuckWatch.MaxTries;
         EInteractionType? stepType = current.FindStep()?.InteractionType;
         // With "Prevent quest completion" the player hands in, so waiting for it isn't stuck.
         bool playerHandsIn = _configuration.Advanced.PreventQuestCompletion && stepType == EInteractionType.CompleteQuest;
@@ -1388,7 +1394,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         RunStop run = new(policyReason ?? label, _lastFailure is { } failure ? TaskException.ShownText(failure) : null,
             at?.Quest.Id, at?.Sequence ?? 0, finished,
             ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure),
-            NeedsPlayer: _lastFailure is NeedsPlayerException, wasSingle, at?.Redo ?? false);
+            NeedsPlayer: _lastFailure is NeedsPlayerException, wasSingle, at?.Redo ?? false,
+            at != null ? PlaceOf?.Invoke(at) : null);
         _lastFailure = null;
         _stepRetries?.Reset();
         bool idle = finished && !StartedAnyTask && !ContinuesRun;
@@ -1727,7 +1734,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             StoppedByPlayer(exception) && !IsFirstCancel(exception) || _dailies != null || SimulatedQuest != null ||
             AutomationType == EAutomationType.Manual || !_clientState.IsLoggedIn || CurrentQuest is not { } current ||
             HasExternalOperation || !CanPrepareQuestTasks() ||
-            (_stepRetries ??= new()).Next((current.Quest.Id, current.Sequence, current.Step)) is not { } wait ||
+            (_stepRetries ??= new()).Next((current.Quest.Id, current.Sequence, current.Step),
+                IsUntried?.Invoke(current.Quest) == true ? 1 : StepRetries.Max) is not { } wait ||
             !ClearTasksInternal())
             return false;
 

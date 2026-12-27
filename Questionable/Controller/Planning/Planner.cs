@@ -48,6 +48,7 @@ internal sealed class Planner : IDisposable
     private readonly QuestStopPolicy _stopPolicy;
     private readonly RunKeeper _runKeeper;
     private readonly RunLog _runLog;
+    private readonly TrackRecord _trackRecord;
     private readonly RunSummary _summary;
     private readonly GameFunctions _gameFunctions;
     private readonly Configuration _configuration;
@@ -86,7 +87,7 @@ internal sealed class Planner : IDisposable
     private bool _offered;
 
     public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, PlanSave save, ClassJobUtils classJobUtils,
-        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, GameFunctions gameFunctions, Configuration configuration,
+        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, TrackRecord trackRecord, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
@@ -99,6 +100,7 @@ internal sealed class Planner : IDisposable
         _stopPolicy = stopPolicy;
         _runKeeper = runKeeper;
         _runLog = runLog;
+        _trackRecord = trackRecord;
         _gameFunctions = gameFunctions;
         _configuration = configuration;
         _clientState = clientState;
@@ -641,6 +643,8 @@ internal sealed class Planner : IDisposable
 
         int count = round.Count();
         Progress!.Succeeded(_entry!, _levelingForStory ? 0 : count, proven: !round.IsStep && (round.Proof != null || count > 0));
+        if (!round.IsStep && (round.Proof != null || count > 0))
+            _trackRecord.Note(_entry!.Goal.Kind, problem: null, now);
         Next(now + Settle);
     }
 
@@ -697,8 +701,12 @@ internal sealed class Planner : IDisposable
             if (ok)
             {
                 Progress!.Succeeded(entry, _round.Count());
+                _trackRecord.Note(entry.Goal.Kind, problem: null, now);
                 Next(now + Settle);
             }
+            else if (_round.IsTrial)
+                // The run log already says what was wrong with the route.
+                Next(now + Settle);
             else
                 Fail(entry, _LF("{0}: {1}", _round.Label, stop?.Detail ?? stop?.Reason ?? _L("It stopped")));
             return;
@@ -770,6 +778,7 @@ internal sealed class Planner : IDisposable
     {
         bool held = Progress!.Failed(entry, DateTime.Now, reason, holdNow: _stop?.Reason == TooLong);
         _logger.LogWarning("Plan goal {Goal} failed: {Reason}", entry.Goal.Kind, reason);
+        _trackRecord.Note(entry.Goal.Kind, reason, DateTime.Now);
         _runLog.Add(held ? ERunEvent.Skipped : ERunEvent.Problem, held
             ? _LF("{0} keeps failing, trying again at {1}: {2}", GoalNames.Of(entry.Goal), entry.NotBefore!.Value.ToString("t", CultureInfo.CurrentCulture), reason)
             : _LF("{0}: {1}", GoalNames.Of(entry.Goal), reason));

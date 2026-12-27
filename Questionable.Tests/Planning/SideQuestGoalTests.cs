@@ -34,7 +34,7 @@ public sealed class SideQuestGoalTests
     [Fact]
     public void FailedQuest_WaitsLongerEachTime()
     {
-        SideQuestGoal goal = new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+        SideQuestGoal goal = new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
         DateTime now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Local);
         goal.NoteEnd(First, ok: false, now);
         Assert.True(goal.IsWaiting(First, now.AddMinutes(10)));
