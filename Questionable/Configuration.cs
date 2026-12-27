@@ -569,6 +569,8 @@ internal sealed class Configuration : IPluginConfiguration
         public string Sound { get; set; } = string.Empty;
         public bool OnlyWhenUnfocused { get; set; }
         public string PhoneAddress { get; set; } = string.Empty;
+        // 0: no progress messages.
+        public int PhoneProgressHours { get; set; }
     }
 
     internal sealed class AdvancedConfiguration

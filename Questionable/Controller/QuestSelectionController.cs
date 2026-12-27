@@ -180,10 +180,14 @@ internal sealed class QuestSelectionController(Configuration configuration)
     {
         public QuestChoice? Offer(QuestSelectionContext context)
         {
-            Quest? candidate = context.PriorityQuests
-                .FirstOrDefault(x => !context.IsAcceptOnly(x.Id) && !SetAsideQuests.Contains(x.Id, context.State.GetSequence(x.Id)) &&
+            List<Quest> candidates = [.. context.PriorityQuests
+                .Where(x => !context.IsAcceptOnly(x.Id) && !SetAsideQuests.Contains(x.Id, context.State.GetSequence(x.Id)) &&
                     (context.State.IsReadyToAccept(x.Id, ignoreLevel: true) || context.State.CanRedo(x.Id) ||
-                     (context.State.IsAccepted(x.Id) && !context.State.IsHidden(x.Id))));
+                     (context.State.IsAccepted(x.Id) && !context.State.IsHidden(x.Id))))];
+            // One the player has no level for yet would end the run, so the others go first.
+            Quest? candidate = candidates.FirstOrDefault(x => context.State.IsAccepted(x.Id) || context.State.IsReadyToAccept(x.Id) ||
+                                   context.State.CanRedo(x.Id) || context.State.HasClassJobAtQuestLevel(x.Id)) ??
+                               (context.Automation == EAutomationType.Automatic && context.Current.CurrentQuest is { Value: > 0 } ? null : candidates.FirstOrDefault());
             if (candidate == null || !CanSwitchToPriorityQuest(context.Slots.Started, candidate.Id, context.State.InDuty))
                 return null;
 

@@ -255,6 +255,22 @@ public sealed class QuestSelectionControllerTests
     }
 
     [Fact]
+    public void PriorityAboveLevel_LetsOthersGoFirst()
+    {
+        Quest tooHigh = NewQuest(10);
+        _state.ReadyIgnoringLevel.Add(tooHigh.Id);
+        _state.Current = new QuestReference(new QuestId(70), 1, MainScenarioQuestState.Available);
+        Assert.Equal(EQuestSource.Journal, Choose(Slots(), priority: tooHigh).Source);
+
+        _state.Current = QuestReference.NoQuest(MainScenarioQuestState.Available);
+        Assert.Equal(EQuestSource.Priority, Choose(Slots(), priority: tooHigh).Source);
+
+        _state.ClassJob.Add(tooHigh.Id);
+        _state.Current = new QuestReference(new QuestId(70), 1, MainScenarioQuestState.Available);
+        Assert.Equal(EQuestSource.Priority, Choose(Slots(), priority: tooHigh).Source);
+    }
+
+    [Fact]
     public void NoInterrupt_PickedPriorityYieldsToMsq()
     {
         Quest priority = NewQuest(10);
