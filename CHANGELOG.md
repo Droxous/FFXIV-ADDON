@@ -1,3 +1,2 @@
-- Feature: The report now ends with the places where your character got stuck and what was tried there. This needs Tireless Navigation 2.2.1.0.
-- Bug fix: The settings of Tireless Navigation are now checked too, not only those of MappingTheRealm. You are warned before a run when its help against getting stuck is off.
-- Bug fix: Failed routes are in the report file again.
+- Feature: Ocean fishing as a goal of the plan. WahTools takes the boat every two hours, and your other goals go on in between and make way for it in time.
+- Feature: "Level a job" levels Fisher with ocean fishing.

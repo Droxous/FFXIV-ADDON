@@ -17,7 +17,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Goal | What it does |
 |---|---|
 | Quests | Your priority quests, then the story, like the Start button |
-| Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft. |
+| Level a job | Runs the best dungeon your job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. |
 | Dungeon | One dungeon with Duty Support, as often as you like, or until an item you want has dropped |
 | Weekly tomestones | The best dungeon at the highest level, until you have the week's limited tomestones |
 | FATEs | Travels between the zones for your level and joins FATEs |
@@ -34,6 +34,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Buy items | Buys an item until you have enough, or whenever a currency is nearly full, through Knightshopper. Pays with gil, seals, tomestones, scrips and more. |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
 | Catch fish | Catches a fish until you have enough, through Feesh |
+| Ocean fishing | Takes the boat that leaves Limsa Lominsa every two hours, through Feesh. The goals below it go on in between and make way in time. |
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
 | Levequests | Takes levequests for a crafter, Miner, Botanist or Fisher, does them and hands them in, until your allowances run out |
 | Cactpot tickets | Plays the day's three Mini Cactpot tickets. Once a week it collects your Jumbo Cactpot prizes and buys three new tickets. |
@@ -146,6 +147,7 @@ These parts depend on things that can only be checked in the game:
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time, and 374 routes that are made from the game's own data. Their quests show a comment that says so.
 - **Looking around** for enemies when none are in sight.
+- **Ocean fishing:** catching the boat in time, and other goals making way for it.
 - **Catching fish** as a goal of the plan, and switching between Tireless Navigation and MappingTheRealm for it.
 - **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
 - **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).

@@ -191,7 +191,8 @@ internal sealed class PlanWindow : LWindow
         switch (goal.Kind)
         {
             case EGoal.LevelJob:
-                DrawJob(goal);
+                DrawJob(goal, x => !CombatController.CantFight(x) || JobLeveling.IsGatherer(x) || x.IsCrafter() || x == Job.FSH,
+                    _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh."));
                 int level = goal.Level;
                 if (Genesis.Widgets.NumberRow(_L("Up to level"), ref level, 2, 100))
                     (goal.Level, changed) = (level, true);
@@ -227,12 +228,12 @@ internal sealed class PlanWindow : LWindow
 
             case EGoal.Tomestones:
             case EGoal.HuntingLog:
-                DrawJob(goal, fightersOnly: true);
+                DrawFighter(goal);
                 break;
 
             case EGoal.Treasure:
                 DrawMap(goal);
-                DrawJob(goal, fightersOnly: true);
+                DrawFighter(goal);
                 break;
 
             case EGoal.Leves:
@@ -263,9 +264,7 @@ internal sealed class PlanWindow : LWindow
             Save();
     }
 
-    private void DrawJob(PlanGoal goal, bool fightersOnly = false) => DrawJob(goal,
-        x => !CombatController.CantFight(x) || !fightersOnly && (JobLeveling.IsGatherer(x) || x.IsCrafter()),
-        fightersOnly ? _L("Jobs are listed when they have a gearset.") : _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill."));
+    private void DrawFighter(PlanGoal goal) => DrawJob(goal, x => !CombatController.CantFight(x), _L("Jobs are listed when they have a gearset."));
 
     private void DrawJob(PlanGoal goal, Func<Job, bool> fits, string help)
     {
@@ -517,7 +516,7 @@ internal sealed class PlanWindow : LWindow
             if (ImGui.Selectable(GoalNames.Of(kind)))
                 Set(() =>
                 {
-                    PlanGoal goal = new() { Kind = kind, Count = kind is EGoal.Dungeon or EGoal.Command ? 1 : 0 };
+                    PlanGoal goal = new() { Kind = kind, Count = kind is EGoal.Dungeon or EGoal.Command or EGoal.OceanFishing ? 1 : 0 };
                     _configuration.Plan.Goals.Add(goal);
                     if (HasOptions(kind))
                         _open = goal;

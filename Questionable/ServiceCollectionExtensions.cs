@@ -50,6 +50,7 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskExecutor<StepRetry.Task, StepRetry.Executor>();
         serviceCollection.AddTaskExecutor<RoundEnd.Task, RoundEnd.Executor>();
         serviceCollection.AddTaskExecutor<CommandStep.Task, CommandStep.Executor>();
+        serviceCollection.AddTaskExecutor<OceanStep.Task, OceanStep.Executor>();
         serviceCollection.AddTaskExecutor<FateStep.Task, FateStep.Executor>();
         serviceCollection.AddTaskExecutor<Food.Task, Food.Executor>();
         serviceCollection.AddTaskExecutor<MateriaExtraction.Task, MateriaExtraction.Executor>();

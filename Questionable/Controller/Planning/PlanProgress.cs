@@ -96,6 +96,18 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
         Hold(entry, until, note);
     }
 
+    // It comes at a set time, which keeps no other goal from starting over.
+    public static void Wait(Entry entry, DateTime until, string? note)
+    {
+        entry.Blocks = 0;
+        entry.IsDoneForNow = true;
+        Hold(entry, until, note);
+    }
+
+    // The more important goals whose turn it is.
+    public IEnumerable<Entry> DueBefore(Entry entry, DateTime now) =>
+        Entries.TakeWhile(x => x != entry).Where(x => !x.Finished && !x.IsLimitReached && (x.NotBefore == null || x.NotBefore <= now));
+
     public static void FinishUntil(Entry entry, DateTime until, string? note)
     {
         Reset(entry);

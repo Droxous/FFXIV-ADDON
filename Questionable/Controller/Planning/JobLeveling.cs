@@ -7,7 +7,7 @@ using Questionable.Controller.Steps.Shared;
 
 namespace Questionable.Controller.Planning;
 
-// Levels a job in the best dungeon it can run with NPCs, and in FATEs when there is none. Gatherers gather, crafters craft.
+// Levels a job in the best dungeon it can run with NPCs, and in FATEs when there is none. Gatherers gather, crafters craft, and Fisher takes the boat.
 [RegisterSingleton]
 internal sealed class JobLeveling(
     StoryCatchUp storyCatchUp,
@@ -19,6 +19,7 @@ internal sealed class JobLeveling(
     CraftPick craftPick,
     ZoneEntry zoneEntry,
     DutyCounter duties,
+    OceanBoat boat,
     IDataManager dataManager,
     Configuration configuration,
     RunLog runLog,
@@ -90,12 +91,15 @@ internal sealed class JobLeveling(
 
     public static unsafe int MaxLevel => PlayerState.Instance()->MaxLevel;
 
+    public Job JobFor(Job wanted) => wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
+
     public GoalCheck Check(Job wanted, int target)
     {
-        Job job = wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
+        Job job = JobFor(wanted);
         bool gathers = IsGatherer(job);
         bool crafts = job.IsCrafter();
-        if (CombatController.CantFight(job) && !gathers && !crafts)
+        bool fishes = job == Job.FSH;
+        if (CombatController.CantFight(job) && !gathers && !crafts && !fishes)
             return GoalCheck.Blocked(_LF("{0} can't be leveled here.", job));
         if (crafts && CraftGoal.CheckArtisan(artisan) is { } blocked)
             return blocked;
@@ -109,8 +113,8 @@ internal sealed class JobLeveling(
             return GoalCheck.Blocked(_LF("{0} isn't unlocked yet.", job));
         if (level >= Math.Min(target, MaxLevel))
             return GoalCheck.Done(_LF("{0} is level {1}", job, level));
-        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: !gathers && !crafts).Any(x => x.ClassJob == job)
-            ? GoalCheck.Ready
+        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: !gathers && !crafts && !fishes).Any(x => x.ClassJob == job)
+            ? (fishes ? boat.Check() : null) ?? GoalCheck.Ready
             : GoalCheck.Blocked(_LF("No gearset found for {0}", job));
     }
 
@@ -123,7 +127,7 @@ internal sealed class JobLeveling(
 
     public GoalRound? CreateRound(Job wanted)
     {
-        Job job = wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
+        Job job = JobFor(wanted);
         // The dungeon depends on the job's gear, so it's picked after the switch.
         if (job != CurrentJob)
             return SwitchRound(job);
@@ -133,6 +137,8 @@ internal sealed class JobLeveling(
             return CreateGathering(job, level);
         if (job.IsCrafter())
             return CreateCrafting(job, level);
+        if (job == Job.FSH)
+            return OceanBoat.CreateRound([new EquipRecommended.EquipTask()]);
 
         TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
             ? null
