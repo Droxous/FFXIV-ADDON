@@ -74,6 +74,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     private EAutomationType _automationType;
     private bool _manualTasks;
     private bool _planTasks;
+    private readonly RedoCounter _redoCounter = new();
     private IDailiesRun? _dailies;
     private HashSet<ElementId>? _dailyAccepted;
     private bool _retryDaily;
@@ -1721,6 +1722,12 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
         _logger.LogInformation("Retrying current step [{QuestId}, {Sequence}, {Step}]",
                     CurrentQuest.Quest.Id, CurrentQuest.Sequence, CurrentQuest.Step);
+        if (AutomationType != EAutomationType.Manual && _redoCounter.Add(CurrentQuest.Quest.Id, CurrentQuest.Sequence, CurrentQuest.Step, DateTime.Now))
+        {
+            StopHelpless(_L("The same step kept starting over"));
+            return;
+        }
+
         CheckNextTasks("RetryStep");
     }
 
