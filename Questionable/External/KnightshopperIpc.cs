@@ -18,7 +18,8 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
         NotAllowed = 6,
         ItemUnavailable = 7,
         InvalidQuantity = 8,
-        ListNotFound = 9
+        ListNotFound = 9,
+        BelowMinimum = 10
     }
 
     private const int AnySubCurrency = -1;
@@ -111,7 +112,8 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
                 return operationId != Guid.Empty ? EStartResult.Started : EStartResult.Uncertain;
             }
 
-            if (Enum.IsDefined((EStartResult)result) && result >= (int)EStartResult.Busy)
+            // Without an id nothing was started, also for results added later.
+            if (result >= (int)EStartResult.Busy && (Enum.IsDefined((EStartResult)result) || operationId == Guid.Empty))
             {
                 _operation.RejectRequest(id);
                 return (EStartResult)result;

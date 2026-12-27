@@ -61,9 +61,11 @@ internal static class Purchase
         private static readonly TimeSpan LoadWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan LoadRetry = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan VendorWait = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan BuyLimit = TimeSpan.FromMinutes(15);
         private static readonly TimeSpan StopWait = TimeSpan.FromSeconds(15);
 
         private Guid? _operationId;
+        private long _buyingSince;
         private Task<uint?>? _vendor;
         private long _vendorAsked;
         private System.Threading.Tasks.Task? _stopped;
@@ -193,7 +195,7 @@ internal static class Purchase
                 _operationId = _state.Id;
             if (result == KnightshopperIpc.EStartResult.NotReady)
                 _vendor = null;
-            _lastTry = now;
+            _lastTry = _buyingSince = now;
             return result switch
             {
                 KnightshopperIpc.EStartResult.Started => true,
@@ -201,6 +203,8 @@ internal static class Purchase
                 KnightshopperIpc.EStartResult.EmptyList when CountInInventory(Task) >= Task.ItemCount => false,
                 KnightshopperIpc.EStartResult.NotAllowed => throw new TaskException(
                     _LE("Knightshopper blocked the purchase. Enable its IPC permissions and add Questionable to its allowed plugins.")),
+                KnightshopperIpc.EStartResult.BelowMinimum => throw new NeedsPlayerException(
+                    _LE("Buying {0} would leave you with less than the minimum balance set in Knightshopper.", ItemName())),
                 KnightshopperIpc.EStartResult.InvalidCurrency when Task.Currency == CompanySeals => throw new TaskException(
                     _LE("This Knightshopper version can't buy with company seals. Update Knightshopper, then restart Questionable.")),
                 var _ => throw new TaskException(_LE("Knightshopper didn't buy {0}x {1} ({2}): {3}", Task.ItemCount, Task.ItemId, result, message))
@@ -262,7 +266,11 @@ internal static class Purchase
                     throw new TaskException(_LE("Knightshopper didn't buy {0}x {1} ({2}): {3}", Task.ItemCount, Task.ItemId, status, message));
 
                 default:
-                    return ETaskResult.StillRunning;
+                    // No other check looks at a run while another plugin works.
+                    if (TimeProvider.System.GetElapsedTime(_buyingSince) < BuyLimit)
+                        return ETaskResult.StillRunning;
+                    _knightshopperIpc.CancelWork();
+                    throw new TaskException(_LE("Knightshopper didn't finish buying {0} in {1} minutes", ItemName(), (int)BuyLimit.TotalMinutes));
             }
         }
 

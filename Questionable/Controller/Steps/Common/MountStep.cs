@@ -23,6 +23,8 @@ internal static class MountStep
         private bool _unmountTriggered;
         private int _tries;
         private const int MaxTries = 15;
+        private int _landTries;
+        private const int MaxLandTries = 20;
 
         protected override bool Start()
         {
@@ -52,6 +54,10 @@ internal static class MountStep
 
             if (!_unmountTriggered)
             {
+                // Above a roof or steep rock the game never lands.
+                if (++_landTries > MaxLandTries)
+                    throw new TaskException(_LE("Couldn't get off the mount"));
+
                 if (condition[ConditionFlag.InFlight])
                     gameFunctions.Unmount();
                 else

@@ -41,8 +41,8 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     // What is left can't be done and waiting didn't change that.
     public bool IsStuck => Entries.Any(x => !x.Finished) && Entries.All(x => x.Finished || x.Blocks >= MaxBlocks);
 
-    // Goals that come back tomorrow don't keep the others from starting over.
-    public bool CanRestart => Entries.Any(x => x.Finished) && Entries.All(x => x.Finished || x.IsDoneForNow);
+    // Goals that come back tomorrow or can't be done don't keep the others from starting over.
+    public bool CanRestart => Entries.Any(x => x.Finished) && Entries.All(x => x.Finished || x.IsDoneForNow || x.Blocks >= MaxBlocks);
 
     public DateTime? NextTry => Entries.Where(x => !x.Finished).Min(x => x.NotBefore);
 

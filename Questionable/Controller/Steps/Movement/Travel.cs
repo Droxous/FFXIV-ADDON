@@ -93,6 +93,7 @@ internal static class Travel
         private static readonly TimeSpan StrayLimit = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan ZoneLimit = TimeSpan.FromMinutes(12);
         private const float CloserBy = 5;
+        private static readonly TimeSpan TeleportSettle = TimeSpan.FromSeconds(1.5);
         private static readonly TimeSpan TeleportLimit = TimeSpan.FromSeconds(25);
         private const float NearbyRadius = 4;
         private static readonly MappingTheRealmIpc.MovementOptions WalkOptions = new() { UseMount = false, UseSprint = false };
@@ -158,6 +159,7 @@ internal static class Travel
         private bool _farTried;
         private DateTime? _teleportSince;
         private bool _teleportLoading;
+        private bool _teleportCast;
         private Vector3 _hangAt;
         private DateTime? _hangSince;
         private float _closest;
@@ -287,7 +289,7 @@ internal static class Travel
             TravelLadder.Limits limits = GetLimits();
             while (_ladder.Next(limits))
             {
-                if (_ladder.Current == ETravelTry.FromAetheryte && !TeleportInZone(Task.TerritoryId))
+                if (_ladder.Current == ETravelTry.FromAetheryte && !TeleportInZone(Task.TerritoryId, cast: false))
                     continue;
 
                 logger.LogWarning("The route to {Spot} failed, trying it another way ({Way}): {Reason}", _spot, _ladder.Current, reason);
@@ -295,6 +297,7 @@ internal static class Travel
                 if (_ladder.Current == ETravelTry.FromAetheryte)
                 {
                     _teleportSince = DateTime.Now;
+                    _teleportCast = false;
                     _teleportLoading = false;
                 }
 
@@ -306,7 +309,7 @@ internal static class Travel
         }
 
         // Starting over from an aetheryte also gets the player out of holes and off roofs.
-        private unsafe bool TeleportInZone(uint territoryId)
+        private unsafe bool TeleportInZone(uint territoryId, bool cast)
         {
             Telepo* telepo = Telepo.Instance();
             if (telepo == null || condition.Any(ConditionFlag.InCombat, ConditionFlag.Casting, ConditionFlag.BoundByDuty))
@@ -315,7 +318,7 @@ internal static class Travel
             telepo->UpdateAetheryteList();
             foreach (TeleportInfo info in telepo->TeleportList)
                 if (info.TerritoryId == territoryId && info.SubIndex == 0)
-                    return telepo->Teleport(info.AetheryteId, info.SubIndex);
+                    return !cast || telepo->Teleport(info.AetheryteId, info.SubIndex);
             return false;
         }
 
@@ -323,6 +326,22 @@ internal static class Travel
         {
             if (_teleportSince is not { } since)
                 return false;
+
+            // Moving would break the cast, and the character glides on a little after a stop.
+            if (!_teleportCast)
+            {
+                if (DateTime.Now - since < TeleportSettle || !EzThrottler.Throttle("Travel.Teleport", 1000))
+                    return true;
+                if (TeleportInZone(Task.TerritoryId, cast: true))
+                {
+                    _teleportCast = true;
+                    _teleportSince = DateTime.Now;
+                    return true;
+                }
+
+                if (DateTime.Now - since < TeleportLimit)
+                    return true;
+            }
 
             bool loading = condition.Any(ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
             _teleportLoading |= loading;
