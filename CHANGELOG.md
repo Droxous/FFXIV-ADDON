@@ -1,5 +1,7 @@
 - Bug fix: Melee jobs and tanks no longer stay at a distance and only throw things. When the combat plugin doesn't walk up to the enemy, the plugin does it after 1.5 seconds.
 - New feature: In fights outside of duties it uses Second Wind, Bloodbath and Rampart when your health gets low. In an emergency it also drinks the best healing potion in your bags, in quest battles too. You can turn the potions off in the settings.
+- New feature: It keeps allies alive in story fights. Enemies that attack an ally come before those that only stand nearby, and go first of all once the ally is below 60% health, as long as you are healthy enough yourself. Tanks also use Provoke. This works in quest battles too.
+- Bug fix: When a story fight fails with "Duty failed", the plugin notices after 10 seconds, steps out of the area, starts the fight again and helps the others from the beginning. Before, it stood there for minutes.
 - Improvement: It rests until your health is back before it starts a quest's fight.
 - Improvement: When you are defeated, the run log says by which enemies, how long the fight took and how long you were too far away to attack.
 - Improvement: All the fixes from Questionable 16.1.0.5 are in, fitted to the route recovery of this plugin:

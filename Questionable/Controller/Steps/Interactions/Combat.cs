@@ -208,17 +208,43 @@ internal static class Combat
     internal sealed class Executor
     (
         CombatController combatController,
-        IQuestGameState gameState) : TaskExecutor<Task>
+        IQuestGameState gameState,
+        MovementController movementController,
+        GameFunctions gameFunctions,
+        LostFights lostFights,
+        AllyCare allyCare,
+        RunLog runLog,
+        IObjectTable objectTable,
+        ICondition condition,
+        ILogger<Executor> logger) : TaskExecutor<Task>
     {
-        private CombatController.EStatus _status = CombatController.EStatus.NotStarted;
+        // Winning also takes the game a moment to notice.
+        private static readonly TimeSpan Grace = TimeSpan.FromSeconds(10);
+        // More enemies may still be coming, and walking away would lose the fight.
+        private static readonly TimeSpan LongGrace = TimeSpan.FromSeconds(30);
 
-        protected override bool Start() => combatController.Start(Task.CombatData);
+        private CombatController.EStatus _status = CombatController.EStatus.NotStarted;
+        private DateTime? _quietSince;
+        private StepOut? _stepOut;
+
+        protected override bool Start()
+        {
+            (_quietSince, _stepOut) = (null, null);
+            Task.CombatData.IsCareful = lostFights.Count(Task.CombatData.ElementId, Task.CombatData.Sequence) > 0;
+            return combatController.Start(Task.CombatData);
+        }
 
         public override ETaskResult Update()
         {
+            if (_stepOut is { } stepOut)
+                return Leave(stepOut);
+
             _status = combatController.Update();
             if (_status != CombatController.EStatus.Complete)
+            {
+                _quietSince = null;
                 return ETaskResult.StillRunning;
+            }
 
             if (QuestWorkUtils.HasCompletionFlags(Task.CompletionFlags) &&
                 Task.CombatData.ElementId is QuestId questId)
@@ -230,15 +256,82 @@ internal static class Combat
                 if (QuestWorkUtils.Matches(Task.CompletionFlags, questWork))
                     return ETaskResult.TaskComplete;
 
-                return ETaskResult.StillRunning;
+                return CheckLoss();
             }
 
             if (Task.IsLastStep)
-                return ETaskResult.StillRunning;
+                return CheckLoss();
 
             combatController.Stop("Combat task complete");
             return ETaskResult.TaskComplete;
         }
+
+        // The fight is over, but the quest didn't go on.
+        private ETaskResult CheckLoss()
+        {
+            if (Task.CombatData.ElementId is not { } quest || !CanStartAgain(Task.CombatData.SpawnType))
+                return ETaskResult.StillRunning;
+
+            DateTime now = DateTime.Now;
+            if (_quietSince == null || combatController.HasEnemy || movementController.IsPathRunning || gameFunctions.IsOccupied() ||
+                condition.Any(ConditionFlag.InCombat, ConditionFlag.Unconscious, ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78))
+                _quietSince = now;
+            // Someone who already fought the ambush on the way has to come in again too.
+            bool lost = combatController.WasLost;
+            if (now - _quietSince < (lost ? Grace : LongGrace))
+                return ETaskResult.StillRunning;
+
+            bool byArea = Task.CombatData.SpawnType == EEnemySpawnType.AutoOnEnterArea;
+            if (!lost && !byArea)
+                return ETaskResult.StillRunning;
+
+            int sequence = Task.CombatData.Sequence;
+            if (lostFights.Count(quest, sequence) >= LostFights.Max)
+                return lost ? throw new TaskException(_LE("The fight was lost {0} times.", LostFights.Max)) : ETaskResult.StillRunning;
+
+            int count = lostFights.Add(quest, sequence);
+            logger.LogWarning("The fight ended without progress ({Count}/{Max}), lost: {Lost}, fallen: {Fallen}", count, LostFights.Max, lost, allyCare.Fallen);
+            runLog.Add(ERunEvent.Retry, Describe(lost, allyCare.Fallen));
+            combatController.Stop("Fight lost");
+            if (!byArea || objectTable[0] is not { } player)
+                return ETaskResult.RetryStep;
+
+            _stepOut = new(player.Position);
+            return ETaskResult.StillRunning;
+        }
+
+        // These fights only start when someone walks in.
+        private ETaskResult Leave(StepOut stepOut)
+        {
+            if (movementController.IsPathRunning)
+                return ETaskResult.StillRunning;
+            if (objectTable[0] is not { } player || stepOut.Next(player.Position) is not { } place)
+                return ETaskResult.RetryStep;
+
+            try
+            {
+                movementController.NavigateTo(EMovementType.Combat, dataId: null, place, new()
+                {
+                    StopDistance = 10,
+                    VerticalStopDistance = float.MaxValue,
+                    Optional = true,
+                });
+            }
+            catch (MovementController.PathfindingException e)
+            {
+                logger.LogInformation(e, "Can't step out to {Place}", place);
+            }
+
+            return ETaskResult.StillRunning;
+        }
+
+        internal static string Describe(bool lost, string? fallen) =>
+            !lost ? _L("The fight was over, but the quest didn't go on. Starting it again.")
+            : fallen != null ? _LF("The fight was lost, probably because {0} was defeated. Trying again, and helping the others first.", fallen)
+            : _L("The fight was lost. Trying again.");
+
+        internal static bool CanStartAgain(EEnemySpawnType type) => type is EEnemySpawnType.AutoOnEnterArea or EEnemySpawnType.AfterInteraction
+            or EEnemySpawnType.AfterItemUse or EEnemySpawnType.AfterAction or EEnemySpawnType.AfterEmote;
 
         public override bool ShouldInterruptOnDamage() => false;
     }

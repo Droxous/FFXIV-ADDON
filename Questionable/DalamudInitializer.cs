@@ -9,6 +9,7 @@ internal sealed class DalamudInitializer : IDisposable
     private readonly ConfigurationLocalization _configurationLocalization;
     private readonly ConfigWindow _configWindow;
     private readonly FightCare _fightCare;
+    private readonly AllyCare _allyCare;
     private readonly IFramework _framework;
     private readonly ILogger<DalamudInitializer> _logger;
     private readonly MapsAhead _mapsAhead;
@@ -32,6 +33,7 @@ internal sealed class DalamudInitializer : IDisposable
         MovementController movementController,
         MapsAhead mapsAhead,
         FightCare fightCare,
+        AllyCare allyCare,
         WindowSystem windowSystem,
         OneTimeSetupWindow oneTimeSetupWindow,
         QuestWindow questWindow,
@@ -59,6 +61,7 @@ internal sealed class DalamudInitializer : IDisposable
         _movementController = movementController;
         _mapsAhead = mapsAhead;
         _fightCare = fightCare;
+        _allyCare = allyCare;
         _windowSystem = windowSystem;
         _oneTimeSetupWindow = oneTimeSetupWindow;
         _questWindow = questWindow;
@@ -120,6 +123,7 @@ internal sealed class DalamudInitializer : IDisposable
         _questController.Update();
         _mapsAhead.Update();
         _fightCare.Update();
+        _allyCare.Update();
 
         try
         {

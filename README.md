@@ -61,6 +61,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
 - It looks after itself in fights: walks up to the enemy when the combat plugin doesn't, uses healing skills and potions from your bags, and rests before a quest's fight.
+- It protects the people who fight along in the story, and starts a failed fight again.
 - It gets out of standing still: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in.
 - After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
 - `/tireless log` shows what went wrong during the night and what was done about it.
@@ -145,6 +146,7 @@ These parts depend on things that can only be checked in the game:
 - **Aetherytes** and **Buy items:** buying with rarer currencies above all.
 - **Invisible walls:** how quickly they are noticed and how well it gets around them.
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
+- **Keeping allies alive:** fighting whoever attacks them, and starting a failed fight again.
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, and resting before a fight.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time, and 439 routes that are made from the game's own data. Their quests show a comment that says so.

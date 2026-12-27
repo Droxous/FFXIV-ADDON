@@ -27,6 +27,8 @@ internal sealed class CombatController : IDisposable
     // Above what any enemy that doesn't fight gets.
     private const int EnmityPriority = 125;
     private const int AttackerPriority = 150;
+    // Attacks someone who needs help.
+    private const int ThreatPriority = 300;
     internal static readonly TimeSpan CountWait = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan DistanceEvery = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan AmbushWait = TimeSpan.FromSeconds(15);
@@ -56,6 +58,7 @@ internal sealed class CombatController : IDisposable
     private bool _noTargetLogged;
     private readonly FightWatch _fightWatch = new();
     private readonly ReachWatch _reachWatch = new();
+    private readonly LossWatch _lossWatch = new();
 
     public CombatController(
         IEnumerable<ICombatModule> combatModules,
@@ -91,6 +94,10 @@ internal sealed class CombatController : IDisposable
 
     public bool IsRunning => _currentFight != null;
     public bool IsOutOfReach => _reachWatch.IsOut;
+    public bool IsCareful => _currentFight?.Data.IsCareful == true;
+    // Only once the fight is over.
+    public bool WasLost => _lossWatch.IsLost;
+    public bool HasEnemy => _targetManager.Target is IBattleNpc { IsDead: false };
 
     private static readonly Dictionary<ECombatModule, (string Name, string InternalName)> CombatPlugins = new()
     {
@@ -171,6 +178,7 @@ internal sealed class CombatController : IDisposable
             _noTargetLogged = false;
             _fightWatch.Begin();
             _reachWatch.Begin();
+            _lossWatch.Begin();
             ResetTracking();
             _pendingCleanup = null;
             return true;
@@ -210,6 +218,7 @@ internal sealed class CombatController : IDisposable
         if (_currentFight == null)
             return EStatus.Complete;
         CountKillOfLastTarget();
+        NoteEnemies();
         if (LookAround(_currentFight))
             return EStatus.Moving;
 
@@ -288,6 +297,16 @@ internal sealed class CombatController : IDisposable
         }
 
         return EStatus.InCombat;
+    }
+
+    private void NoteEnemies()
+    {
+        if (!EzThrottler.Throttle("Combat.NoteEnemies", 200))
+            return;
+
+        foreach (IBattleNpc enemy in _objectTable.OfType<IBattleNpc>())
+            if (enemy.IsDead || _condition[ConditionFlag.InCombat] && GetRawKillPriority(enemy).Priority > 0)
+                _lossWatch.See(enemy.GameObjectId, enemy.IsDead);
     }
 
     internal enum EKill
@@ -453,7 +472,8 @@ internal sealed class CombatController : IDisposable
             Distance = Vector3.Distance(x.Position, playerPosition.Value)
         })
             .Where(x => x.Priority > (attackersOnly ? EnmityPriority - 1 : 0))
-            .OrderByDescending(x => x.Priority >= EnmityPriority)
+            .OrderByDescending(x => x.Priority >= ThreatPriority)
+            .ThenByDescending(x => x.Priority >= EnmityPriority)
             .ThenBy(x => x.Distance)
             .ThenByDescending(x => x.Priority)
             .Select(x => x.GameObject)
@@ -468,6 +488,14 @@ internal sealed class CombatController : IDisposable
 
         if (gameObject is IBattleNpc battleNpc && battleNpc.StatusFlags.HasFlag(StatusFlags.InCombat))
         {
+            // Guards fight all kinds of enemies around the world.
+            if (_currentFight?.Data.SpawnType != EEnemySpawnType.OverworldEnemies &&
+                (rawPriority > 0 || ((GameObject*)gameObject.Address)->NamePlateIconId != 0) &&
+                Allies.VictimOf(gameObject) is { } ally && _objectTable[0] is ICharacter player)
+                return Allies.NeedHelp(Allies.HealthOf(ally), Allies.HealthOf(player), IsCareful)
+                    ? (rawPriority.Value + ThreatPriority, reason + "/" + "Threat")
+                    : (rawPriority.Value + EnmityPriority, reason + "/" + "Attacks an ally");
+
             if (gameObject.TargetObjectId == _objectTable[0]?.GameObjectId)
                 return (rawPriority.Value + AttackerPriority, reason + "/" + "Targeted");
 
@@ -869,6 +897,8 @@ internal sealed class CombatController : IDisposable
         public Vector3? SearchFrom { get; init; }
         // Fights back, but starts nothing new.
         public bool AttackersOnly { get; set; }
+        // This fight was lost before.
+        public bool IsCareful { get; set; }
 
         public HashSet<int> CompletedComplexDatas { get; } = [];
     }

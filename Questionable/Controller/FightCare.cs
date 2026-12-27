@@ -118,7 +118,7 @@ internal sealed class FightCare(
         return wanted;
     }
 
-    private static bool IsTank(Job job) => job is Job.GLA or Job.PLD or Job.MRD or Job.WAR or Job.DRK or Job.GNB;
+    internal static bool IsTank(Job job) => job is Job.GLA or Job.PLD or Job.MRD or Job.WAR or Job.DRK or Job.GNB;
 
     private static bool IsMelee(Job job) =>
         job is Job.PGL or Job.MNK or Job.LNC or Job.DRG or Job.ROG or Job.NIN or Job.SAM or Job.RPR or Job.VPR;
