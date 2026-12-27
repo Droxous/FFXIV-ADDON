@@ -11,8 +11,8 @@ internal sealed class TravelLadder(ETravelTry? remembered)
 
     private static readonly ETravelTry[] Order =
     [
-        ETravelTry.Normal, ETravelTry.Again, ETravelTry.OnGround, ETravelTry.OtherTarget, ETravelTry.NoShortcuts,
-        ETravelTry.Nearby, ETravelTry.FromAetheryte,
+        ETravelTry.Normal, ETravelTry.NoJumps, ETravelTry.Again, ETravelTry.OnGround, ETravelTry.OtherTarget,
+        ETravelTry.NoShortcuts, ETravelTry.Nearby, ETravelTry.FromAetheryte,
     ];
 
     private readonly HashSet<ETravelTry> _tried = [remembered ?? ETravelTry.Normal];
@@ -46,12 +46,13 @@ internal sealed class TravelLadder(ETravelTry? remembered)
 
     // The spot is only worth remembering when the usual way didn't work.
     internal static bool WorthLearning(ETravelTry way) =>
-        way is ETravelTry.OnGround or ETravelTry.OtherTarget or ETravelTry.NoShortcuts or ETravelTry.Nearby;
+        way is ETravelTry.NoJumps or ETravelTry.OnGround or ETravelTry.OtherTarget or ETravelTry.NoShortcuts or ETravelTry.Nearby;
 
     internal static TimeSpan WaitBefore(ETravelTry way) => TimeSpan.FromSeconds(way == ETravelTry.Again ? 4 : 1.5);
 
     internal static MovementOptions? Apply(ETravelTry way, MovementOptions? options) => way switch
     {
+        ETravelTry.NoJumps => (options ?? new()) with { UseJumps = false },
         ETravelTry.OnGround => (options ?? new()) with { UseFlight = false },
         ETravelTry.NoShortcuts => (options ?? new()) with { UseAethernet = false, UseWarps = false, UseChocoboPorter = false },
         _ => options,
