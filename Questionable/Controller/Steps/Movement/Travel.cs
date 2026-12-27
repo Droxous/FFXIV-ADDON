@@ -93,6 +93,10 @@ internal static class Travel
         private static readonly TimeSpan StrayLimit = TimeSpan.FromMinutes(3);
         private static readonly TimeSpan ZoneLimit = TimeSpan.FromMinutes(12);
         private const float CloserBy = 5;
+        // Another plugin's route goes first, but not for ever.
+        private static readonly TimeSpan BlockLimit = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan CancelPause = TimeSpan.FromMinutes(1);
+        private const int MaxCancels = 5;
         private static readonly TimeSpan TeleportSettle = TimeSpan.FromSeconds(1.5);
         private static readonly TimeSpan TeleportLimit = TimeSpan.FromSeconds(25);
         private const float NearbyRadius = 4;
@@ -166,6 +170,9 @@ internal static class Travel
         private float _closest;
         private DateTime _closerAt;
         private DateTime _cancelledAt;
+        private int _cancels;
+        private DateTime? _blockedSince;
+        private bool _atTeleport;
 
         protected override bool Start()
         {
@@ -182,6 +189,9 @@ internal static class Travel
             _stoodAt = null;
             _spots = null;
             _cancelledAt = DateTime.MinValue;
+            _cancels = 0;
+            _blockedSince = null;
+            _atTeleport = false;
             _missingSince = null;
             _farTried = false;
             _teleportSince = null;
@@ -268,6 +278,7 @@ internal static class Travel
             _standing = false;
             _waiting = true;
             _hangSince = null;
+            _blockedSince = null;
             walls.Reset();
             StartMeasuring();
             _readyAfter = DateTime.Now + settle;
@@ -279,7 +290,8 @@ internal static class Travel
                 gameFunctions.IsMountOrSprintBlocked() || gameFunctions.HasStatus(EStatus.Guise);
             return new(Task.DataId != null, Task.Position != null && !Task.Walk, clientState.TerritoryType == Task.TerritoryId,
                 MayTeleport: !tied && !condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty),
-                MayFly: !tied && !configuration.Advanced.NeverFly && GameFunctions.IsFlyingUnlocked(Task.TerritoryId));
+                MayFly: !tied && !configuration.Advanced.NeverFly && GameFunctions.IsFlyingUnlocked(Task.TerritoryId),
+                AtTeleport: _atTeleport);
         }
 
         private bool TryOtherWay(string reason)
@@ -394,6 +406,29 @@ internal static class Travel
                 (_closest, _closerAt) = (gap, DateTime.Now);
             return IsStray(here && Goal != null, DateTime.Now - _closerAt);
         }
+
+        private bool IsBlocked()
+        {
+            _blockedSince = mappingTheRealm.WaitsForOthers() ? _blockedSince ?? DateTime.Now : null;
+            return configuration.Recovery.Enabled && DateTime.Now - _blockedSince > BlockLimit;
+        }
+
+        // Planning again after a failed teleport still belongs to it.
+        internal static bool FailsAtTeleport(bool before, string? status) => status switch
+        {
+            MappingTheRealmIpc.AtTeleport => true,
+            null or "Idle" or "Planning" or "Pathfinding" or "WaitingForMesh" => before,
+            _ => false,
+        };
+
+        // A loading screen, a reload of MappingTheRealm or another part of this plugin can cancel a route, too.
+        private bool CancelledByPlayer() =>
+            mappingTheRealm.IsReady() && clientState.IsLoggedIn && !mappingTheRealm.StoppedWithin(TimeSpan.FromSeconds(3)) &&
+            !condition.Any(ConditionFlag.Unconscious, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
+
+        // Another plugin can't be told apart from the player, so only a second time in a row counts as the player's wish.
+        internal static bool GoesOnAfterCancel(bool byPlayer, TimeSpan sinceLast, int cancels) =>
+            byPlayer ? sinceLast > CancelPause : cancels < MaxCancels;
 
         internal static bool IsStray(bool knowsGoal, TimeSpan noCloser) => noCloser > (knowsGoal ? StrayLimit : ZoneLimit);
 
@@ -652,6 +687,7 @@ internal static class Travel
             if (clientState.TerritoryType != _zone)
             {
                 _zone = clientState.TerritoryType;
+                _atTeleport = false;
                 StartMeasuring();
                 // A restart here cancelled MappingTheRealm's next aethernet step.
                 if (KeepsRoute(_route is { IsCompleted: false }, mappingTheRealm.IsOwnRouteRunning()))
@@ -686,9 +722,17 @@ internal static class Travel
             if (_following)
                 return FollowLeader();
 
+            if (IsBlocked())
+            {
+                string blocker = mappingTheRealm.WaitingText();
+                mappingTheRealm.Stop();
+                throw new TaskException(_LE("Waited {0} minutes to travel: {1}", BlockLimit.TotalMinutes, blocker));
+            }
+
             if (mappingTheRealm.IsOwnRouteRunning())
             {
                 _started = true;
+                _atTeleport = FailsAtTeleport(_atTeleport, mappingTheRealm.GetStatus());
                 WallWatch.EResult wall = walls.Update();
                 if (wall == WallWatch.EResult.Avoided)
                 {
@@ -779,12 +823,15 @@ internal static class Travel
                 throw new TaskException(_LE("MappingTheRealm couldn't reach {0} ({1}): {2}", TerritoryData.GetNameAndId(Task.TerritoryId),
                     Call, faulted.Exception!.GetBaseException().Message));
 
-            // Another plugin or a reload can cancel it too, so only a second time in a row counts as the player's wish.
-            if (_route is { IsCanceled: true } && configuration.Recovery.Enabled && DateTime.Now - _cancelledAt > TimeSpan.FromMinutes(1))
+            if (_route is { IsCanceled: true } && configuration.Recovery.Enabled && CancelledByPlayer() is var byPlayer &&
+                GoesOnAfterCancel(byPlayer, DateTime.Now - _cancelledAt, _cancels))
             {
-                _cancelledAt = DateTime.Now;
-                logger.LogWarning("The route was cancelled, starting it once more");
-                Restart(TimeSpan.FromSeconds(3));
+                if (byPlayer)
+                    _cancelledAt = DateTime.Now;
+                else
+                    _cancels++;
+                logger.LogWarning("The route was cancelled{Cause}, starting it once more", byPlayer ? "" : " without the player");
+                Restart(TimeSpan.FromSeconds(mappingTheRealm.IsReady() ? 3 : 10));
                 return ETaskResult.StillRunning;
             }
 
@@ -851,6 +898,7 @@ internal static class Travel
         internal static string WayName(ETravelTry way) => way switch
         {
             ETravelTry.NoJumps => _L("without jumps"),
+            ETravelTry.NoTeleport => _L("without a teleport"),
             ETravelTry.OnGround => _L("without flying"),
             ETravelTry.OtherTarget => _L("by its other known position"),
             ETravelTry.NoShortcuts => _L("without aethernet or shortcuts"),

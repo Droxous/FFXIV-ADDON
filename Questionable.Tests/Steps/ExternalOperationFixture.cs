@@ -49,7 +49,7 @@ internal sealed class ExternalOperationFixture : IDisposable
         Feesh = new(NullLogger<FeeshIpc>.Instance, Fishing, Framework);
         AutoDuty = new();
         BossMod = new(new Configuration(), null!, Substitute.For<ICommandManager>(), NullLogger<BossModIpc>.Instance, Substitute.For<IChatGui>());
-        MappingTheRealm = new(NullLogger<MappingTheRealmIpc>.Instance, new Configuration());
+        MappingTheRealm = new(Substitute.For<Dalamud.Plugin.IDalamudPluginInterface>(), NullLogger<MappingTheRealmIpc>.Instance, new Configuration());
         Movement = new(MappingTheRealm, Client, null!, null!, Objects,
             Framework, new Lazy<OperationCoordinator>(() => Coordinator!),
             new WallWatch(new(file: null, mappingTheRealm: null, NullLogger<WallMemory>.Instance), new(), MappingTheRealm, Client, Objects, Condition, null!, null!,

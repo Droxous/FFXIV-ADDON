@@ -8,7 +8,8 @@ namespace Questionable.Tests.Steps;
 
 public sealed class TravelLadderTests
 {
-    private static readonly TravelLadder.Limits Free = new(HasId: true, HasPosition: true, InZone: true, MayTeleport: true, MayFly: true);
+    private static readonly TravelLadder.Limits Free = new(HasId: true, HasPosition: true, InZone: true, MayTeleport: true, MayFly: true,
+        AtTeleport: true);
 
     private static List<ETravelTry> Climb(TravelLadder.Limits limits, ETravelTry? remembered = null)
     {
@@ -27,6 +28,17 @@ public sealed class TravelLadderTests
     public void QuestMount_NeverFliesOrTeleports() =>
         Assert.Equal([ETravelTry.Normal, ETravelTry.NoJumps, ETravelTry.Again, ETravelTry.OtherTarget, ETravelTry.Nearby],
             Climb(Free with { MayTeleport = false, MayFly = false }));
+
+    [Fact]
+    public void WorkingTeleport_IsKept() =>
+        Assert.DoesNotContain(ETravelTry.NoTeleport, Climb(Free with { AtTeleport = false }));
+
+    [Fact]
+    public void NoTeleport_IsNotRemembered()
+    {
+        Assert.False(TravelLadder.Apply(ETravelTry.NoTeleport, null)!.UseAetherytes);
+        Assert.False(TravelLadder.WorthLearning(ETravelTry.NoTeleport));
+    }
 
     [Fact]
     public void OtherZone_NoAetheryteRestart() =>

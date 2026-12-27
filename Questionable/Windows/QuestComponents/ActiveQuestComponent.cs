@@ -284,7 +284,7 @@ internal sealed partial class ActiveQuestComponent
     private (string Text, bool Busy) StepState(QuestStep? step)
     {
         if (movementController.IsPathRunning && mappingTheRealm.WaitsForOthers())
-            return (MappingTheRealmIpc.WaitingText, true);
+            return (mappingTheRealm.WaitingText(), true);
         if (combatController.IsRunning)
             return (_L("In combat"), true);
         if (questController.CurrentTaskState is { Length: > 0 } taskState)

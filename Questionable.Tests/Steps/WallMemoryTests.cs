@@ -74,6 +74,28 @@ public sealed class WallMemoryTests : IDisposable
         Assert.True(pinned);
     }
 
+    // Tireless Navigation needs up to 21 seconds, and leaves the spot for a moment at least every 16.
+    [Theory]
+    [InlineData(true, 16, false)]
+    [InlineData(true, 21, true)]
+    [InlineData(false, 8, true)]
+    public void WalkingBackItself_GetsMoreTime(bool walksBack, int seconds, bool expected)
+    {
+        TestClock clock = new();
+        IdleWatch watch = new(clock, WallWatch.PinnedRadius);
+        watch.Update(this, Vector3.Zero, busy: false, WallWatch.Limit(walksBack));
+        clock.Advance(TimeSpan.FromSeconds(seconds));
+        Assert.Equal(expected, watch.Update(this, Vector3.Zero, busy: false, WallWatch.Limit(walksBack)));
+    }
+
+    [Theory]
+    [InlineData(2, true, true)]
+    [InlineData(1, true, false)]
+    [InlineData(2, false, false)]
+    [InlineData(3, false, true)]
+    public void GivingUp_CountsAsStuck(int seconds, bool walksBack, bool expected) =>
+        Assert.Equal(expected, WallWatch.StoodStill(TimeSpan.FromSeconds(seconds), walksBack));
+
     [Theory]
     [InlineData(null, false)]
     [InlineData(2, true)]
