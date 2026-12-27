@@ -8,8 +8,9 @@
 - Feature: A run gets out of standing still by itself: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in and quest battles that never start.
 - Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
 - Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
+- Feature: The server info bar shows what is running. Click it for the quest window, right-click it for the run log.
 - Feature: At the end of a session, the run log sums up quests, duties, FATEs, levels and gil.
-- Feature: The run log (/tireless log) shows what went wrong and what was done about it.
+- Feature: The run log (/tireless log) shows what went wrong, where, and what was done about it.
 - Change: The plugin is called Tireless and takes over your Questionable settings the first time. It can't run next to Questionable.
 - Change: All quest paths come with the plugin, so nothing has to be downloaded before the first run.
 - Removed: Quest reports are no longer sent to Questionable's server.
