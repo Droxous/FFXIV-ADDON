@@ -1315,13 +1315,15 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         FinishDailies(false);
         Configuration.EEndAction? endAction = EndActionOnce;
         (bool, bool, bool, bool) stops = (StopAfterCurrentQuest, StopAfterNextAccept, StopBeforeTeleport, StopAfterAttune);
-        QuestProgress? at = KeepsGoing != null && AutomationType == EAutomationType.Automatic && SimulatedQuest == null
-            ? CurrentQuest
+        bool wasSingle = AutomationType is EAutomationType.SingleQuestA or EAutomationType.SingleQuestB;
+        QuestProgress? at = KeepsGoing == null || SimulatedQuest != null ? null
+            : AutomationType == EAutomationType.Automatic ? CurrentQuest
+            : wasSingle ? NextQuest ?? StartedQuest
             : null;
         RunStop run = new(policyReason ?? label, _lastFailure is { } failure ? TaskException.ShownText(failure) : null,
             at?.Quest.Id, at?.Sequence ?? 0, finished,
             ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure),
-            NeedsPlayer: _lastFailure is NeedsPlayerException);
+            NeedsPlayer: _lastFailure is NeedsPlayerException, wasSingle, at?.Redo ?? false);
         _lastFailure = null;
         _stepRetries?.Reset();
         bool idle = finished && !StartedAnyTask && !ContinuesRun;
@@ -1363,7 +1365,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         }
         _lastTaskUpdate = DateTime.Now;
 
-        bool goesOn = !pass && wasAutomatic && !wasDailies && KeepsGoing?.Invoke(run) == true;
+        bool goesOn = !pass && (wasAutomatic || wasSingle) && !wasDailies && KeepsGoing?.Invoke(run) == true;
         if (goesOn)
         {
             EndActionOnce = endAction;

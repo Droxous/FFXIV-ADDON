@@ -125,4 +125,15 @@ public sealed class KeepPolicyTests
         _clock.Advance(TimeSpan.FromMinutes(4));
         Assert.True(watch.Update(task, new(5, 0, 0), busy: false, limit));
     }
+
+    [Fact]
+    public void SingleQuest_TriesThreeTimes()
+    {
+        Assert.NotNull(RunKeeper.SingleWait(EStopCause.Problem, 0));
+        Assert.True(RunKeeper.SingleWait(EStopCause.Problem, 2) > RunKeeper.SingleWait(EStopCause.Problem, 0));
+        Assert.Null(RunKeeper.SingleWait(EStopCause.Problem, 3));
+        Assert.Null(RunKeeper.SingleWait(EStopCause.Hopeless, 0));
+        Assert.Null(RunKeeper.SingleWait(EStopCause.Player, 0));
+        Assert.Null(RunKeeper.SingleWait(EStopCause.Finished, 0));
+    }
 }

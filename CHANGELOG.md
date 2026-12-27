@@ -9,6 +9,7 @@
 - Feature: A run gets out of standing still by itself: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in and quest battles that never start.
 - Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
 - Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
+- Feature: A run of a single quest carries on after a problem too, up to three times for each part of the quest.
 - Feature: The server info bar shows what is running. Click it for the quest window, right-click it for the run log.
 - Feature: At the end of a session, the run log sums up quests, duties, FATEs, levels and gil.
 - Feature: The run log (/tireless log) shows what went wrong, where, and what was done about it.

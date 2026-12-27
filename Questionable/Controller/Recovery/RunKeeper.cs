@@ -12,6 +12,7 @@ internal sealed class RunKeeper : IDisposable
 {
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan FightLimit = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan[] SingleWaits = [TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(3)];
     private static readonly TimeSpan ConfirmAfter = TimeSpan.FromSeconds(90);
     private const string LoggedOut = "Logged out";
     private static readonly HashSet<string> PlayerStops =
@@ -50,6 +51,9 @@ internal sealed class RunKeeper : IDisposable
     private Vector3 _manualAt;
     private bool _nudged;
     private bool _stoppedAgain;
+    private RunStop? _single;
+    private Func<Quest?>? _singleChain;
+    private int _singleTries;
 
     public RunKeeper(QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         OperationCoordinator operations, MovementController movement, MappingTheRealmIpc mappingTheRealm, Configuration configuration,
@@ -126,6 +130,7 @@ internal sealed class RunKeeper : IDisposable
     private void End(string text)
     {
         _resumeAt = null;
+        _single = null;
         _policy.Reset();
         _runLog.Add(ERunEvent.Stopped, text);
         // Ends a character list that was waiting on this run.
@@ -136,6 +141,7 @@ internal sealed class RunKeeper : IDisposable
     {
         string text = _L("Logged out while waiting to carry on");
         _resumeAt = null;
+        _single = null;
         _policy.Reset();
         _runLog.Add(ERunEvent.Stopped, text);
         _stopPolicy.ApplyLoggedOut(text);
@@ -150,6 +156,10 @@ internal sealed class RunKeeper : IDisposable
     private bool OnStop(RunStop stop)
     {
         _stoppedAgain = true;
+        if (stop.Single)
+            return OnSingleStop(stop);
+
+        _single = null;
         Configuration.RecoveryConfiguration settings = _configuration.Recovery;
         EStopCause cause = CauseOf(stop.Reason, stop.Finished, stop.ByPlayer, stop.NeedsPlayer);
         if (stop is { Reason: LoggedOut, ByPlayer: false } && settings.Enabled && WaitsForLogin?.Invoke() == true)
@@ -210,6 +220,35 @@ internal sealed class RunKeeper : IDisposable
         return true;
     }
 
+    // Null: leave it stopped. Tries: earlier ones at this part of the quest.
+    internal static TimeSpan? SingleWait(EStopCause cause, int tries) =>
+        cause == EStopCause.Problem && tries < SingleWaits.Length ? SingleWaits[tries] : null;
+
+    private bool OnSingleStop(RunStop stop)
+    {
+        EStopCause cause = CauseOf(stop.Reason, stop.Finished, stop.ByPlayer, stop.NeedsPlayer);
+        if (cause == EStopCause.Hopeless && Missing.Length > 0)
+            cause = EStopCause.Problem;
+
+        _singleTries = _single is { } last && last.Quest == stop.Quest && last.Sequence == stop.Sequence ? _singleTries : 0;
+        _resumeAt = null;
+        _releaseSkipped = false;
+        if (!_configuration.Recovery.Enabled || !_questStarter.IsOwnRun || stop.Quest is not { } quest ||
+            SingleWait(cause, _singleTries) is not { } wait)
+        {
+            _single = null;
+            return false;
+        }
+
+        _singleTries++;
+        _single = stop;
+        _singleChain = _questController.NextInChain;
+        _runLog.Add(ERunEvent.Problem, _LF("Stopped at {0}: {1}", NameOf(quest), stop.Detail ?? stop.Reason));
+        Say(_LF("Carrying on by itself in {0} s. Press Stop to end the run.", (int)wait.TotalSeconds));
+        _resumeAt = DateTime.Now + wait;
+        return true;
+    }
+
     private void OnAutomationChanged(object? sender, AutomationEventArgs e)
     {
         _idle.Reset();
@@ -218,7 +257,15 @@ internal sealed class RunKeeper : IDisposable
         if (e.AutomationType == EAutomationType.Manual || _resuming)
             return;
 
+        // Going from the pickup to the quest itself isn't a new run.
+        if (_single is { } single && e.AutomationType != EAutomationType.Automatic && _questController.StartedQuest?.Quest.Id == single.Quest)
+        {
+            _resumeAt = null;
+            return;
+        }
+
         _resumeAt = null;
+        _single = null;
         _policy.Begin();
         if (e.AutomationType == EAutomationType.Automatic)
             _runLog.Add(ERunEvent.Started, _L("Run started"));
@@ -238,6 +285,13 @@ internal sealed class RunKeeper : IDisposable
                 _policy.Observe(quest.Quest.Id, quest.Sequence);
             WatchManualStep();
             WatchIdle();
+            return;
+        }
+
+        if (_questController.AutomationType != EAutomationType.Manual)
+        {
+            if (_questStarter.IsOwnRun)
+                WatchIdle();
             return;
         }
 
@@ -261,6 +315,7 @@ internal sealed class RunKeeper : IDisposable
     internal void Forget()
     {
         _resumeAt = null;
+        _single = null;
         _policy.Reset();
     }
 
@@ -296,18 +351,31 @@ internal sealed class RunKeeper : IDisposable
         try
         {
             _questController.ContinuesRun = true;
-            _questStarter.Start("Carry on");
+            if (_single is { } single)
+                ResumeSingle(single);
+            else
+                _questStarter.Start("Carry on");
         }
         finally
         {
             _resuming = false;
         }
 
-        if (_questController.AutomationType == EAutomationType.Automatic)
+        if (_questController.AutomationType != EAutomationType.Manual)
             _runLog.Add(ERunEvent.Resumed, _L("Carried on"));
         else if (!_stoppedAgain)
             // Something still blocks a start, such as a plugin that hasn't finished.
             _resumeAt = DateTime.Now.AddMinutes(1);
+    }
+
+    private void ResumeSingle(RunStop single)
+    {
+        if (!_questRegistry.TryGetQuest(single.Quest!, out Quest? quest))
+            return;
+
+        _questController.SetNextQuest(quest, single.Redo);
+        if (_questStarter.StartSingleQuest("Carry on") && _singleChain != null)
+            _questController.NextInChain = _singleChain;
     }
 
     // A lost reply from AutoDuty or Artisan otherwise waits for a click that nobody makes at night.
