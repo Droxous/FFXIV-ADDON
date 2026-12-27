@@ -1,1 +1,3 @@
-- Bug fix: After a fight, talking to someone for a quest waits until the game has ended combat. If the game still refuses, the talk is tried again instead of counting as done.
+- Bug fix: A shortcut that doesn't work, such as a jump over a rope or onto planks, is no longer tried again and again. After a few seconds the route goes on without jumps, and Tireless remembers that for this place.
+- Bug fix: Hopping at the same place counts as being stuck.
+- Bug fix: A blocked spot is still avoided when the next try starts, also if the last one never arrived.

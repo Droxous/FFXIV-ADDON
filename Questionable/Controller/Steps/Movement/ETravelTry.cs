@@ -6,6 +6,7 @@ namespace Questionable.Controller.Steps.Movement;
 internal enum ETravelTry
 {
     Normal,
+    NoJumps,
     Again,
     OnGround,
     OtherTarget,
