@@ -7,6 +7,8 @@ internal sealed record GoalRound(string Label)
 {
     public IReadOnlyList<ITask> Tasks { get; init; } = [];
     public Action? StartRun { get; init; }
+    // For a run: whether it did what it was for. Without it, the way the run stopped tells.
+    public Func<bool>? IsDone { get; init; }
     // Something on the side, which is no failure of the goal.
     public bool IsExtra { get; init; }
     public Action<bool>? Ended { get; init; }

@@ -394,7 +394,9 @@ internal sealed class QuestFunctions
         (info.AlliedSociety == EAlliedSociety.None ||
          catalog.TryGetQuest(questId, out Quest? quest) && CanQueueSociety(quest) && !NeedsPlayer(quest));
 
-    public bool NeedsPlayer(Quest quest) => NeedsPlayer(quest, autoSnipe?.IsReady == true);
+    public bool CanSnipe => autoSnipe?.IsReady == true;
+
+    public bool NeedsPlayer(Quest quest) => NeedsPlayer(quest, CanSnipe);
 
     // A daily that waits for the player would use up the allowance.
     internal static bool NeedsPlayer(Quest quest, bool autoSnipe) =>

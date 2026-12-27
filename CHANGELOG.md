@@ -1,6 +1,12 @@
-- Feature: A plan runs several goals in a row: quests, leveling a job, dungeons, FATEs, hunt bills, society dailies, custom deliveries, gathering and commands for other plugins. Open it with /tireless plan.
+- Feature: A plan runs several goals in a row: quests, leveling a job, dungeons, FATEs, hunt bills, side quests, society dailies, custom deliveries, gathering, crafting and commands for other plugins. Open it with /tireless plan.
 - Feature: When the story needs a higher level, the plan levels up in dungeons or FATEs first and then goes back to the story.
 - Feature: Runs keep going after a problem. Travel tries other ways, steps are done again, stopped runs start again, and quests that keep failing are skipped for a while.
+- Feature: The side quest goal unlocks dungeons, flying, jobs and more, together with the quests needed first.
+- Feature: Between rounds, a plan repairs, eats food, sends out retainers and hands in dungeon gear for seals when the bags fill up.
+- Feature: A run gets out of standing still by itself: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in and quest battles that never start.
+- Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
+- Feature: After a lost connection it can log in again and carry on. This is off at first, and needs Lifestream.
+- Feature: At the end of a session, the run log sums up quests, duties, FATEs, levels and gil.
 - Feature: The run log (/tireless log) shows what went wrong and what was done about it.
 - Change: The plugin is called Tireless and takes over your Questionable settings the first time. It can't run next to Questionable.
 - Change: All quest paths come with the plugin, so nothing has to be downloaded before the first run.

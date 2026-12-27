@@ -471,6 +471,8 @@ internal sealed class Configuration : IPluginConfiguration
         public int Minutes { get; set; }
         public string Command { get; set; } = string.Empty;
         public string EndCommand { get; set; } = string.Empty;
+        // Which side quests: a priority preset's id. Empty: any for the level.
+        public string Preset { get; set; } = Controller.PriorityPresets.BuiltInPrefix + Controller.PriorityPresets.DutyUnlocksKey;
     }
 
     internal sealed class JobGearConfiguration
