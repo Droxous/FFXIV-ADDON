@@ -168,6 +168,9 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         try
         {
             ApplySetting("Meta.Unsynced", (dutyMode == Duty.Mode.Regular).ToString());
+            // In playlist mode AutoDuty answers with the playlist's duty mode instead.
+            if (_ipc.GetConfig("Meta.AutoDutyModeEnum") is { Length: > 0 })
+                ApplySetting("Meta.AutoDutyModeEnum", "Looping");
             ApplySetting("Meta.DutyModeEnum", dutyMode.ToString());
             ApplySetting("DutyConfig.AutoExitDuty", "True");
             ApplySetting("DutyConfig.LootTreasure", loot.ToString());
@@ -344,14 +347,16 @@ internal sealed class AutoDutyState(TimeProvider? timeProvider = null)
 
     public bool BeginStop()
     {
+        // One that never got into the duty is still running, so it's told to stop too.
         bool canStop = HasOperation && ObservedRunning && _stopped == false &&
-            !NeedsConfirmation && !_observedStop && !_stopAttempted && !IsFinished;
+            !_observedStop && !_stopAttempted && !IsFinished;
         Abandon();
         _stoppingSince ??= _clock.GetTimestamp();
         if (canStop)
         {
             _stopAttempted = true;
-            SetStatus(ExternalOperationStatus.CancelRequested, _LE("Waiting for AutoDuty to stop"));
+            if (!NeedsConfirmation)
+                SetStatus(ExternalOperationStatus.CancelRequested, _LE("Waiting for AutoDuty to stop"));
         }
         return canStop;
     }

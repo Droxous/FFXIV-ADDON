@@ -46,6 +46,13 @@ internal sealed class RecoveryConfigComponent(
         }
 
         using (ImRaii.Disabled(!enabled))
+        using (QstWidgets.Section(_L("Lost connection")))
+            DrawCheck(_L("Log in again and carry on"),
+                () => Configuration.Recovery.LogBackIn,
+                value => Configuration.Recovery.LogBackIn = value,
+                _L("Needs Lifestream. Tries every few minutes for as long as set above. Stop the run before you log out yourself, or it brings you back."));
+
+        using (ImRaii.Disabled(!enabled))
         using (QstWidgets.Section(_L("Other plugins")))
             DrawCheck(_L("Go on when a plugin is idle but never reported back"),
                 () => Configuration.Recovery.ConfirmIdlePlugins,

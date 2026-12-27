@@ -23,8 +23,10 @@ internal sealed class Planner : IDisposable
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan RetryWait = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan SkippedQuestsWait = TimeSpan.FromMinutes(45);
-    private static readonly TimeSpan NoLevelingWait = TimeSpan.FromHours(1);
+    private static readonly TimeSpan BlockedWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(6);
+    private static readonly TimeSpan FightLimit = TimeSpan.FromMinutes(12);
+    private static readonly TimeSpan RoundLimit = TimeSpan.FromMinutes(75);
     private static readonly TimeSpan FinishQuestTime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LogoutLimit = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan RepeatWait = TimeSpan.FromMinutes(1);
@@ -57,6 +59,7 @@ internal sealed class Planner : IDisposable
     private StopEventArgs? _stop;
     private DateTime _startedAt;
     private DateTime _lastUpdate;
+    private DateTime _roundSince;
     private DateTime _nextTry;
     private DateTime? _loggedOutSince;
     private string? _announced;
@@ -126,7 +129,7 @@ internal sealed class Planner : IDisposable
         }
 
         _stopPolicy.CancelEnding();
-        _leveling.StartJob = JobLeveling.CurrentJob;
+        _leveling.Begin();
         Progress = new(_configuration.Plan.Goals);
         _entry = null;
         _round = null;
@@ -160,6 +163,7 @@ internal sealed class Planner : IDisposable
             return;
 
         PlanProgress.Finish(entry, _L("Skipped by you"));
+        _questController.StopAfterCurrentQuest = false;
         if (_phase is EPhase.Tasks or EPhase.Quests)
         {
             _phase = EPhase.Choosing;
@@ -189,6 +193,8 @@ internal sealed class Planner : IDisposable
         if (e.ByPlayer)
         {
             End(_L("Plan stopped by you"), ERunEvent.Stopped);
+            // Also ends a character list, which doesn't hear about it from a round's tasks.
+            _stopPolicy.Apply(QuestStopPolicy.UiStopReason, wasAutomatic: true);
             return;
         }
 
@@ -217,8 +223,8 @@ internal sealed class Planner : IDisposable
         if (!_clientState.IsLoggedIn)
         {
             _loggedOutSince ??= now;
-            if (now - _loggedOutSince > LogoutLimit)
-                End(_L("Plan stopped: logged out"), ERunEvent.Stopped);
+            if (now - _loggedOutSince > LogoutLimit && _runKeeper.WaitsForLogin?.Invoke() != true)
+                EndLoggedOut();
             return;
         }
 
@@ -226,18 +232,37 @@ internal sealed class Planner : IDisposable
         if (_phase != EPhase.Choosing && _entry != null)
             _entry.Worked += passed;
 
-        switch (_phase)
+        try
         {
-            case EPhase.Choosing:
-                Choose(now);
-                break;
-            case EPhase.Tasks:
-                WatchTasks(now);
-                break;
-            case EPhase.Quests:
-                WatchQuests(now);
-                break;
+            switch (_phase)
+            {
+                case EPhase.Choosing:
+                    Choose(now);
+                    break;
+                case EPhase.Tasks:
+                    WatchTasks(now);
+                    break;
+                case EPhase.Quests:
+                    WatchQuests(now);
+                    break;
+            }
         }
+        catch (Exception e)
+        {
+            // One broken goal must not keep the others from running.
+            _logger.LogError(e, "Plan error in {Phase}", _phase);
+            if (_entry is { } entry)
+                Fail(entry, e.Message);
+            else
+                _nextTry = now + RetryWait;
+        }
+    }
+
+    internal void EndLoggedOut()
+    {
+        string text = _L("Plan stopped: logged out");
+        End(text, ERunEvent.Stopped);
+        _stopPolicy.ApplyLoggedOut(text);
     }
 
     private void Choose(DateTime now)
@@ -254,7 +279,9 @@ internal sealed class Planner : IDisposable
 
         if (Progress!.FailingSince is { } since && now - since > TimeSpan.FromHours(Math.Clamp(_configuration.Recovery.GiveUpHours, 1, 24)))
         {
-            Finish(_LF("Plan gave up: nothing worked for {0} hours", _configuration.Recovery.GiveUpHours), finished: false);
+            Finish(_LF("Plan gave up: nothing worked for {0} hours", _configuration.Recovery.GiveUpHours),
+                // The next character may have more luck.
+                finished: _stopPolicy.IsListRun);
             return;
         }
 
@@ -266,13 +293,14 @@ internal sealed class Planner : IDisposable
 
         if (Progress.Next(now) is not { } entry)
         {
-            if (!Progress.AllFinished)
-                return;
-            if (!_configuration.Plan.Loop)
+            if (!_configuration.Plan.Loop && (Progress.AllFinished || Progress.IsStuck))
             {
-                Finish(_L("Plan done"), finished: true);
+                Finish(Progress.IsStuck ? _L("Plan done, except for goals that can't be done right now") : _L("Plan done"), finished: true);
                 return;
             }
+
+            if (!Progress.CanRestart)
+                return;
 
             Progress.Restart();
             _nextTry = now + RepeatWait;
@@ -280,6 +308,7 @@ internal sealed class Planner : IDisposable
         }
 
         _entry = entry;
+        entry.IsDoneForNow = false;
         if (entry.IsLimitReached)
         {
             Done(entry, _L("Done"), until: null);
@@ -307,8 +336,9 @@ internal sealed class Planner : IDisposable
                 Done(entry, check.Note, check.Until);
                 return;
             case GoalCheck.EState.Blocked:
-                PlanProgress.Hold(entry, check.Until ?? now + NoLevelingWait, check.Note);
-                _runLog.Add(ERunEvent.Skipped, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
+                PlanProgress.Block(entry, check.Until ?? now + BlockedWait, check.Note);
+                if (entry.Blocks == 1)
+                    _runLog.Add(ERunEvent.Skipped, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
                 return;
         }
 
@@ -349,6 +379,7 @@ internal sealed class Planner : IDisposable
         _round = round;
         _stop = null;
         _roundReached = false;
+        _roundSince = DateTime.Now;
         _idle.Reset();
         _logger.LogInformation("Plan round for {Goal}: {Label}", entry.Goal.Kind, round.Label);
         if (round.StartRun is { } startRun)
@@ -359,7 +390,7 @@ internal sealed class Planner : IDisposable
             // The run can end, or the player can stop it, before this returns.
             if (_phase == EPhase.Quests && _stop == null && _questController.AutomationType == EAutomationType.Manual)
                 Fail(entry, _L("It would not start"));
-            else if (_phase == EPhase.Quests && entry.Goal is { Kind: EGoal.Story, Count: 1 })
+            else if (_phase == EPhase.Quests && entry.Goal is { Kind: EGoal.Story, Count: > 0 } && entry.Count >= entry.Goal.Count - 1)
                 _questController.StopAfterCurrentQuest = true;
             return;
         }
@@ -374,10 +405,15 @@ internal sealed class Planner : IDisposable
         if (_questController.IsRunning || _questController.IsRecovering)
         {
             ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
-            bool busy = _questController.HasExternalOperation || _gameFunctions.IsOccupied() || task is CommandStep.Task or FateStep.Wait ||
-                        _objectTable[0] == null || _condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty, ConditionFlag.BetweenAreas);
-            if (_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, IdleLimit))
+            bool elsewhere = _questController.HasExternalOperation || task is CommandStep.Task || _condition[ConditionFlag.BoundByDuty];
+            bool busy = elsewhere || _gameFunctions.IsOccupied() || task is FateStep.Wait || _objectTable[0] == null || _condition[ConditionFlag.BetweenAreas];
+            if (elsewhere)
+                _roundSince = now;
+            // A fight can stand still for a while.
+            if (_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit))
                 _questController.StopForPass("Nothing happened");
+            else if (now - _roundSince > RoundLimit)
+                _questController.StopForPass("It took too long");
             return;
         }
 
@@ -446,6 +482,13 @@ internal sealed class Planner : IDisposable
             return;
         }
 
+        // Another job's quest, which no leveling of this one helps.
+        if (_leveling.Check(StoryJob, level).State == GoalCheck.EState.Done)
+        {
+            Fail(entry, _LF("The next quest needs level {0} on another job", level));
+            return;
+        }
+
         _storyLevel = level;
         _runLog.Add(ERunEvent.Done, _LF("The next quest needs level {0}, leveling first", level));
         Next(DateTime.Now + Settle);
@@ -464,8 +507,10 @@ internal sealed class Planner : IDisposable
     {
         _runLog.Add(ERunEvent.Done, _LF("{0}: {1}", GoalNames.Of(entry.Goal), note ?? _L("Done")));
         // Without a repeat a goal that comes back tomorrow would keep the plan from ending.
+        if (_phase == EPhase.Quests)
+            Progress!.NoteWork();
         if (until is { } at && _configuration.Plan.Loop)
-            PlanProgress.Hold(entry, at, note);
+            PlanProgress.FinishUntil(entry, at, note);
         else
             PlanProgress.Finish(entry, note);
         Next(DateTime.Now + Settle);

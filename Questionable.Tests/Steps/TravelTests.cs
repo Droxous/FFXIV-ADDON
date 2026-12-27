@@ -315,6 +315,14 @@ public sealed class TravelTests
         Assert.Equal(expected, Travel.Executor.KeepsGuise(inStepZone, guised, walk));
 
     [Theory]
+    [InlineData(true, 4, false)]
+    [InlineData(true, 6, true)]
+    [InlineData(false, 6, false)]
+    [InlineData(false, 13, true)]
+    public void NoCloser_CountsAsAStray(bool knowsGoal, int minutes, bool expected) =>
+        Assert.Equal(expected, Travel.Executor.IsStray(knowsGoal, TimeSpan.FromMinutes(minutes)));
+
+    [Theory]
     [InlineData(true, true, true)]
     [InlineData(false, true, false)]
     [InlineData(true, false, false)]

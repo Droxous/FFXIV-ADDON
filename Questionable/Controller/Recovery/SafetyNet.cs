@@ -1,0 +1,223 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
+using Questionable.Controller.GameUi;
+using Questionable.Controller.Steps.Common;
+using Questionable.Controller.Steps.Interactions;
+using Questionable.Controller.Steps.Shared;
+using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
+
+namespace Questionable.Controller.Recovery;
+
+// Ends the situations in which everything else waits: dead with no run to notice it, attacked while nothing fights,
+// a window nobody answers, and a quest that goes in circles.
+[RegisterSingleton]
+internal sealed class SafetyNet : IDisposable
+{
+    internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan LeaveAfter = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan AnswerAfter = TimeSpan.FromSeconds(60);
+    internal static readonly TimeSpan CloseAfter = TimeSpan.FromSeconds(150);
+    internal static readonly TimeSpan CallAfter = TimeSpan.FromMinutes(6);
+    internal static readonly TimeSpan ProgressLimit = TimeSpan.FromMinutes(40);
+    private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan FightEvery = TimeSpan.FromSeconds(30);
+
+    private readonly QuestController _questController;
+    private readonly RunKeeper _runKeeper;
+    private readonly Planner _planner;
+    private readonly InteractionUiController _dialogues;
+    private readonly GameFunctions _gameFunctions;
+    private readonly PhoneAlert _phoneAlert;
+    private readonly RunLog _runLog;
+    private readonly Configuration _configuration;
+    private readonly IClientState _clientState;
+    private readonly IObjectTable _objectTable;
+    private readonly ICondition _condition;
+    private readonly IFramework _framework;
+    private readonly ILogger<SafetyNet> _logger;
+
+    private readonly Timer _attacked = new();
+    private readonly Timer _inDuty = new();
+    private readonly Timer _occupied = new();
+    private readonly Timer _progress = new();
+    private DateTime _nextCheck;
+    private DateTime _nextFight;
+    private DateTime _nextClose;
+    private bool _answered;
+    private bool _called;
+    private (ElementId Quest, byte Sequence)? _at;
+
+    public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues,
+        GameFunctions gameFunctions, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
+        IObjectTable objectTable, ICondition condition, IFramework framework, ILogger<SafetyNet> logger)
+    {
+        _questController = questController;
+        _runKeeper = runKeeper;
+        _planner = planner;
+        _dialogues = dialogues;
+        _gameFunctions = gameFunctions;
+        _phoneAlert = phoneAlert;
+        _runLog = runLog;
+        _configuration = configuration;
+        _clientState = clientState;
+        _objectTable = objectTable;
+        _condition = condition;
+        _framework = framework;
+        _logger = logger;
+        _framework.Update += Update;
+    }
+
+    // Since when something has been going on without a break.
+    internal sealed class Timer
+    {
+        private DateTime? _since;
+
+        public TimeSpan Update(bool active, DateTime now)
+        {
+            if (!active)
+            {
+                _since = null;
+                return TimeSpan.Zero;
+            }
+
+            _since ??= now;
+            return now - _since.Value;
+        }
+    }
+
+    public void Dispose() => _framework.Update -= Update;
+
+    // The player isn't expected to do anything.
+    private bool IsInCharge => _questController.AutomationType == EAutomationType.Automatic || IsBetweenRuns || _planner.IsRunning;
+
+    private bool IsBetweenRuns => !_questController.IsRunning && (_runKeeper.IsWaiting || _planner.IsRunning);
+
+    private bool IsInDuty => _condition.Any(ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56, ConditionFlag.BoundByDuty95);
+
+    private void Update(IFramework framework)
+    {
+        DateTime now = DateTime.Now;
+        if (now < _nextCheck)
+            return;
+
+        _nextCheck = now + CheckEvery;
+        if (!_configuration.Recovery.Enabled || !_clientState.IsLoggedIn || _objectTable[0] == null || !IsInCharge ||
+            _questController.SimulatedQuest != null)
+        {
+            _attacked.Update(active: false, now);
+            _inDuty.Update(active: false, now);
+            _occupied.Update(active: false, now);
+            _progress.Update(active: false, now);
+            return;
+        }
+
+        if (_condition[ConditionFlag.Unconscious])
+        {
+            // A run that is going does this itself.
+            if (IsBetweenRuns && !_questController.IsRecovering)
+                _questController.ConfirmReturn();
+            return;
+        }
+
+        WatchDuty(now);
+        WatchFight(now);
+        WatchWindows(now);
+        WatchProgress(now);
+    }
+
+    // AutoDuty stopped inside, and nothing goes on until the duty's time is up.
+    private void WatchDuty(DateTime now)
+    {
+        bool left = IsBetweenRuns && IsInDuty && !_questController.HasExternalOperation && !_condition[ConditionFlag.InCombat] &&
+                    !_gameFunctions.IsOccupied();
+        if (_inDuty.Update(left, now) < LeaveAfter)
+            return;
+
+        _inDuty.Update(active: false, now);
+        _runLog.Add(ERunEvent.Retry, _L("Left a duty that nothing was running any more"));
+        EventFramework.LeaveCurrentContent(forced: false);
+    }
+
+    private void WatchFight(DateTime now)
+    {
+        bool helpless = _condition[ConditionFlag.InCombat] && !IsInDuty && !_questController.HasExternalOperation && !CantFight &&
+                        !_gameFunctions.IsOccupied() && (IsBetweenRuns || IsIdleTask(_questController.TaskQueue.CurrentTaskExecutor?.CurrentTask));
+        if (_attacked.Update(helpless, now) < AttackLimit || now < _nextFight)
+            return;
+
+        _nextFight = now + FightEvery;
+        _logger.LogInformation("Attacked while nothing fights, fighting back");
+        if (!IsBetweenRuns)
+        {
+            _questController.InterruptQueueWithCombat();
+            return;
+        }
+
+        List<ITask> tasks = _condition[ConditionFlag.Mounted] ? [new MountStep.UnmountTask()] : [];
+        tasks.Add(Combat.Factory.CreateTask(elementId: null, -1, isLastStep: false, EEnemySpawnType.FinishCombatIfAny, [], [], [], combatItemUse: null));
+        _questController.TryRunPlanTasks(tasks);
+    }
+
+    // Tasks that only wait, or that the game refuses during a fight.
+    internal static bool IsIdleTask(ITask? task) =>
+        task == null || task is WaitCondition.Task or SwitchClassJob.Task or StepRetry.Task || task.GetType().DeclaringType == typeof(WaitAtEnd);
+
+    private bool CantFight => _objectTable[0] is not IPlayerCharacter player || CombatController.CantFight((Job)player.ClassJob.RowId);
+
+    // The open window keeps every task from going on, so nothing else notices it.
+    private void WatchWindows(DateTime now)
+    {
+        bool occupied = _gameFunctions.IsOccupied() && _questController.CanAnswerDialogue && !_questController.IsWaitingOnPlayer && !IsInDuty &&
+                        !_gameFunctions.IsLoadingScreenVisible() && !_condition.Any(ConditionFlag.OccupiedInCutSceneEvent,
+                            ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78, ConditionFlag.BetweenAreas,
+                            ConditionFlag.BetweenAreas51, ConditionFlag.Crafting, ConditionFlag.Gathering, ConditionFlag.Fishing);
+        TimeSpan time = _occupied.Update(occupied, now);
+        if (time < AnswerAfter)
+        {
+            _answered = _called = false;
+            return;
+        }
+
+        if (!_answered)
+        {
+            _answered = true;
+            _dialogues.CheckOpenDialogues();
+            return;
+        }
+
+        if (time < CloseAfter || now < _nextClose)
+            return;
+
+        _nextClose = now + TimeSpan.FromSeconds(30);
+        if (OpenMenus.CloseAll() is { Count: > 0 } closed)
+            _runLog.Add(ERunEvent.Retry, DialogueChoiceHandler.LastUnansweredPrompt is { } prompt
+                ? _LF("Closed a window nobody answered ({0}): {1}", string.Join(", ", closed), prompt)
+                : _LF("Closed a window nobody answered ({0})", string.Join(", ", closed)));
+
+        if (time < CallAfter || _called)
+            return;
+
+        _called = true;
+        string text = _L("Something on the screen keeps your character busy, and closing it didn't work. Have a look.");
+        _runLog.Add(ERunEvent.Waiting, text);
+        _ = _phoneAlert.Send(text);
+    }
+
+    // Steps that are done again and again look busy to everything else.
+    private void WatchProgress(DateTime now)
+    {
+        (ElementId, byte)? at = _questController.CurrentQuest is { } current ? (current.Quest.Id, current.Sequence) : null;
+        bool stuck = at != null && at == _at && _questController.AutomationType == EAutomationType.Automatic && !IsInDuty &&
+                     !_questController.HasExternalOperation && !_questController.IsWaitingOnPlayer &&
+                     !_condition.Any(ConditionFlag.Crafting, ConditionFlag.Gathering, ConditionFlag.Fishing);
+        _at = at;
+        if (_progress.Update(stuck, now) < ProgressLimit)
+            return;
+
+        _progress.Update(active: false, now);
+        _questController.Stop("No progress");
+    }
+}

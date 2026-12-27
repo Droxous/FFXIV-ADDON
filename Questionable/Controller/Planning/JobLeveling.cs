@@ -46,7 +46,13 @@ internal sealed class JobLeveling(
     internal static bool IsLimited(Job job) => job is Job.BLU or Job.BST;
 
     // "Current job" in a goal means the one at the start, not what another goal switched to.
-    public Job? StartJob { get; set; }
+    public Job? StartJob { get; private set; }
+
+    public void Begin()
+    {
+        StartJob = CurrentJob;
+        craftPick.Begin();
+    }
 
     public static unsafe Job CurrentJob => (Job)PlayerState.Instance()->CurrentClassJobId;
 
@@ -96,7 +102,7 @@ internal sealed class JobLeveling(
 
         TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
             ? null
-            : storyCatchUp.FindDungeon(level, x => ShouldAvoid((EWay.Dungeon, x)));
+            : storyCatchUp.FindDungeon(level, x => configuration.Duties.BlacklistedDutyCfcIds.Contains(x) || ShouldAvoid((EWay.Dungeon, x)));
         switch (Choose(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0)))
         {
             case EWay.Dungeon when dungeon != null:

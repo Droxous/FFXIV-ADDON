@@ -25,11 +25,13 @@ internal static class HuntStep
     {
         private const float FightRange = 25;
         private const float SpotRange = 15;
+        private const int MaxChases = 5;
         private static readonly TimeSpan Limit = TimeSpan.FromMinutes(15);
         private static readonly TimeSpan CheckAgain = TimeSpan.FromSeconds(3);
 
         private int _left;
         private bool _walkingToSpot;
+        private int _failedChases;
         private ulong? _chasing;
         private DateTime _nextWalk;
         private DateTime? _arrivedAt;
@@ -38,6 +40,7 @@ internal static class HuntStep
         {
             _left = hunt.KillsLeft(Task.Mark);
             _walkingToSpot = false;
+            _failedChases = 0;
             _chasing = null;
             _arrivedAt = null;
             _nextWalk = DateTime.MinValue;
@@ -75,12 +78,13 @@ internal static class HuntStep
                 return ETaskResult.StillRunning;
             }
 
-            if (Find(player) is { } mark)
+            bool tooLong = DateTime.Now - Task.Route.StartedAt > Limit || _failedChases >= MaxChases;
+            if ((!tooLong || condition[ConditionFlag.InCombat]) && Find(player) is { } mark)
                 return Attack(player, mark);
 
-            if (DateTime.Now - Task.Route.StartedAt > Limit || Task.Route.Current is not { } spot)
+            if (tooLong || Task.Route.Current is not { } spot)
             {
-                logger.LogWarning("Didn't find {Mark} at {Count} spots", Task.Mark.Name, Task.Route.Next);
+                logger.LogWarning("Didn't find or reach {Mark} at {Count} spots", Task.Mark.Name, Task.Route.Next);
                 sightings.NoteMissing(Task.Mark.TerritoryId, Task.Mark.NameId);
                 StopNow();
                 return ETaskResult.TaskComplete;
@@ -183,6 +187,8 @@ internal static class HuntStep
             _nextWalk = DateTime.Now.AddSeconds(2);
             if (_chasing == null)
                 NextSpot();
+            else
+                _failedChases++;
         }
 
         public void StopNow()

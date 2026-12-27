@@ -24,6 +24,10 @@ internal sealed class DungeonGoal(
             return GoalCheck.Blocked(_LF("'{0}' isn't unlocked yet.", duty.Name));
         if (!territoryData.HasDutySupport(duty.Id) && !configuration.Duties.RunUnsynced)
             return GoalCheck.Blocked(_LF("'{0}' has no Duty Support, so it can't be run alone.", duty.Name));
+        if (!configuration.Duties.RunInstancedContentWithAutoDuty)
+            return GoalCheck.Blocked(_L("Running duties with AutoDuty is turned off in the settings."));
+        if (configuration.Duties.BlacklistedDutyCfcIds.Contains(duty.Id))
+            return GoalCheck.Blocked(_LF("'{0}' is turned off in the duty settings.", duty.Name));
         if (!autoDuty.HasPath(duty.Id))
             return GoalCheck.Blocked(_LF("AutoDuty has no path for '{0}'.", duty.Name));
         if (duty.RequiredLevel > JobLeveling.LevelOf(JobLeveling.CurrentJob))

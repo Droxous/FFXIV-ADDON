@@ -705,7 +705,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                 return;
             }
 
-            if (RunsPlanTasks)
+            // Without its tasks, a plan whose player died looks like a run with no quest.
+            if (RunsPlanTasks || _planTasks && _recovery.IsRecovering)
             {
                 DebugState = _L("Working on the plan");
                 return;
@@ -921,9 +922,22 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                 Stop("Resetting current quest");
             }
 
+            // After a login or a turn-in the journal can be empty for a moment, which must not end the run.
+            if (AutomationType == EAutomationType.Automatic && !IsRunning)
+            {
+                bool loading = msqState == MainScenarioQuestState.LoadingScreen || _gameFunctions.IsOccupied();
+                _nothingSince = loading ? DateTime.Now : _nothingSince ?? DateTime.Now;
+                if (DateTime.Now - _nothingSince < NothingWait)
+                {
+                    DebugState = _L("Looking for the next quest");
+                    return false;
+                }
+            }
+
             return true;
         }
 
+        _nothingSince = null;
         _emptySince = null;
         if (StartedQuest == null || StartedQuest.Quest.Id != currentQuestId)
         {
@@ -1423,7 +1437,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         _reports.Problem(EProblemKind.Deaths);
     }
 
-    unsafe bool IQuestRecoveryHost.TryConfirmReturnPrompt()
+    bool IQuestRecoveryHost.TryConfirmReturnPrompt() => ConfirmReturn();
+
+    internal unsafe bool ConfirmReturn()
     {
         if (!_gameGui.TryGetAddonByName("SelectYesno", out AtkUnitBase* addon) || !addon->IsVisible)
             return false;
@@ -1588,10 +1604,26 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     internal static bool StoppedByPlayer(Exception? exception) => exception is NeedsPlayerException { ByPlayer: true }
         or MovementController.PathfindingException { Reason: MovementController.PathfindingFailureReason.Cancelled };
 
+    private static readonly TimeSpan NothingWait = TimeSpan.FromSeconds(4);
+    private DateTime? _nothingSince;
+    private DateTime _cancelledAt = DateTime.MinValue;
+
+    // Another plugin or a reload can cancel a route too, so only a second time in a row counts as the player's wish.
+    private bool IsFirstCancel(Exception exception)
+    {
+        if (exception is not MovementController.PathfindingException { Reason: MovementController.PathfindingFailureReason.Cancelled })
+            return false;
+
+        bool first = DateTime.Now - _cancelledAt > TimeSpan.FromMinutes(1);
+        _cancelledAt = DateTime.Now;
+        return first;
+    }
+
     internal bool TryRetryStep(Exception exception)
     {
         _lastFailure = exception;
-        if (!_configuration.Recovery.Enabled || !CanRetryDaily(exception) || StoppedByPlayer(exception) || _dailies != null || SimulatedQuest != null ||
+        if (!_configuration.Recovery.Enabled || !CanRetryDaily(exception) ||
+            StoppedByPlayer(exception) && !IsFirstCancel(exception) || _dailies != null || SimulatedQuest != null ||
             AutomationType == EAutomationType.Manual || !_clientState.IsLoggedIn || CurrentQuest is not { } current ||
             HasExternalOperation || !CanPrepareQuestTasks() ||
             (_stepRetries ??= new()).Next((current.Quest.Id, current.Sequence, current.Step)) is not { } wait ||

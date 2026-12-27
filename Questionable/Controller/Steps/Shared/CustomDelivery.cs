@@ -10,8 +10,12 @@ internal static class CustomDelivery
 
     internal sealed class Executor(SatisfyIpc satisfy, ILogger<Executor> logger) : TaskExecutor<Task>, IStoppable
     {
+        private static readonly TimeSpan Limit = TimeSpan.FromMinutes(20);
+        private DateTime _startedAt;
+
         protected override bool Start()
         {
+            _startedAt = DateTime.Now;
             if (satisfy.Start(Task.Npc, Task.Item))
             {
                 logger.LogInformation("Satisfy is doing custom delivery NPC {Npc}", Task.Npc);
@@ -22,7 +26,18 @@ internal static class CustomDelivery
             return false;
         }
 
-        public override ETaskResult Update() => satisfy.IsBusy ? ETaskResult.StillRunning : ETaskResult.TaskComplete;
+        public override ETaskResult Update()
+        {
+            if (!satisfy.IsInstalled)
+                throw new TaskException(_LE("Satisfy was turned off during a custom delivery"));
+            if (!satisfy.IsBusy)
+                return ETaskResult.TaskComplete;
+            if (DateTime.Now - _startedAt < Limit)
+                return ETaskResult.StillRunning;
+
+            satisfy.Stop();
+            throw new TaskException(_LE("Satisfy didn't finish the custom delivery within {0} minutes", (int)Limit.TotalMinutes));
+        }
 
         public void StopNow()
         {

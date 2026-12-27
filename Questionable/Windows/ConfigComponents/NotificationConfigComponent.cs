@@ -77,7 +77,7 @@ internal sealed class NotificationConfigComponent
         }
 
         if (ImGuiComponentsLocal.IconButtonWithText(Dalamud.Interface.FontAwesomeIcon.Bell, _L("Send a test")))
-            _ = phoneAlert.Send(_L("Test message"), test: true);
+            _ = phoneAlert.Send(_L("Test message"), always: true);
         if (phoneAlert.LastProblem is { } problem)
             ImGui.TextColored(QstTheme.Amber, problem);
     }

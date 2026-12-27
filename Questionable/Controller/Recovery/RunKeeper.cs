@@ -12,9 +12,10 @@ internal sealed class RunKeeper : IDisposable
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan FightLimit = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan ConfirmAfter = TimeSpan.FromSeconds(90);
+    private const string LoggedOut = "Logged out";
     private static readonly HashSet<string> PlayerStops =
     [
-        "Currency over cap", "Logged out", "Stop simulation during external operation", "Reload during external operation",
+        "Currency over cap", LoggedOut, "Stop simulation during external operation", "Reload during external operation",
         "Step change during external operation", "Skip during external operation", "Sim move during external operation",
     ];
     // No path or too many deaths: the next try ends the same way.
@@ -80,6 +81,9 @@ internal sealed class RunKeeper : IDisposable
     // While a plan runs, it moves on to its next goal instead of waiting for a skipped quest.
     internal Func<bool>? HasOtherWork { get; set; }
 
+    // After a disconnect, while something is trying to log in again.
+    internal Func<bool>? WaitsForLogin { get; set; }
+
     public bool IsWaiting => _resumeAt != null;
 
     public string? Status
@@ -120,6 +124,15 @@ internal sealed class RunKeeper : IDisposable
         _stopPolicy.Apply(QuestStopPolicy.UiStopReason, wasAutomatic: true);
     }
 
+    internal void EndLoggedOut()
+    {
+        string text = _L("Logged out while waiting to carry on");
+        _resumeAt = null;
+        _policy.Reset();
+        _runLog.Add(ERunEvent.Stopped, text);
+        _stopPolicy.ApplyLoggedOut(text);
+    }
+
     internal static EStopCause CauseOf(string reason, bool finished, bool byPlayer, bool needsPlayer) =>
         byPlayer || PlayerStops.Contains(reason) ? EStopCause.Player
         : finished ? reason == QuestController.NoQuestReason ? EStopCause.NothingLeft : EStopCause.Finished
@@ -131,6 +144,14 @@ internal sealed class RunKeeper : IDisposable
         _stoppedAgain = true;
         Configuration.RecoveryConfiguration settings = _configuration.Recovery;
         EStopCause cause = CauseOf(stop.Reason, stop.Finished, stop.ByPlayer, stop.NeedsPlayer);
+        if (stop is { Reason: LoggedOut, ByPlayer: false } && settings.Enabled && WaitsForLogin?.Invoke() == true)
+        {
+            _releaseSkipped = false;
+            _runLog.Add(ERunEvent.Waiting, _L("Logged out, logging in again"));
+            _resumeAt = DateTime.Now.AddSeconds(10);
+            return true;
+        }
+
         if (cause == EStopCause.Player || !settings.Enabled)
         {
             _resumeAt = null;
@@ -214,7 +235,8 @@ internal sealed class RunKeeper : IDisposable
         // Logging in again hours later must not start anything.
         if (!_clientState.IsLoggedIn)
         {
-            End(_L("Logged out while waiting to carry on"));
+            if (WaitsForLogin?.Invoke() != true)
+                EndLoggedOut();
             return;
         }
 
@@ -324,11 +346,12 @@ internal sealed class RunKeeper : IDisposable
                     _questController.SimulatedQuest != null || _objectTable[0] == null || task is WaitAtEnd.WaitDelay;
         // A fight can stand still for a while.
         TimeSpan limit = _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit;
-        if (_questController.CurrentQuest is null || !_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, limit))
+        if (!_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, limit))
             return;
 
         string at = _questController.CurrentTaskName is { Length: > 0 } name ? name : _questController.DebugState ?? "?";
-        if (!_nudged)
+        // Without a quest there is no step to do again.
+        if (!_nudged && _questController.CurrentQuest != null)
         {
             _nudged = true;
             _runLog.Add(ERunEvent.Retry, _LF("Nothing happened for {0} min ({1}), doing the step again", (int)limit.TotalMinutes, at));

@@ -82,6 +82,44 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void DoneToday_DoesNotStopTheRepeat()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Dungeon, Count = 1 });
+        PlanProgress.FinishUntil(plan.Entries[0], Now.AddHours(5), "Done for today");
+        Assert.False(plan.CanRestart);
+
+        PlanProgress.Finish(plan.Entries[1], "Done");
+        Assert.True(plan.CanRestart);
+
+        plan.Restart();
+        Assert.Equal(EGoal.Dungeon, plan.Next(Now)!.Goal.Kind);
+        Assert.Equal(EGoal.Dailies, plan.Next(Now.AddHours(6))!.Goal.Kind);
+    }
+
+    [Fact]
+    public void BlockedGoals_EndThePlan()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Dungeon });
+        PlanProgress.Finish(plan.Entries[1], "Done");
+        for (int i = 0; i < PlanProgress.MaxBlocks; i++)
+        {
+            Assert.False(plan.IsStuck);
+            PlanProgress.Block(plan.Entries[0], Now, "No plugin");
+        }
+
+        Assert.True(plan.IsStuck);
+        plan.Succeeded(plan.Entries[0], 1);
+        Assert.False(plan.IsStuck);
+    }
+
+    [Theory]
+    [InlineData(1000, 1000, 100)]
+    [InlineData(1000, 960, 60)]
+    [InlineData(1000, 500, 0)]
+    [InlineData(1000, 5000, 100)]
+    public void CraftBudget_CountsSpending(long start, long now, long left) => Assert.Equal(left, CraftPick.Budget(start, now));
+
+    [Fact]
     public void Restart_KeepsHolds()
     {
         PlanProgress plan = Create(new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Dungeon, Count = 1 });

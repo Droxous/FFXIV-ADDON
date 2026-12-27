@@ -1,4 +1,6 @@
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.Text.SeStringHandling;
+using ECommons.ExcelServices;
 using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Shared;
 using static Questionable.Controller.Steps.ITaskExecutor;
@@ -78,7 +80,7 @@ internal abstract class MiniTaskController<T> : IDisposable
         ETaskResult result;
         try
         {
-            if (currentExecutor.WasInterrupted())
+            if (currentExecutor.WasInterrupted() && !IsHelpless())
             {
                 InterruptQueueWithCombat();
                 return;
@@ -125,7 +127,7 @@ internal abstract class MiniTaskController<T> : IDisposable
 
                 while (_taskQueue.TryDequeue(out ITask? nextTask))
                 {
-                    if (nextTask is ILastTask)
+                    if (nextTask is ILastTask and not WaitAtEnd.EndAutomation)
                     {
                         StartTask(nextTask);
                         return;
@@ -323,6 +325,10 @@ internal abstract class MiniTaskController<T> : IDisposable
 
     public virtual IList<string> GetRemainingTaskNames() => _taskQueue.RemainingTasks.Select(x => x.ToString() ?? "?").ToList();
 
+    // A crafter or gatherer can only keep going and hope to get away.
+    private bool IsHelpless() => _condition[ConditionFlag.InCombat] && Svc.Objects?[0] is IPlayerCharacter player &&
+                                 CombatController.CantFight((Job)player.ClassJob.RowId);
+
     public void InterruptQueueWithCombat()
     {
         if (!CanStartNextTask())
@@ -331,9 +337,15 @@ internal abstract class MiniTaskController<T> : IDisposable
             return;
         }
 
+        bool inCombat = _condition[ConditionFlag.InCombat];
+        if (IsHelpless())
+        {
+            _logger.LogInformation("Attacked on a job that can't fight, carrying on");
+            return;
+        }
+
         _logger.LogWarning("Interrupted, attempting to resolve (if in combat)");
         List<ITask> tasks = [];
-        bool inCombat = _condition[ConditionFlag.InCombat];
         if (inCombat)
         {
             if (_condition[ConditionFlag.Mounted])

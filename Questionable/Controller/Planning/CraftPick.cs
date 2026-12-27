@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using ECommons.ExcelServices;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Excel.Sheets;
 using Questionable.Controller.Steps.Shared;
 
@@ -29,6 +30,10 @@ internal sealed class CraftPick(
     private readonly Dictionary<Job, List<Item>> _recipes = [];
     private (Job Job, int Level, DateTime At, List<Item> Items) _found;
 
+    private uint _startGil;
+
+    public void Begin() => _startGil = (uint)gameState.Gil;
+
     public IEnumerable<Item> For(Job job, int level)
     {
         if (_found.Items == null || _found.Job != job || _found.Level != level || DateTime.Now - _found.At > KeepFor)
@@ -41,9 +46,13 @@ internal sealed class CraftPick(
     {
         Dictionary<Job, short> levels = Levels();
         return Craft.Recipes(dataManager, itemId)
+            .Where(x => dataManager.GetExcelSheet<Recipe>().GetRowOrDefault(x.RecipeId) is { } recipe && KnowsBook(recipe))
             .Where(x => levels.GetValueOrDefault(x.Job) >= CraftPlan.UnlockLevel(x.Level))
             .OrderByDescending(x => levels[x.Job]).Select(x => (Job?)x.Job).FirstOrDefault();
     }
+
+    private static unsafe bool KnowsBook(Recipe recipe) =>
+        recipe.SecretRecipeBook.RowId == 0 || PlayerState.Instance()->IsSecretRecipeBookUnlocked(recipe.SecretRecipeBook.RowId);
 
     private Dictionary<Job, short> Levels() =>
         classJobUtils.GetJobGearSets(combatOnly: false).GroupBy(x => x.ClassJob).ToDictionary(x => x.Key, x => x.First().Level);
@@ -56,8 +65,7 @@ internal sealed class CraftPick(
             x => Inventory.Count(x), x => Craft.Recipes(dataManager, x), x => levels.GetValueOrDefault(x), _ => 0,
             x => shopData.IsSoldForGil(x, y => questFunctions.IsQuestComplete(QuestId.FromRowId(y))),
             x => canGather && gatherChill.CanGather(x) && gatheringData.CanReach(x, y => levels.GetValueOrDefault(y)));
-        // A session must not spend everything on levels.
-        long budget = gameState.Gil / 10;
+        long budget = Budget(_startGil, gameState.Gil);
         List<Item> found = [];
         foreach (Item item in RecipesOf(job).Where(x => x.Level <= level && x.Level >= level - LevelsBelow).Take(MaxLooks))
         {
@@ -74,6 +82,9 @@ internal sealed class CraftPick(
 
         return found;
     }
+
+    // A tenth of the gil at the start, for the whole plan, so leveling never eats up the rest.
+    internal static long Budget(long start, long now) => Math.Max(0, start / 10 - Math.Max(0, start - now));
 
     private uint PriceOf(uint itemId) => dataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().GetRowOrDefault(itemId)?.PriceMid ?? 0;
 
