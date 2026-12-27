@@ -432,7 +432,17 @@ internal sealed class CharacterRun : IDisposable
         _logger.LogWarning("Character list failed in state {State}: {Message}", State, message);
         if (_queue.Count > 0)
             SaveResult(EResult.Problem, message);
-        End(null);
+
+        // The others can still do theirs.
+        if (_configuration.Recovery.Enabled && NextIndex(canContinue: true, _index, _queue.Count) is { } next)
+        {
+            message = _LF("Couldn't run on {0}, going on with {1}.", _queue[_index].Name, _queue[next].Name);
+            _index = next;
+            Leave();
+        }
+        else
+            End(null);
+
         PrintError(message);
         _notifications.NotifyOnFailure(message);
     }

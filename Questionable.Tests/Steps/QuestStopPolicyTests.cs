@@ -141,6 +141,29 @@ public sealed class QuestStopPolicyTests
     }
 
     [Theory]
+    [InlineData("Nothing happened", false, true, true)]
+    [InlineData("Nothing happened", true, true, false)]
+    [InlineData("Nothing happened", false, false, false)]
+    [InlineData("Other party members present", false, true, false)]
+    public void GivingUp_GoesOnWithNextCharacter(string label, bool requested, bool recovers, bool expected)
+    {
+        var configuration = Config();
+        configuration.Stop.RunAfterProblemStop = false;
+        configuration.Recovery.Enabled = recovers;
+        bool? asked = null;
+        var policy = new QuestStopPolicy(configuration, _ => { }, _ => { }, _ => { },
+            Substitute.For<IChatGui>(), NullLogger<QuestStopPolicy>.Instance)
+        {
+            IsListRun = true,
+            StopHandler = canContinue => (asked = canContinue).Value,
+        };
+
+        policy.Apply(label, true, requested: requested);
+
+        Assert.Equal(expected, asked);
+    }
+
+    [Theory]
     [InlineData("Skip", true, true, true, "notify,/after-stop")]
     [InlineData("Skip", true, true, false, "notify,/after-stop,/logout")]
     [InlineData("Skip", false, false, true, "notify")]

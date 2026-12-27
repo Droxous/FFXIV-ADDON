@@ -123,7 +123,9 @@ internal sealed class QuestStopPolicy
 
         if (requested || (!finished && !stop.RunAfterProblemStop))
         {
-            StopHandler?.Invoke(false);
+            // Giving up on one character is no reason to leave out the others.
+            StopHandler?.Invoke(IsListRun && !requested && !endsList && _configuration.Recovery.Enabled &&
+                                RunKeeper.CauseOf(label, finished, byPlayer: false, needsPlayer: false) != EStopCause.Player);
             return;
         }
 
