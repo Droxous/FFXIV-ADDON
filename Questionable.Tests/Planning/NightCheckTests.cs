@@ -8,7 +8,7 @@ namespace Questionable.Tests.Planning;
 public sealed class NightCheckTests
 {
     private static readonly NightCheck.Facts Fine = new("", KeepsRunning: true, SkipsQuests: true, LogsBackIn: true, NeedsDungeons: true,
-        HasAutoDuty: true, FreeSlots: 80, DeliversGear: false, Gil: 1_000_000, Blocked: []);
+        HasAutoDuty: true, FreeSlots: 80, DeliversGear: false, Gil: 1_000_000, Blocked: [], Advice: []);
 
     [Fact]
     public void NothingWrong_FindsNothing() => Assert.Empty(NightCheck.Find(Fine));
@@ -23,6 +23,7 @@ public sealed class NightCheckTests
         Assert.Single(NightCheck.Find(Fine with { LogsBackIn = false }));
         Assert.Single(NightCheck.Find(Fine with { FreeSlots = 3 }));
         Assert.Single(NightCheck.Find(Fine with { Gil = 5 }));
+        Assert.Single(NightCheck.Find(Fine with { Advice = ["Update it"] }));
         Assert.Equal("FATEs: no aetheryte", Assert.Single(NightCheck.Find(Fine with { Blocked = [("FATEs", "no aetheryte")] })));
     }
 

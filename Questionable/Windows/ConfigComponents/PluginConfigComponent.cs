@@ -14,6 +14,8 @@ internal sealed class PluginConfigComponent
     CombatController combatController,
     ICommandManager commandManager,
     IChatGui chatGui,
+    PluginAdvice advice,
+    MappingTheRealmIpc mappingTheRealm,
     ILogger<PluginConfigComponent> logger) : ConfigComponent(pluginInterface, configuration)
 {
     private const string NightmareXivRepositoryUrl =
@@ -288,7 +290,7 @@ internal sealed class PluginConfigComponent
     {
         using ImRaii.IdDisposable id = ImRaii.PushId("plugin_" + plugin.DisplayName);
         IExposedPlugin? installedPlugin = FindInstalledPlugin(plugin, requireLoaded: false);
-        bool isLoaded = installedPlugin is { IsLoaded: true };
+        bool isLoaded = IsThere(plugin);
 
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
@@ -304,6 +306,9 @@ internal sealed class PluginConfigComponent
             ImGui.TextColored(QstTheme.Amber, _L("Installed but not loaded"));
         else
             DrawNote(plugin.Details);
+        if (isLoaded)
+            foreach (PluginAdvice.Advice hint in advice.Find().Where(x => x.Plugin == plugin.InternalName))
+                DrawNote(hint.Text, QstTheme.Amber);
         if (isNeeded && !isLoaded)
             ImGui.TextColored(QstTheme.Amber, _L("Your plan needs this"));
 
@@ -311,14 +316,14 @@ internal sealed class PluginConfigComponent
         DrawActions(plugin, installedPlugin, isLoaded);
     }
 
-    private static void DrawNote(string text)
+    private static void DrawNote(string text, Vector4? color = null)
     {
         if (string.IsNullOrEmpty(text))
             return;
 
         // The card's own wrap position lies behind the buttons column.
         using (ImRaii.TextWrapPos(0))
-            ImGui.TextColored(QstTheme.TextMuted, text);
+            ImGui.TextColored(color ?? QstTheme.TextMuted, text);
     }
 
     private void DrawStatus(bool ok)
@@ -336,7 +341,7 @@ internal sealed class PluginConfigComponent
         if (isLoaded)
         {
             bool hasCommand = plugin.ConfigCommand is { } command && command.StartsWith('/');
-            if (hasCommand || installedPlugin!.HasConfigUi || installedPlugin.HasMainUi)
+            if (hasCommand || installedPlugin is { HasConfigUi: true } or { HasMainUi: true })
             {
                 if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Cog))
                 {
@@ -393,7 +398,7 @@ internal sealed class PluginConfigComponent
             return _missingRequired;
 
         _missingRequired = string.Join(", ", RequiredWithCombat()
-            .Where(plugin => FindInstalledPlugin(plugin, requireLoaded: true) == null)
+            .Where(plugin => !IsThere(plugin))
             .Select(plugin => plugin.DisplayName));
         return _missingRequired;
     }
@@ -404,7 +409,12 @@ internal sealed class PluginConfigComponent
             : [.. RequiredPlugins];
 
     private bool HasMissingRequiredPlugins()
-        => RequiredWithCombat().Any(plugin => FindInstalledPlugin(plugin, requireLoaded: true) == null);
+        => RequiredWithCombat().Any(plugin => !IsThere(plugin));
+
+    // A fork of MappingTheRealm has another name, but answers the same calls.
+    private bool IsThere(PluginInfo plugin) =>
+        FindInstalledPlugin(plugin, requireLoaded: true) != null ||
+        plugin.InternalName == PluginAdvice.Navigation && mappingTheRealm.IsReady();
 
     private bool IsCombatPluginReady()
     {

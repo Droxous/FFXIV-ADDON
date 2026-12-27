@@ -65,6 +65,21 @@ internal sealed class Trail(TimeProvider? timeProvider = null)
         return [.. way];
     }
 
+    // After a teleport or a fall: some free ground behind the character instead.
+    internal static Vector3[] Behind(Vector3 position, float rotation, Func<Vector3, Vector3?> floor, Func<Vector3, Vector3, bool> isClear)
+    {
+        foreach (int turn in (int[])[180, 135, 225, 90, 270])
+        {
+            (float sin, float cos) = MathF.SinCos(rotation + turn * MathF.PI / 180);
+            Vector3 spot = position + new Vector3(sin * MaxGap, 0, cos * MaxGap);
+            if (floor(spot) is { } ground && MathF.Abs(ground.Y - position.Y) <= 1 &&
+                Vector2.Distance(new(ground.X, ground.Z), new(spot.X, spot.Z)) <= Spacing && isClear(position, ground))
+                return [ground];
+        }
+
+        return [];
+    }
+
     // How often that happened here lately, also on the way to somewhere else.
     public int Caught(uint territoryId, Vector3 position)
     {
