@@ -1678,7 +1678,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                 return true;
 
             // A fight would kill a Capture target, and getting off loses a quest mount (3061).
-            if (executor is Steps.Movement.MoveTo.Executor or IWalkFailureAware &&
+            if (executor is Steps.Movement.MoveTo.Executor or IWalkFailureAware && !IsHelpless() &&
                 !(_condition[ConditionFlag.Mounted] && _gameFunctions.IsQuestMount(GameFunctions.GetMountId())))
             {
                 InterruptQueueWithCombat();
@@ -2015,6 +2015,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (_taskQueue.CurrentTaskExecutor is IConditionChangeAware conditionChangeAware)
             conditionChangeAware.OnConditionChange(flag, value);
     }
+
+    protected override bool WalksOn => _combatController.WalksOn;
 
     protected override void HandleInterruption(object? sender, EventArgs e)
     {
