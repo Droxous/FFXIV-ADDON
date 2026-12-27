@@ -1,1 +1,1 @@
-- Feature: While a quest runs, the navigation maps of the next zones are built in the background, so there is less waiting on arrival. It needs a navigation plugin that can do this, such as Tireless Navigation.
+- Feature: The 13 crafter class quests that want materia in a crafted piece, like "The Lance's Lesson", now attach it by themselves. The materia has to be in your bags and "Waking the Spirit" done; otherwise it stops and says what is missing.

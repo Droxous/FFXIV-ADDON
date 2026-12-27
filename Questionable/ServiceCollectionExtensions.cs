@@ -136,6 +136,7 @@ internal static class ServiceCollectionExtensions
                 AetheryteFreeOrFavored.RegisterExecutor>();
         serviceCollection.AddTaskFactoryAndExecutor<Combat.Task, Combat.Factory, Combat.Executor>();
         serviceCollection.AddTaskExecutor<Combat.Recheck, Combat.RecheckExecutor>();
+        serviceCollection.AddTaskFactoryAndExecutor<Meld.Task, Meld.Factory, Meld.Executor>();
         serviceCollection.AddTaskFactoryAndExecutor<TrialLeve.Accept, TrialLeve.Factory, TrialLeve.AcceptExecutor>();
         serviceCollection
             .AddTaskFactoryAndExecutor<Duty.OpenDutyFinderTask, Duty.Factory, Duty.OpenDutyFinderExecutor>();

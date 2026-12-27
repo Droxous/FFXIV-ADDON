@@ -20,6 +20,7 @@ internal sealed class SideQuestGoal(
     BossModIpc bossMod,
     ClassJobUtils classJobUtils,
     LeveBook leveBook,
+    MateriaBag materiaBag,
     IClientState clientState) : IGoalRunner
 {
     internal const string AnyQuest = "";
@@ -173,17 +174,23 @@ internal sealed class SideQuestGoal(
             return false;
 
         byte sequence = questFunctions.GetQuestSequence(quest.Id);
-        return quest.AllSteps().Where(x => !accepted || x.Sequence.Sequence >= sequence).All(x => CanDo(quest, x.Step));
+        return quest.AllSteps().Where(x => !accepted || x.Sequence.Sequence >= sequence).All(x => CanDo(quest, x.Sequence, x.Step));
     }
 
     // An accepted quest is done with the job the player is on.
     private bool CanDoLeve(Quest quest) => TrialLeves.Of(quest.Id) is { } id && leveBook.Find(id) is { } leve &&
         !leve.IsTooWeakFor(JobLeveling.LevelOf(JobFor(quest) ?? JobLeveling.CurrentJob));
 
-    private bool CanDo(Quest quest, QuestStep step) => step.InteractionType switch
+    private bool CanMeld(Quest quest, QuestSequence sequence, QuestStep step) =>
+        MeldQuests.IsStep(quest.Id, step) && MeldQuests.Of(quest.Id) is { } materia &&
+        MeldQuests.GearFor(sequence, step) is { ItemId: { } gear } craft &&
+        (materiaBag.HasMelded(gear, craft.ItemQuality, materia) ||
+         questFunctions.IsQuestComplete(MeldQuests.Unlock) && materiaBag.Pick(gear, materia) != null);
+
+    private bool CanDo(Quest quest, QuestSequence sequence, QuestStep step) => step.InteractionType switch
     {
         EInteractionType.Instruction => TrialLeves.IsStep(quest.Id, step) && CanDoLeve(quest),
-        EInteractionType.WaitForManualProgress => false,
+        EInteractionType.WaitForManualProgress => CanMeld(quest, sequence, step),
         EInteractionType.Snipe => questFunctions.CanSnipe,
         EInteractionType.Duty => autoDuty.CanRunDuty(step.DutyOptions),
         EInteractionType.SinglePlayerDuty => bossMod.CanRunQuestBattle(quest.Id, step.SinglePlayerDutyOptions),

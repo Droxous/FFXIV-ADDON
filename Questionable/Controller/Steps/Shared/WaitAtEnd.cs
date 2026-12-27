@@ -38,7 +38,7 @@ internal static class WaitAtEnd
                         Next(quest, sequence)
                     ];
 
-                case EInteractionType.WaitForManualProgress:
+                case EInteractionType.WaitForManualProgress when !MeldQuests.IsStep(quest.Id, step):
                 case EInteractionType.Instruction when !TrialLeves.IsStep(quest.Id, step):
                 case EInteractionType.Snipe:
                     return [new StepOrSequence(), Next(quest, sequence)];
