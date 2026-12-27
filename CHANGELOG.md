@@ -1,6 +1,2 @@
-- Feature: Tireless points out settings of other plugins that get a run stuck: a MappingTheRealm version or movement style that gets caught on corners, zone maps that aren't built by themselves, and a Knightshopper that doesn't allow Tireless to buy. You see them on the Plugins page and under "Before you leave it alone" in the plan.
-- Feature: 'Put on new gear right away' in the settings turns the new gear check between quest steps on or off.
-- Change: Places where the character got caught are written to the run log with zone and coordinates, so they're part of the problem report.
-- Change: A copy of MappingTheRealm with another name works too, as long as it answers the same calls.
-- Bug fix: A character caught on something right after a teleport, a jump or a fall now steps onto free ground behind it before it tries a new route.
-- Bug fix: When Knightshopper refuses a purchase, the message says what to turn on, and the purchase isn't tried again and again.
+- Change: Problem reports include the version, log lines and failed routes of Tireless Navigation, the fork of MappingTheRealm.
+- Bug fix: Installing missing plugins no longer adds MappingTheRealm next to Tireless Navigation. Both would answer the same calls.

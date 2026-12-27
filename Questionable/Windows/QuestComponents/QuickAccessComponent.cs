@@ -34,7 +34,7 @@ internal sealed class QuickAccessComponent
     private static readonly HashSet<string> ReportedPlugins = new(StringComparer.Ordinal)
     {
         "Artisan", "AutoDuty", "AutoRetainer", "Automaton", "BossMod", "BossModReborn", "GatherChill", "Knightshopper", "Lifestream",
-        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "SelectString", "Stylist", "TextAdvance", "vnavmesh", "vsatisfy", "WahTools",
+        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "SelectString", "Stylist", "TextAdvance", "TirelessNavigation", "vnavmesh", "vsatisfy", "WahTools",
         "WigglyQuest", "WrathCombo", "YesAlready",
     };
 
@@ -185,7 +185,7 @@ internal sealed class QuickAccessComponent
     private int _exporting;
     private static readonly string[] LogFiles = ["dalamud.old.log", "dalamud.log"];
 
-    private static readonly string[] LoggedPlugins = [Brand.Name, "MappingTheRealm"];
+    private static readonly string[] LoggedPlugins = [Brand.Name, "MappingTheRealm", "TirelessNavigation"];
 
     private static readonly string[] HelperPlugins =
         ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo"];
@@ -274,7 +274,9 @@ internal sealed class QuickAccessComponent
     {
         try
         {
-            DirectoryInfo folder = new(Path.Combine(pluginInterface.ConfigDirectory.Parent?.FullName ?? "", "MappingTheRealm", "failures"));
+            string navigation = PluginConfigComponent.FindInstalledPlugin(pluginInterface.InstalledPlugins, "MappingTheRealm",
+                requireLoaded: false)?.InternalName ?? "MappingTheRealm";
+            DirectoryInfo folder = new(Path.Combine(pluginInterface.ConfigDirectory.Parent?.FullName ?? "", navigation, "failures"));
             return folder.Exists
                 ? TroubleshootingReport.FailedRoutes(folder.GetFiles("route-*.txt").OrderByDescending(x => x.Name, StringComparer.Ordinal)
                     .Select(x => ReadShared(x.FullName)), privateTexts)
