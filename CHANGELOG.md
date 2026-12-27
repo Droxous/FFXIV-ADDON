@@ -2,6 +2,8 @@
 - Feature: When the story needs a higher level, the plan levels up in dungeons or FATEs first and then goes back to the story.
 - Feature: Runs keep going after a problem. Travel tries other ways, steps are done again, stopped runs start again, and quests that keep failing are skipped for a while.
 - Feature: The side quest goal unlocks dungeons, flying, jobs and more, together with the quests needed first.
+- Feature: The weekly tomestone goal runs dungeons until the week's limit is reached.
+- Feature: Ready-made plans for a night of story, a daily routine, leveling and unlocks.
 - Feature: Between rounds, a plan repairs, eats food, sends out retainers and hands in dungeon gear for seals when the bags fill up.
 - Feature: A run gets out of standing still by itself: windows nobody answers, fights nobody fights, a death between runs, a duty nothing runs in and quest battles that never start.
 - Feature: Alerts on your phone through your own Discord webhook or ntfy topic, with progress every few hours if you like.
