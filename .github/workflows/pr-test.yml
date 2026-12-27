@@ -1,11 +1,11 @@
 # Authored with LLM assistance, changes must be reviewed and owned by a human.
-# Initial version reviewed and owned by @alydevs
+# Initial version reviewed and owned by @Droxous
 
 name: PR - Build & Test
 
 on:
   pull_request:
-    branches: [ new-main, testing ]
+    branches: [ main ]
     paths-ignore:
       - '**/*.md'
       - '**/*.txt'
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -55,26 +55,6 @@ jobs:
 
       - name: Restore
         run: dotnet restore /p:Configuration=Release --packages .nuget
-
-      - name: Verify formatting
-        run: |
-          # IDE1006 would rename members (Configuration names must never change); MA0011/MA0076 need a culture picked by hand.
-          dotnet format Questionable.slnx --no-restore --severity warn --exclude-diagnostics IDE1006 MA0011 MA0076 -v diag
-
-      - name: Update i18n
-        run: |
-          cd Questionable
-          dotnet msbuild -t:PopulateI18N Questionable.csproj
-
-      - name: Apply formatting
-        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-        continue-on-error: true
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git commit -m "Apply formatting"
-          git push
 
       - name: Build test projects
         run: |
