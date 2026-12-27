@@ -10,8 +10,7 @@ internal sealed class DungeonGoal(
     StoryCatchUp storyCatchUp,
     AutoDutyProvider autoDuty,
     TerritoryData territoryData,
-    Configuration configuration,
-    JobLeveling leveling) : IGoalRunner
+    Configuration configuration) : IGoalRunner
 {
     public EGoal Kind => EGoal.Dungeon;
 
@@ -38,7 +37,6 @@ internal sealed class DungeonGoal(
     {
         Tasks =
         [
-            .. leveling.RepairTasks(),
             new Duty.StartAutoDutyTask(duty.Id, Duty.Mode.Support),
             new EquipRecommended.EquipTask(),
         ],

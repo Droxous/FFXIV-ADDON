@@ -52,6 +52,8 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskExecutor<CommandStep.Task, CommandStep.Executor>();
         serviceCollection.AddTaskExecutor<FateStep.Task, FateStep.Executor>();
         serviceCollection.AddTaskExecutor<FateStep.Wait, FateStep.WaitExecutor>();
+        serviceCollection.AddTaskExecutor<HuntStep.Task, HuntStep.Executor>();
+        serviceCollection.AddTaskExecutor<HuntBoard.Task, HuntBoard.Executor>();
         serviceCollection.AddTaskExecutor<QuestCleanUp.WaitForMount, QuestCleanUp.WaitForMountExecutor>();
         serviceCollection.AddTaskFactoryAndExecutor<QuestCleanUp.CloseAddonTask, QuestCleanUp.CloseAddonFactory, QuestCleanUp.CloseAddonExecutor>();
         serviceCollection.AddTaskExecutor<AbandonQuest.Task, AbandonQuest.Executor>();

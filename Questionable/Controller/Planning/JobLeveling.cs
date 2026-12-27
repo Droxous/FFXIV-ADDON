@@ -12,7 +12,6 @@ namespace Questionable.Controller.Planning;
 internal sealed class JobLeveling(
     StoryCatchUp storyCatchUp,
     ClassJobUtils classJobUtils,
-    Repair.Factory repair,
     FateHunt fates,
     Configuration configuration,
     ILogger<JobLeveling> logger)
@@ -81,7 +80,6 @@ internal sealed class JobLeveling(
                 {
                     Tasks =
                     [
-                        .. RepairTasks(),
                         new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support),
                         new EquipRecommended.EquipTask(),
                     ],
@@ -89,15 +87,13 @@ internal sealed class JobLeveling(
                 };
 
             case EWay.Fates:
-                return fates.CreateRound(level, 0, RepairTasks());
+                return fates.CreateRound(level, 0);
 
             default:
                 logger.LogInformation("Nothing to level in at level {Level}", level);
                 return null;
         }
     }
-
-    public IReadOnlyList<ITask> RepairTasks() => configuration.Plan.Repair ? repair.CreateTasks() : [];
 
     private bool ShouldAvoid(uint cfcId) =>
         _failed.TryGetValue(cfcId, out var failed) && failed.Fails >= MaxTries && DateTime.Now - failed.At < AvoidFor;

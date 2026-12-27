@@ -7,6 +7,8 @@ internal sealed record GoalRound(string Label)
 {
     public IReadOnlyList<ITask> Tasks { get; init; } = [];
     public Action? StartRun { get; init; }
+    // Something on the side, which is no failure of the goal.
+    public bool IsExtra { get; init; }
     public Action<bool>? Ended { get; init; }
     // How much of the goal's count the round finished.
     public Func<int> Count { get; init; } = () => 0;

@@ -2,6 +2,7 @@
 // Initial version reviewed and owned by @Droxous
 using ECommons.ExcelServices;
 using Questionable.Controller.Steps.Activities;
+using Questionable.Controller.Steps.Shared;
 using Entry = Questionable.Controller.Planning.PlanProgress.Entry;
 using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
 
@@ -26,10 +27,12 @@ internal sealed class Planner : IDisposable
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(6);
     private static readonly TimeSpan FinishQuestTime = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan LogoutLimit = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan RepairWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan RepeatWait = TimeSpan.FromMinutes(1);
 
     private readonly Dictionary<EGoal, IGoalRunner> _runners;
     private readonly JobLeveling _leveling;
+    private readonly Repair.Factory _repair;
     private readonly ClassJobUtils _classJobUtils;
     private readonly QuestController _questController;
     private readonly QuestStopPolicy _stopPolicy;
@@ -55,15 +58,17 @@ internal sealed class Planner : IDisposable
     private DateTime _startedAt;
     private DateTime _lastUpdate;
     private DateTime _nextTry;
+    private DateTime _nextRepair;
     private DateTime? _loggedOutSince;
     private string? _announced;
 
-    public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, ClassJobUtils classJobUtils, QuestController questController,
+    public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Repair.Factory repair, ClassJobUtils classJobUtils, QuestController questController,
         QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
         _leveling = leveling;
+        _repair = repair;
         _classJobUtils = classJobUtils;
         _questController = questController;
         _stopPolicy = stopPolicy;
@@ -296,6 +301,15 @@ internal sealed class Planner : IDisposable
                 return;
         }
 
+        // Quest runs repair on their own, between quests.
+        if (entry.Goal.Kind is not (EGoal.Story or EGoal.Dailies or EGoal.Command) || _levelingForStory)
+            if (_configuration.Plan.Repair && now >= _nextRepair && _repair.CreateTasks() is { Count: > 0 } tasks)
+            {
+                _nextRepair = now + RepairWait;
+                StartRound(entry, new(_L("Repairing gear")) { Tasks = tasks, IsExtra = true });
+                return;
+            }
+
         Announce(entry);
         StartRound(entry, _levelingForStory ? _leveling.CreateRound(StoryJob) : runner.CreateRound(entry.Goal));
     }
@@ -359,6 +373,14 @@ internal sealed class Planner : IDisposable
 
         bool ok = _roundReached && _stop == null;
         GoalRound round = _round!;
+        if (round.IsExtra)
+        {
+            if (!ok)
+                _runLog.Add(ERunEvent.Problem, _LF("{0}: {1}", round.Label, _stop?.Detail ?? _stop?.Reason ?? _L("It didn't work, carrying on")));
+            Next(now + Settle);
+            return;
+        }
+
         round.Ended?.Invoke(ok);
         if (!ok)
         {

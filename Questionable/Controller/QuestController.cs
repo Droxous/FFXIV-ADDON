@@ -1523,7 +1523,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not QuestBattle.WaitForOutcomeExecutor &&
             _taskQueue.CurrentTaskExecutor is not JobGear.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Mail.TakeExecutor &&
-            _taskQueue.CurrentTaskExecutor is not Repair.TakeExecutor)
+            _taskQueue.CurrentTaskExecutor is not Repair.TakeExecutor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.HuntBoard.Executor)
             return;
 
         if (_condition[ConditionFlag.BoundByDuty] && _taskCreator.EnteredEarly(_taskQueue.RemainingTasks))
