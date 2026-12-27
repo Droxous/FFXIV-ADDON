@@ -693,7 +693,8 @@ internal sealed class Planner : IDisposable
     {
         _runLog.Add(ERunEvent.Done, _LF("{0}: {1}", GoalNames.Of(entry.Goal), note ?? _L("Done")));
         // Without a repeat a goal that comes back tomorrow would keep the plan from ending.
-        if (_phase == EPhase.Quests)
+        // Done for today isn't a failure either, and may be the last thing for hours.
+        if (_phase == EPhase.Quests || until != null && _configuration.Plan.Loop)
             Progress!.NoteWork();
         if (until is { } at && _configuration.Plan.Loop)
             PlanProgress.FinishUntil(entry, at, note);

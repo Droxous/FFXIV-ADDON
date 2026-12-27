@@ -54,14 +54,16 @@ internal sealed class SightseeingGoal(
         return GoalCheck.Blocked(_L("The spots that are left couldn't be reached or recorded, or you can't go there yet."));
     }
 
-    public bool HasWorkHere(PlanGoal goal) =>
-        log.All.Any(x => x.TerritoryId == clientState.TerritoryType && !SightseeingLog.IsDone(x) && CanDo(x) && IsReady(x));
+    public bool HasWorkHere(PlanGoal goal) => Next()?.TerritoryId == clientState.TerritoryType;
+
+    private SightseeingLog.Vista? Next() =>
+        Order([.. log.All.Where(x => !SightseeingLog.IsDone(x) && CanDo(x) && IsReady(x))], clientState.TerritoryType,
+            objectTable[0]?.Position ?? Vector3.Zero).FirstOrDefault();
 
     public GoalRound? CreateRound(PlanGoal goal)
     {
         uint here = clientState.TerritoryType;
-        Vector3 from = objectTable[0]?.Position ?? Vector3.Zero;
-        if (Order([.. log.All.Where(x => !SightseeingLog.IsDone(x) && CanDo(x) && IsReady(x))], here, from).FirstOrDefault() is not { } vista)
+        if (Next() is not { } vista)
             return null;
 
         return new(_LF("Sightseeing: {0}", vista.Name))
@@ -89,7 +91,7 @@ internal sealed class SightseeingGoal(
     private bool CanDo(SightseeingLog.Vista vista)
     {
         int level = JobLeveling.LevelOf(JobLeveling.CurrentJob);
-        return !_failed.Contains(vista.Index) && _ignored.GetValueOrDefault(vista.IsTimed) < MaxIgnored && level >= vista.MinLevel &&
+        return !_failed.Contains(vista.Index) && _ignored.GetValueOrDefault(vista.NeedsWeather) < MaxIgnored && level >= vista.MinLevel &&
                HuntGoal.IsStrongEnough(level, vista.TerritoryId) && zoneEntry.CanEnter(Entrances.GetValueOrDefault(vista.TerritoryId, vista.TerritoryId)) &&
                log.MissingQuest(vista) == null && !log.WaitsForBeginners(vista) && SightseeingLog.KnowsEmote(vista);
     }
@@ -98,7 +100,7 @@ internal sealed class SightseeingGoal(
     {
         if (ok)
         {
-            _ignored.Remove(vista.IsTimed);
+            _ignored.Remove(vista.NeedsWeather);
             return;
         }
 
@@ -108,6 +110,6 @@ internal sealed class SightseeingGoal(
 
         _failed.Add(vista.Index);
         if (clientState.TerritoryType == vista.TerritoryId && objectTable[0] is { } player && Vector3.Distance(player.Position, vista.Position) < AtSpot)
-            _ignored[vista.IsTimed] = _ignored.GetValueOrDefault(vista.IsTimed) + 1;
+            _ignored[vista.NeedsWeather] = _ignored.GetValueOrDefault(vista.NeedsWeather) + 1;
     }
 }

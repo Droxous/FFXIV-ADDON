@@ -418,6 +418,9 @@ internal sealed partial class ActiveQuestComponent
             questFunctions.PopulatePrereqCache(info.QuestId.Value, info);
         (_, string[]? reasons) = questFunctions.IsQuestLocked(info.QuestId);
         (_, _, string status) = uiUtils.GetQuestStyle(info.QuestId);
+        // The next story quest is listed before it's accepted.
+        if (status == _L("Available"))
+            status = _L("Not picked up yet");
         string tooltip = $"{info.Name} ({info.QuestId})\n" +
                          (reasons is { Length: > 0 } ? status + "\n  " + string.Join("\n  ", reasons) : status);
         if (QstWidgets.ListRow($"Tracked{info.QuestId}", _LF("Lv {0}", info.Level), info.Name,

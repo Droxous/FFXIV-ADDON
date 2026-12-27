@@ -602,6 +602,9 @@ internal static class Travel
                 return Pace(Task.Position!.Value, npc);
             }
 
+            // In a cutscene the NPC is gone for a while.
+            if (gameFunctions.IsOccupied())
+                _leaderGoneSince = null;
             _leaderGoneSince ??= DateTime.Now;
             if (DateTime.Now - _leaderGoneSince < LeaderGoneLimit)
                 return ETaskResult.StillRunning;

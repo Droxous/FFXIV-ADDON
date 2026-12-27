@@ -13,17 +13,18 @@ internal sealed class BagGear(IDataManager dataManager, ICondition condition, Co
 {
     private sealed record Piece(InventoryType Bag, ushort Slot, uint ItemId, InventoryType Section, int ItemLevel);
 
-    // Finished and unfinished relics. A quest may want one handed in, which doesn't work while it's worn.
-    internal const int RelicRarity = 4;
     private const int MaxTries = 2;
     // Pieces the game doesn't want after all, for example because of their race.
     private readonly Dictionary<(ulong Character, uint Job, uint ItemId), int> _tries = [];
+
+    // Finished relics are purple, unfinished ones white. A quest may want one handed in, which doesn't work while it's worn.
+    internal static bool MayBeRelic(int rarity) => rarity is 1 or >= 4;
 
     public bool HasBetter => Find().Count > 0;
 
     // What can still be sold is left alone, since wearing it binds it to the character.
     internal static bool IsBetter(bool isTradable, int rarity, bool isWeapon, int level, int playerLevel, int itemLevel, int wornLevel) =>
-        !isTradable && !(isWeapon && rarity >= RelicRarity) && level <= playerLevel && itemLevel > wornLevel;
+        !isTradable && !(isWeapon && MayBeRelic(rarity)) && level <= playerLevel && itemLevel > wornLevel;
 
     public unsafe bool Fetch()
     {
@@ -54,7 +55,9 @@ internal sealed class BagGear(IDataManager dataManager, ICondition condition, Co
         PlayerState* player = PlayerState.Instance();
         InventoryManager* inventory = InventoryManager.Instance();
         if (!configuration.General.EquipNewGear || player == null || inventory == null || !player->IsLoaded ||
-            condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty))
+            // The game refuses to move gear while it's busy.
+            condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty, ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent,
+                ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.Casting, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51))
             return [];
 
         Job job = (Job)player->CurrentClassJobId;
