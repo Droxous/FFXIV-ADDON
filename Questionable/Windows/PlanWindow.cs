@@ -20,6 +20,7 @@ internal sealed class PlanWindow : LWindow
     private readonly NightCheck _nightCheck;
     private readonly PlanSchedule _schedule;
     private readonly FishGoal? _fish;
+    private readonly TreasureMaps _treasureMaps;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private List<uint> _food = [];
@@ -28,7 +29,7 @@ internal sealed class PlanWindow : LWindow
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
         AutoDutyProvider autoDuty, RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
-        PlanSchedule schedule, IEnumerable<IGoalRunner> runners)
+        PlanSchedule schedule, TreasureMaps treasureMaps, IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
     {
         _configuration = configuration;
@@ -41,6 +42,7 @@ internal sealed class PlanWindow : LWindow
         _presets = presets;
         _nightCheck = nightCheck;
         _schedule = schedule;
+        _treasureMaps = treasureMaps;
         _fish = runners.OfType<FishGoal>().FirstOrDefault();
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -205,6 +207,11 @@ internal sealed class PlanWindow : LWindow
                 DrawJob(goal, fightersOnly: true);
                 break;
 
+            case EGoal.Treasure:
+                DrawMap(goal);
+                DrawJob(goal, fightersOnly: true);
+                break;
+
             case EGoal.Leves:
                 DrawJob(goal, LeveGoal.HasLeves, _L("Jobs are listed when they have a gearset. Crafters need Artisan, and Fisher needs Feesh."));
                 break;
@@ -294,6 +301,16 @@ internal sealed class PlanWindow : LWindow
         }, _L("Some only bite at certain hours or in certain weather. After 45 minutes without the fish, the plan tries something else first."));
         DrawAmount(goal);
     }
+
+    private void DrawMap(PlanGoal goal) =>
+        Genesis.Widgets.ComboRow(_L("Map"), goal.ItemId == 0 ? _L("Best for your level") : Svc.Data.ItemName(goal.ItemId), () =>
+        {
+            if (ImGui.Selectable(_L("Best for your level"), goal.ItemId == 0))
+                Set(() => goal.ItemId = 0);
+            foreach (TreasureMaps.Map map in _treasureMaps.Solo)
+                if (ImGui.Selectable($"{map.Level}: {map.Name}##{map.ItemId}", goal.ItemId == map.ItemId))
+                    Set(() => goal.ItemId = map.ItemId);
+        }, _L("The level is for gathering the map and for the fight."));
 
     private void DrawCraft(PlanGoal goal)
     {

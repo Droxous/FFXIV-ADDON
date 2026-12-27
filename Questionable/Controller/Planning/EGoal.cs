@@ -20,4 +20,5 @@ internal enum EGoal
     Fish = 12,
     Leves = 13,
     Cactpot = 14,
+    Treasure = 15,
 }

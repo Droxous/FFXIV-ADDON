@@ -30,6 +30,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Craft items | Crafts an item until you have enough, through Artisan. Buys and gathers the materials and crafts the parts first. |
 | Levequests | Takes levequests for a crafter, Miner, Botanist or Fisher, does them and hands them in, until your allowances run out |
 | Cactpot tickets | Plays the day's three Mini Cactpot tickets. Once a week it collects your Jumbo Cactpot prizes and buys three new tickets. |
+| Treasure maps | Opens the maps in your bags that one player can do, and gathers a new one every 18 hours through Gather & Chill |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
 - Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
@@ -131,12 +132,13 @@ These parts depend on things that can only be checked in the game:
 - **Catching fish** as a goal of the plan.
 - **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
 - **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).
+- **Treasure maps:** deciphering, digging and opening the coffer.
 - **Materia:** extracting it from worn gear.
 - **Handing in gear:** starting it at the Grand Company through AutoRetainer.
 - **Logging in again** after a lost connection.
 - **Recovery:** the thresholds for "stuck" may need tuning.
 
-Treasure maps aren't included yet. Neither are levequests for fighters and the other games of the Gold Saucer.
+Not included: treasure maps for groups, levequests for fighters, and the other games of the Gold Saucer.
 
 ## Problems
 

@@ -1602,6 +1602,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not Repair.TakeExecutor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.HuntBoard.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveTake.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.MapDecipher.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.TreasureDig.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.MiniCactpot.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.JumboCactpot.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveGather.Executor &&

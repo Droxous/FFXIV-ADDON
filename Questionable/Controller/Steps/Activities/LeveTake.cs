@@ -27,6 +27,7 @@ internal static class LeveTake
         private const string WindowName = "GuildLeve";
         private const int TriesEach = 4;
         private static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
+        private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan ListWait = TimeSpan.FromSeconds(6);
         private readonly Dictionary<uint, int> _tries = [];
         private DateTime _giveUpAt;
@@ -56,6 +57,13 @@ internal static class LeveTake
 
             if (!_finished && (Taken - _before >= Task.Count || Allowances == 0 || Accepted.Count >= MaxAccepted || DateTime.Now > _giveUpAt))
                 Finish();
+
+            // A window that doesn't close mustn't keep the plan here.
+            if (DateTime.Now > _giveUpAt + CloseLimit)
+            {
+                StopNow();
+                return ETaskResult.TaskComplete;
+            }
 
             if (GenericHelpers.TryGetAddonMaster<AddonMaster.SelectYesno>(out var yesno) && yesno.IsAddonReady)
             {
@@ -97,7 +105,7 @@ internal static class LeveTake
             }
 
             if (condition[ConditionFlag.OccupiedInEvent] || condition[ConditionFlag.OccupiedInQuestEvent])
-                return DateTime.Now > _giveUpAt.AddSeconds(30) ? ETaskResult.TaskComplete : ETaskResult.StillRunning;
+                return ETaskResult.StillRunning;
 
             if (_finished)
                 return ETaskResult.TaskComplete;
@@ -137,6 +145,7 @@ internal static class LeveTake
 
             button->ClickRadioButton(window);
             button->IsSelected = true;
+            button->SetActive();
             _listSince = null;
             return false;
         }
