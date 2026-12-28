@@ -192,7 +192,8 @@ internal sealed class PlanWindow : LWindow
         {
             case EGoal.LevelJob:
                 DrawJob(goal, x => !CombatController.CantFight(x) || JobLeveling.IsGatherer(x) || x.IsCrafter() || x == Job.FSH,
-                    _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh."));
+                    _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh.") + " " +
+                    _L("A group levels its lowest job first and leaves out jobs without a gearset."), groups: true);
                 int level = goal.Level;
                 if (Genesis.Widgets.NumberRow(_L("Up to level"), ref level, 2, 100))
                     (goal.Level, changed) = (level, true);
@@ -271,17 +272,21 @@ internal sealed class PlanWindow : LWindow
 
     private void DrawFighter(PlanGoal goal) => DrawJob(goal, x => !CombatController.CantFight(x), _L("Jobs are listed when they have a gearset."));
 
-    private void DrawJob(PlanGoal goal, Func<Job, bool> fits, string help)
+    private void DrawJob(PlanGoal goal, Func<Job, bool> fits, string help, bool groups = false)
     {
-        string preview = goal.JobId == 0 ? _L("Current job") : ((Job)goal.JobId).ToString();
+        string preview = groups && goal.Jobs != EJobGroup.None ? JobGroups.TitleOf(goal.Jobs)
+            : goal.JobId == 0 ? _L("Current job") : ((Job)goal.JobId).ToString();
         Genesis.Widgets.ComboRow(_L("Job"), preview, () =>
         {
-            if (ImGui.Selectable(_L("Current job"), goal.JobId == 0))
-                Set(() => goal.JobId = 0);
+            if (ImGui.Selectable(_L("Current job"), goal is { JobId: 0, Jobs: EJobGroup.None }))
+                Set(() => (goal.JobId, goal.Jobs) = (0, EJobGroup.None));
+            foreach (EJobGroup group in groups ? JobGroups.All : [])
+                if (ImGui.Selectable(JobGroups.TitleOf(group), goal.Jobs == group))
+                    Set(() => (goal.JobId, goal.Jobs) = (0, group));
             foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: false)
                          .Where(x => fits(x.ClassJob)).DistinctBy(x => x.ClassJob))
                 if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
-                    Set(() => goal.JobId = (uint)job);
+                    Set(() => (goal.JobId, goal.Jobs) = ((uint)job, EJobGroup.None));
         }, help);
     }
 
@@ -551,25 +556,49 @@ internal sealed class PlanWindow : LWindow
             return;
 
         ImGui.TextDisabled(_L("Added below your goals"));
-        foreach (PlanTemplates.Template template in PlanTemplates.All)
+        foreach (PlanTemplates.ESection section in Enum.GetValues<PlanTemplates.ESection>())
         {
-            if (ImGui.Selectable(template.Name))
-                Set(() => _configuration.Plan.Goals.AddRange(template.Goals()));
-            if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(template.Explanation);
+            using ImRaii.MenuDisposable menu = ImRaii.Menu(PlanTemplates.NameOf(section));
+            if (!menu)
+                continue;
+
+            foreach (PlanTemplates.Template template in PlanTemplates.In(section))
+                DrawTemplate(template.Name, template.Explanation, template.Goals);
+            if (section is not (PlanTemplates.ESection.Unlock or PlanTemplates.ESection.Quests))
+                continue;
+
+            ImGui.Separator();
+            ImGui.TextDisabled(_L("One expansion"));
+            foreach (EExpansionVersion expansion in GoalExpansion.All)
+                if (section == PlanTemplates.ESection.Quests)
+                    DrawTemplate(GoalExpansion.NameOf(expansion), _L("Every side quest of this expansion that can run by itself."), () => PlanTemplates.SideQuests(expansion));
+                else
+                    DrawTemplate(GoalExpansion.NameOf(expansion), expansion == EExpansionVersion.ARealmReborn
+                        ? _L("Dungeons, trials and raids, aetherytes, jobs, and Grand Company ranks with their hunting logs.")
+                        : _L("Dungeons, trials and raids, aether currents for flying, aetherytes, jobs and Custom Deliveries of this expansion."),
+                        () => PlanTemplates.Unlocks(expansion));
+        }
+    }
+
+    private void DrawTemplate(string name, string explanation, Func<List<PlanGoal>> goals)
+    {
+        if (ImGui.MenuItem(name))
+            Set(() => _configuration.Plan.Goals.AddRange(FillJobs(goals())));
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(explanation);
+    }
+
+    // Collectables and levequests are done on one job, so the best one of the group is picked.
+    private List<PlanGoal> FillJobs(List<PlanGoal> goals)
+    {
+        foreach (PlanGoal goal in goals.Where(x => x.Kind != EGoal.LevelJob && x.Jobs != EJobGroup.None))
+        {
+            goal.JobId = _classJobUtils.GetJobGearSets(combatOnly: false).Where(x => JobGroups.Includes(goal.Jobs, x.ClassJob))
+                .OrderByDescending(x => x.Level).Select(x => (uint)x.ClassJob).FirstOrDefault();
+            goal.Jobs = EJobGroup.None;
         }
 
-        ImGui.Separator();
-        ImGui.TextDisabled(_L("Unlock one expansion"));
-        foreach (EExpansionVersion expansion in GoalExpansion.All)
-        {
-            if (ImGui.Selectable(GoalExpansion.NameOf(expansion)))
-                Set(() => _configuration.Plan.Goals.AddRange(PlanTemplates.Unlocks(expansion)));
-            if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(expansion == EExpansionVersion.ARealmReborn
-                    ? _L("Dungeons, trials and raids, aetherytes, jobs, and Grand Company ranks with their hunting logs.")
-                    : _L("Dungeons, trials and raids, aether currents for flying, aetherytes, jobs and Custom Deliveries of this expansion."));
-        }
+        return goals;
     }
 
     private void DrawNightCheck()

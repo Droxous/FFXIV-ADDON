@@ -38,7 +38,8 @@ internal static class GoalNames
     public static string Explain(EGoal kind) => kind switch
     {
         EGoal.Story => _L("Your priority quests, then the story, like the Start button."),
-        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. Wears better gear and repairs in between."),
+        EGoal.LevelJob => _L("Runs the best dungeon you can do with NPCs again and again, and FATEs where none fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. Wears better gear and repairs in between.") + " " +
+                          _L("Levels one job, or all combat jobs and professions."),
         EGoal.Dungeon => _L("Runs one dungeon with Duty Support as often as you like."),
         EGoal.Fates => _L("Travels between zones for your level and joins FATEs."),
         EGoal.Hunts => _L("Picks up mark bills and hunts what is on them."),
@@ -65,6 +66,7 @@ internal static class GoalNames
 
     public static string Of(PlanGoal goal) => goal.Kind switch
     {
+        EGoal.LevelJob when goal.Jobs != EJobGroup.None => _LF("Level {0} to {1}", JobGroups.NameOf(goal.Jobs), goal.Level),
         EGoal.LevelJob => _LF("Level {0} to {1}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString(), goal.Level),
         EGoal.Dungeon when goal.DutyId != 0 && goal.ItemId != 0 => _LF("{0} until you have {1}x {2}", TerritoryData.CfcName(goal.DutyId) ?? Of(goal.Kind), Math.Max(1, goal.ItemCount), Svc.Data.ItemName(goal.ItemId)),
         EGoal.Dungeon when goal.DutyId != 0 => TerritoryData.CfcName(goal.DutyId) ?? Of(goal.Kind),
@@ -89,6 +91,8 @@ internal static class GoalNames
             return null;
         if (goal.Preset.StartsWith(PriorityPresets.CustomPrefix, StringComparison.Ordinal))
             return goal.Preset[PriorityPresets.CustomPrefix.Length..];
+        if (goal.Preset.Length == 0)
+            return _L("Any side quest");
         if (!goal.Preset.StartsWith(PriorityPresets.BuiltInPrefix, StringComparison.Ordinal))
             return null;
 
@@ -96,6 +100,9 @@ internal static class GoalNames
         {
             PriorityPresets.DutyUnlocksKey => _L("Dungeon, trial and raid unlocks"),
             "JobUnlocks" => _L("Unlock all jobs"),
+            PriorityPresets.FighterQuestsKey => _L("Quests of all combat jobs"),
+            PriorityPresets.CrafterQuestsKey => _L("Quests of all crafters"),
+            PriorityPresets.GathererQuestsKey => _L("Quests of all gatherers"),
             "CustomDeliveries" => Of(EGoal.Deliveries),
             // Which one of them is only clear from the expansion.
             var key when goal.Expansion != 0 && key.StartsWith(PriorityPresets.CurrentsKey, StringComparison.Ordinal) => _T<Lumina.Excel.Sheets.Addon>(2445),

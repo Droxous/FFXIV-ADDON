@@ -22,6 +22,7 @@ internal static class GoalPlugins
         Job job = goal.JobId == 0 ? currentJob : (Job)goal.JobId;
         return goal.Kind switch
         {
+            EGoal.LevelJob when goal.Jobs != EJobGroup.None => [.. JobGroups.Of(goal.Jobs).SelectMany(ForJob).Distinct()],
             EGoal.LevelJob or EGoal.Collectables => ForJob(job),
             // Gathering levequests are done without one.
             EGoal.Leves => IsCrafter(job) || job == Job.FSH ? ForJob(job) : [],
