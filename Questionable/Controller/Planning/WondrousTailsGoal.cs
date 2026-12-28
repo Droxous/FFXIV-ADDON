@@ -50,6 +50,11 @@ internal sealed class WondrousTailsGoal(
                 : _LF("{0} of {1} stickers. More of the duties can be done with unsynced runs, which the duty settings allow.", BingoBook.Stickers, BingoBook.Full));
     }
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) =>
+        !BingoBook.HasBook || BingoBook.Stickers >= BingoBook.Full ? [BingoNpc.TerritoryId]
+        : FindDuty() is { } duty ? [duty.TerritoryId]
+        : [];
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         ITask[] visit = [new Travel.Task(BingoNpc.TerritoryId, BingoNpc.Position, BingoNpc.DataId), new MountStep.UnmountTask()];

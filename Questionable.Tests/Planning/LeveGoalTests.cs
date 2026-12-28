@@ -59,6 +59,16 @@ public sealed class LeveGoalTests
     [InlineData(Job.ADV, false)]
     public void Leves_ForEveryJob(Job job, bool expected) => Assert.Equal(expected, LeveGoal.HasLeves(job));
 
+    [Fact]
+    public void Zones_EndAtTheClient()
+    {
+        LeveBook.Client client = new(1, 130, default);
+        LeveBook.Leve[] open = [Leve(1, 20) with { Client = client }, Leve(2, 20) with { Client = client }, Leve(3, 20) with { Client = new(2, 9, default) }];
+        Assert.Equal([145u, 146u, 130u], LeveGoal.Zones(open, x => 144 + x.Id, _ => true));
+        Assert.Equal([146u, 130u], LeveGoal.Zones(open, x => 144 + x.Id, x => x != 145));
+        Assert.Equal([130u], LeveGoal.Zones(open, _ => null, _ => true));
+    }
+
     [Theory]
     [InlineData(0, 7, 3)]
     [InlineData(4, 0, 3)]

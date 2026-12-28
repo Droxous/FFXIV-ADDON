@@ -49,6 +49,9 @@ internal sealed class TomestoneGoal(
         : !hasDungeon ? GoalCheck.Blocked(_L("No dungeon that you can run with NPCs gives these tomestones."))
         : GoalCheck.Ready;
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) =>
+        leveling.FighterFor(goal) is var job && job == JobLeveling.CurrentJob && Find(job) is { } dungeon ? [dungeon.TerritoryId] : [];
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         Job job = leveling.FighterFor(goal);

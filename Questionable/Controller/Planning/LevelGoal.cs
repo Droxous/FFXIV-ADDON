@@ -33,14 +33,16 @@ internal sealed class LevelGoal(JobLeveling leveling, ClassJobUtils classJobUtil
         ? leveling.JobFor((Job)goal.JobId) == Job.FSH
         : JobsOf(goal.Jobs).Contains(Job.FSH) && CheckJob(Job.FSH, goal.Level).State == GoalCheck.EState.Ready);
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) => goal.Jobs == EJobGroup.None
+        ? leveling.NextZones((Job)goal.JobId)
+        : ReadyJobs(goal).Take(1).SelectMany(leveling.NextZones);
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         if (goal.Jobs == EJobGroup.None)
             return leveling.CreateRound((Job)goal.JobId);
 
-        IEnumerable<(Job, int)> ready = JobsOf(goal.Jobs)
-            .Where(x => CheckJob(x, goal.Level).State == GoalCheck.EState.Ready).Select(x => (x, JobLeveling.LevelOf(x)));
-        foreach (Job job in JobGroups.Order(ready, JobLeveling.CurrentJob).ToList())
+        foreach (Job job in ReadyJobs(goal).ToList())
         {
             if (leveling.CreateRound(job) is { } round)
                 return round with
@@ -57,6 +59,9 @@ internal sealed class LevelGoal(JobLeveling leveling, ClassJobUtils classJobUtil
 
         return null;
     }
+
+    private IEnumerable<Job> ReadyJobs(PlanGoal goal) => JobGroups.Order(
+        JobsOf(goal.Jobs).Where(x => CheckJob(x, goal.Level).State == GoalCheck.EState.Ready).Select(x => (x, JobLeveling.LevelOf(x))), JobLeveling.CurrentJob);
 
     private GoalCheck CheckJob(Job job, int target)
     {

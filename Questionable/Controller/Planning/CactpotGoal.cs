@@ -32,6 +32,8 @@ internal sealed class CactpotGoal(ZoneEntry zoneEntry, RunLog runLog) : IGoalRun
         : IsDue(_mini) || IsDue(_jumbo) ? GoalCheck.Ready
         : GoalCheck.Done(_L("No tickets left"), Earlier(_mini[Character], _jumbo[Character]));
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) => [GoldSaucer];
+
     public GoalRound CreateRound(PlanGoal goal)
     {
         ulong character = Character;

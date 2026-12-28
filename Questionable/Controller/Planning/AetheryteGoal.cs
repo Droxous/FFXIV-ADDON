@@ -31,6 +31,9 @@ internal sealed class AetheryteGoal(
 
     public bool HasWorkHere(PlanGoal goal) => Missing(goal).Any(x => aetheryteData.TerritoryIds[x] == clientState.TerritoryType);
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) =>
+        ZoneEntry.HereFirst(Missing(goal).Select(x => (uint)aetheryteData.TerritoryIds[x]), clientState.TerritoryType);
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         uint here = clientState.TerritoryType;

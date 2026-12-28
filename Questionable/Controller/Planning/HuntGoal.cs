@@ -25,7 +25,8 @@ internal sealed class HuntGoal(
     {
         if (CombatController.CantFight(JobLeveling.CurrentJob))
             return GoalCheck.Blocked(CombatController.CantFightMessage.Shown);
-        if (NextBoard(out bool loading) != null || loading || Marks().Any())
+        // Looking for a board can start a search, so it comes last.
+        if (Marks().Any() || NextBoard(out bool loading) != null || loading)
             return GoalCheck.Ready;
         return hunt.OpenMarks().Count > 0
             ? GoalCheck.Blocked(_L("The marks that are left weren't found, need a FATE, or are too strong or too far away."))
@@ -34,6 +35,8 @@ internal sealed class HuntGoal(
 
     public bool HasWorkHere(PlanGoal goal) =>
         NextBoard(out bool loading) == null && !loading && Marks().Any(x => x.TerritoryId == clientState.TerritoryType);
+
+    public IEnumerable<uint> NextZones(PlanGoal goal) => ZoneEntry.HereFirst(Marks().Select(x => x.TerritoryId), clientState.TerritoryType);
 
     public GoalRound? CreateRound(PlanGoal goal)
     {

@@ -14,6 +14,8 @@ internal sealed class DungeonGoal(TerritoryData territoryData, DutyRuns dutyRuns
         : HasItem(goal) ? GoalCheck.Done(_LF("You have {0}", Inventory.Count(goal.ItemId)))
         : dutyRuns.Check(duty);
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) => territoryData.GetCfc(goal.DutyId) is { } duty ? [duty.TerritoryId] : [];
+
     public GoalRound? CreateRound(PlanGoal goal) => territoryData.GetCfc(goal.DutyId) is not { } duty ? null : new(duty.Name)
     {
         Tasks = dutyRuns.Tasks(duty),

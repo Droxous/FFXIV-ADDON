@@ -60,6 +60,8 @@ internal sealed class TreasureGoal(
         return next > DateTime.Now ? GoalCheck.Done(_L("The next map can be gathered later"), next.AddMinutes(1)) : GoalCheck.Ready;
     }
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) => maps.Open is { } spot ? [spot.TerritoryId] : [];
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         Job job = FighterOf(goal);

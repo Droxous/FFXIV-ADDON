@@ -67,6 +67,9 @@ internal sealed class HuntingLogGoal(
         leveling.FighterFor(goal) is var job && job == JobLeveling.CurrentJob && !CanApply(ranks.Missing()) &&
         Places(job).Any(x => x.Dungeon == null && x.TerritoryId == clientState.TerritoryType);
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) =>
+        Order([.. Places(leveling.FighterFor(goal))], clientState.TerritoryType, _ => 0).Select(x => x.TerritoryId).Distinct();
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         Job job = leveling.FighterFor(goal);

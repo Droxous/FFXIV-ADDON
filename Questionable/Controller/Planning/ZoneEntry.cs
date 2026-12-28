@@ -13,6 +13,10 @@ internal sealed class ZoneEntry(AetheryteData aetheryteData, AetheryteFunctions 
 
     public bool CanEnter(uint territoryId) => territoryId == clientState.TerritoryType || AetheryteIn(territoryId) != null;
 
+    // This zone, then one after the other, so that none is visited twice.
+    internal static IEnumerable<uint> HereFirst(IEnumerable<uint> territoryIds, uint here) =>
+        territoryIds.Distinct().OrderByDescending(x => x == here).ThenBy(x => x);
+
     public ITask? TravelTo(uint territoryId) => AetheryteIn(territoryId) is { } aetheryte
         ? new Travel.Task(territoryId, aetheryteData.Locations[aetheryte], null, Arrival)
         : null;

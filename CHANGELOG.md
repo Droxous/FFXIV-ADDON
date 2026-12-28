@@ -1,1 +1,4 @@
+- New: Tireless Navigation builds the maps of the next zones ahead for the goals of your plan too, not only for quests: aetherytes, hunts, hunting logs, levequests, FATEs, leveling, sightseeing, treasure maps and more. The running goal comes first, then the next ones.
+- New: Dungeon maps are built ahead as well, unless vnavmesh is loaded. AutoDuty walks with vnavmesh then and wouldn't use them.
+- Fix: While a goal of your plan was running, the maps were built for the quest that was tracked before, and between two rounds not at all.
 - Fix: Tireless tried to buy X-Potions, or other potions, from vendors in places you can't get to yet. When there is no way to the vendor, it now leaves that potion out for 6 hours and buys the next best one.
