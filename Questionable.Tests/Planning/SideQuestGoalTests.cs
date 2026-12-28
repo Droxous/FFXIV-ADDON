@@ -41,6 +41,9 @@ public sealed class SideQuestGoalTests
         Assert.False(goal.IsWaiting(First, now.AddMinutes(30)));
         Assert.False(goal.IsWaiting(Second, now));
 
+        Assert.Equal(now.AddMinutes(20), goal.NextRetry([First, Second], now));
+        Assert.Null(goal.NextRetry([Second], now));
+
         goal.NoteEnd(First, ok: false, now);
         Assert.True(goal.IsWaiting(First, now.AddMinutes(30)));
         goal.NoteEnd(First, ok: true, now);

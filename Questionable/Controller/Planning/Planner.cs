@@ -47,6 +47,7 @@ internal sealed class Planner : IDisposable
     private readonly QuestController _questController;
     private readonly QuestStopPolicy _stopPolicy;
     private readonly RunKeeper _runKeeper;
+    private readonly GroupDuty _groupDuty;
     private readonly RunLog _runLog;
     private readonly TrackRecord _trackRecord;
     private readonly RunSummary _summary;
@@ -79,6 +80,7 @@ internal sealed class Planner : IDisposable
     private DateTime? _waySince;
     private bool _stopsForWay;
     private bool _makesWay;
+    private Entry? _awaitsDuty;
     private DateTime? _loggedOutSince;
     private string? _announced;
     private ulong? _character;
@@ -87,7 +89,7 @@ internal sealed class Planner : IDisposable
     private bool _offered;
 
     public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, PlanSave save, ClassJobUtils classJobUtils,
-        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, RunLog runLog, TrackRecord trackRecord, GameFunctions gameFunctions, Configuration configuration,
+        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, RunLog runLog, TrackRecord trackRecord, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
@@ -99,6 +101,7 @@ internal sealed class Planner : IDisposable
         _questController = questController;
         _stopPolicy = stopPolicy;
         _runKeeper = runKeeper;
+        _groupDuty = groupDuty;
         _runLog = runLog;
         _trackRecord = trackRecord;
         _gameFunctions = gameFunctions;
@@ -346,6 +349,19 @@ internal sealed class Planner : IDisposable
             {
                 _nextWay = now + WayEvery;
                 MakeWay(now);
+            }
+
+            if (_phase == EPhase.Tasks && !_makesWay && _questController.IsRunning && _runKeeper.MakesRoom)
+            {
+                _makesWay = true;
+                _questController.StopForPass("Making room for your duty");
+            }
+
+            // The player has run it, so these quests can go on.
+            if (_awaitsDuty != null && _groupDuty.Waiting == null)
+            {
+                _awaitsDuty.NotBefore = null;
+                _awaitsDuty = null;
             }
 
             switch (_phase)
@@ -678,6 +694,8 @@ internal sealed class Planner : IDisposable
             return;
         }
 
+        if (_runKeeper.AwaitsDuty && PlanOvertime(now) > TimeSpan.Zero)
+            _runKeeper.Forget();
         if (_runKeeper.IsWaiting)
             return;
 
@@ -723,6 +741,13 @@ internal sealed class Planner : IDisposable
         else if (stop.Reason == QuestController.NoQuestReason && SetAsideQuests.Failed.Count > 0)
         {
             PlanProgress.Hold(entry, now + SkippedQuestsWait, _LF("{0} quests failed and get another try later", SetAsideQuests.Failed.Count));
+            _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
+            Next(now + Settle);
+        }
+        else if (stop.Reason == QuestController.NoQuestReason && _groupDuty.Waiting is { } duty && Progress!.HasOther(entry, now))
+        {
+            _awaitsDuty = entry;
+            PlanProgress.Hold(entry, now + SkippedQuestsWait, _LF("Waiting for you to run '{0}'", duty));
             _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
             Next(now + Settle);
         }

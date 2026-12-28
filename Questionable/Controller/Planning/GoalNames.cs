@@ -76,7 +76,30 @@ internal static class GoalNames
         EGoal.Collectables => _LF("Collectables with {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
         EGoal.HuntingLog when goal.JobId != 0 => _LF("Hunting logs with {0}", (Job)goal.JobId),
         EGoal.Leves => _LF("Levequests for {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
+        EGoal.SideQuests or EGoal.Aetherytes when GoalExpansion.NameOf(goal) is { } expansion => $"{ListOf(goal) ?? Of(goal.Kind)} ({expansion})",
+        EGoal.SideQuests => ListOf(goal) ?? Of(goal.Kind),
         EGoal.Command when goal.Command.Length > 0 => goal.Command.Split('\n')[0].Trim(),
         _ => Of(goal.Kind),
     };
+
+    // Several goals can be side quests, so the list tells them apart.
+    private static string? ListOf(PlanGoal goal)
+    {
+        if (goal.Kind != EGoal.SideQuests)
+            return null;
+        if (goal.Preset.StartsWith(PriorityPresets.CustomPrefix, StringComparison.Ordinal))
+            return goal.Preset[PriorityPresets.CustomPrefix.Length..];
+        if (!goal.Preset.StartsWith(PriorityPresets.BuiltInPrefix, StringComparison.Ordinal))
+            return null;
+
+        return goal.Preset[PriorityPresets.BuiltInPrefix.Length..] switch
+        {
+            PriorityPresets.DutyUnlocksKey => _L("Dungeon, trial and raid unlocks"),
+            "JobUnlocks" => _L("Unlock all jobs"),
+            "CustomDeliveries" => Of(EGoal.Deliveries),
+            // Which one of them is only clear from the expansion.
+            var key when goal.Expansion != 0 && key.StartsWith(PriorityPresets.CurrentsKey, StringComparison.Ordinal) => _T<Lumina.Excel.Sheets.Addon>(2445),
+            _ => null,
+        };
+    }
 }

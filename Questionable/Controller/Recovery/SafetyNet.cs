@@ -54,9 +54,11 @@ internal sealed class SafetyNet : IDisposable
     private readonly BossModIpc _bossMod;
     private readonly ITargetManager _targetManager;
     private readonly AutoDutyProvider _autoDuty;
+    private readonly GroupDuty _groupDuty;
     private readonly IdleWatch _dungeon = new();
     private readonly IdleWatch _battle = new();
     private bool _battleRestarted;
+    private readonly PurchaseState _purchase;
     private readonly Timer _blocked = new();
     private bool _told;
     private readonly Timer _missing = new();
@@ -77,8 +79,8 @@ internal sealed class SafetyNet : IDisposable
     private (ElementId Quest, byte Sequence)? _at;
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
-        GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
-        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ITargetManager targetManager, ILogger<SafetyNet> logger)
+        GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, GroupDuty groupDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
+        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ITargetManager targetManager, PurchaseState purchase, ILogger<SafetyNet> logger)
     {
         _questController = questController;
         _runKeeper = runKeeper;
@@ -87,6 +89,7 @@ internal sealed class SafetyNet : IDisposable
         _gameFunctions = gameFunctions;
         _bossMod = bossMod;
         _autoDuty = autoDuty;
+        _groupDuty = groupDuty;
         _phoneAlert = phoneAlert;
         _runLog = runLog;
         _configuration = configuration;
@@ -96,6 +99,7 @@ internal sealed class SafetyNet : IDisposable
         _framework = framework;
         _zoneEntry = zoneEntry;
         _targetManager = targetManager;
+        _purchase = purchase;
         _logger = logger;
         _runKeeper.MissingPlugins = plugins.MissingRequiredPlugins;
         _framework.Update += Update;
@@ -145,7 +149,8 @@ internal sealed class SafetyNet : IDisposable
             StayAwake();
 
         if (!_configuration.Recovery.Enabled || !_clientState.IsLoggedIn || _objectTable[0] == null || !IsInCharge ||
-            _questController.SimulatedQuest != null)
+            // Leaving it, or going home when defeated, is up to the player.
+            _questController.SimulatedQuest != null || _groupDuty.Holds)
         {
             _attacked.Update(active: false, now);
             _blocked.Update(active: false, now);
@@ -370,7 +375,9 @@ internal sealed class SafetyNet : IDisposable
     // The open window keeps every task from going on, so nothing else notices it.
     private void WatchWindows(DateTime now)
     {
-        bool occupied = _gameFunctions.IsOccupied() && _questController.CanAnswerDialogue && !_questController.IsWaitingOnPlayer && !IsInDuty &&
+        // A shop that Knightshopper left open would keep its cancelled purchase from ever being cleared.
+        bool leftOpen = _purchase.IsAbandoned || _purchase.NeedsConfirmation;
+        bool occupied = _gameFunctions.IsOccupied() && (_questController.CanAnswerDialogue || leftOpen) && !_questController.IsWaitingOnPlayer && !IsInDuty &&
                         !_gameFunctions.IsLoadingScreenVisible() && !_condition.Any(ConditionFlag.OccupiedInCutSceneEvent,
                             ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78, ConditionFlag.BetweenAreas,
                             ConditionFlag.BetweenAreas51, ConditionFlag.Crafting, ConditionFlag.Gathering, ConditionFlag.Fishing);

@@ -21,14 +21,29 @@ internal static class PlanTemplates
             ]),
         new(_L("Level up"), _L("Levels your current job to 100 in dungeons and FATEs."),
             () => [new() { Kind = EGoal.LevelJob }]),
-        new(_L("Unlock everything"), _L("Dungeons, aether currents for flying, all jobs, Custom Deliveries, aetherytes, and Grand Company ranks with their hunting logs."),
-            () =>
-            [
-                Quests("DutyUnlocks"), Quests("AetherCurrents1"), Quests("AetherCurrents2"), Quests("AetherCurrents3"),
-                Quests("AetherCurrents4"), Quests("AetherCurrents5"), Quests("JobUnlocks"), Quests("CustomDeliveries"),
-                new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.HuntingLog },
-            ]),
+        new(_L("Unlock everything"), _L("One expansion after the other: dungeons, trials and raids, aether currents for flying, aetherytes, jobs and Custom Deliveries. Then Grand Company ranks with their hunting logs."),
+            () => [.. GoalExpansion.All.SelectMany(QuestsAndAetherytes), new() { Kind = EGoal.HuntingLog }]),
     ];
 
-    private static PlanGoal Quests(string preset) => new() { Kind = EGoal.SideQuests, Preset = PriorityPresets.BuiltInPrefix + preset };
+    // The hunting logs end at level 50.
+    public static List<PlanGoal> Unlocks(EExpansionVersion expansion) => expansion == EExpansionVersion.ARealmReborn
+        ? [.. QuestsAndAetherytes(expansion), new() { Kind = EGoal.HuntingLog }]
+        : QuestsAndAetherytes(expansion);
+
+    private static List<PlanGoal> QuestsAndAetherytes(EExpansionVersion expansion)
+    {
+        int only = GoalExpansion.ToSetting(expansion);
+        List<PlanGoal> goals = [Quests("DutyUnlocks", only)];
+        // Flying in the first zones comes with the story.
+        if (expansion != EExpansionVersion.ARealmReborn)
+            goals.Add(Quests($"{PriorityPresets.CurrentsKey}{(int)expansion}", only));
+        goals.Add(new() { Kind = EGoal.Aetherytes, Expansion = only });
+        goals.Add(Quests("JobUnlocks", only));
+        if (expansion != EExpansionVersion.ARealmReborn)
+            goals.Add(Quests("CustomDeliveries", only));
+        return goals;
+    }
+
+    private static PlanGoal Quests(string preset, int expansion) =>
+        new() { Kind = EGoal.SideQuests, Preset = PriorityPresets.BuiltInPrefix + preset, Expansion = expansion };
 }

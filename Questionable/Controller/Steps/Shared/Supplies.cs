@@ -49,7 +49,7 @@ internal static class Supplies
 
         public List<ITask> CreateTasks()
         {
-            if (Retry.Waiting || objectTable[0] is not IPlayerCharacter { MaxHp: > 0 } player || player.Level < FromLevel ||
+            if (Retry.Waiting || Purchase.Trouble.Waiting || objectTable[0] is not IPlayerCharacter { MaxHp: > 0 } player || player.Level < FromLevel ||
                 CombatController.CantFight((Job)player.ClassJob.RowId) || !knightshopper.IsReady() || knightshopper.GetBusy() != false)
                 return [];
 

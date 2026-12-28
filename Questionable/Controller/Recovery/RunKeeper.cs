@@ -19,6 +19,8 @@ internal sealed class RunKeeper : IDisposable
     private static readonly TimeSpan BattleWait = TimeSpan.FromSeconds(2);
     internal const int MaxBattleTries = 5;
     private const string LoggedOut = "Logged out";
+    private const string DutyStop = "Making room for your duty";
+    private static readonly TimeSpan AfterDuty = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> PlayerStops =
     [
         "Currency over cap", LoggedOut, "Other party members present", "Stop simulation during external operation", "Reload during external operation",
@@ -45,12 +47,14 @@ internal sealed class RunKeeper : IDisposable
     private readonly RunLog _runLog;
     private readonly TrackRecord _trackRecord;
     private readonly TerritoryData _territoryData;
+    private readonly GroupDuty _groupDuty;
     private readonly ILogger<RunKeeper> _logger;
     private readonly KeepPolicy _policy = new();
     private readonly IdleWatch _idle = new();
 
     private DateTime? _resumeAt;
     private bool _releaseSkipped;
+    private bool _awaitsDuty;
     private bool _resuming;
     private DateTime? _idleSince;
     private DateTime? _manualSince;
@@ -65,7 +69,7 @@ internal sealed class RunKeeper : IDisposable
     public RunKeeper(QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         OperationCoordinator operations, MovementController movement, MappingTheRealmIpc mappingTheRealm, Configuration configuration,
         QuestRegistry questRegistry, GameFunctions gameFunctions, IClientState clientState, IObjectTable objectTable,
-        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, ILogger<RunKeeper> logger)
+        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, GroupDuty groupDuty, ILogger<RunKeeper> logger)
     {
         _questController = questController;
         _questStarter = questStarter;
@@ -84,9 +88,11 @@ internal sealed class RunKeeper : IDisposable
         _runLog = runLog;
         _trackRecord = trackRecord;
         _territoryData = territoryData;
+        _groupDuty = groupDuty;
         _logger = logger;
 
         _runLog.Place = Here;
+        _stopPolicy.WaitsForDuty = () => _configuration.Recovery.Enabled && DutyToWaitFor != null;
         _questController.KeepsGoing = OnStop;
         _questController.StopWaiting += Cancel;
         _questController.AutomationTypeChanged += OnAutomationChanged;
@@ -110,12 +116,28 @@ internal sealed class RunKeeper : IDisposable
 
     public bool IsWaiting => _resumeAt != null;
 
+    // Nothing else is left to do until the player has run a duty.
+    internal bool AwaitsDuty => IsWaiting && _awaitsDuty;
+
+    // A plan or a character list has something else to do.
+    private string? DutyToWaitFor =>
+        !_stopPolicy.IsListRun && HasOtherWork?.Invoke() != true ? _groupDuty.Waiting : null;
+
+    // Time to let go of the character, because the player runs a duty. Not in the middle of a talk or a fight.
+    internal bool MakesRoom => _groupDuty.IsPlaying ||
+                               _groupDuty.IsCalled && !_condition[ConditionFlag.InCombat] && !_gameFunctions.IsOccupied();
+
     public string? Status
     {
         get
         {
             if (_resumeAt is not { } at)
                 return null;
+
+            if (_groupDuty.Holds)
+                return _L("Waiting while you run your duty");
+            if (_awaitsDuty && !_releaseSkipped)
+                return _LF("Waiting for you to run '{0}'", _groupDuty.Waiting ?? "?");
 
             int seconds = (int)Math.Ceiling((at - DateTime.Now).TotalSeconds);
             string when = seconds > 90 ? _LF("{0} min", (seconds + 59) / 60) : _LF("{0} s", Math.Max(0, seconds));
@@ -131,6 +153,7 @@ internal sealed class RunKeeper : IDisposable
         _questController.AutomationTypeChanged -= OnAutomationChanged;
         _questController.KeepsGoing = null;
         _runLog.Place = null;
+        _stopPolicy.WaitsForDuty = null;
         _questController.StopWaiting -= Cancel;
     }
 
@@ -169,6 +192,9 @@ internal sealed class RunKeeper : IDisposable
     private bool OnStop(RunStop stop)
     {
         _stoppedAgain = true;
+        _awaitsDuty = false;
+        if (stop.Reason == DutyStop)
+            return GoesOnAfterDuty(stop);
         if (GoesOnInBattle(stop))
             return true;
         if (stop.Single)
@@ -199,8 +225,10 @@ internal sealed class RunKeeper : IDisposable
         }
 
         string quest = stop.Quest is { } id ? NameOf(id) : _L("the run");
-        EKeep keep = _policy.Decide(new(cause, stop.Quest, stop.Sequence), SetAsideQuests.Failed.Count > 0,
-            settings.SkipFailingQuests, TimeSpan.FromHours(Math.Clamp(settings.GiveUpHours, 1, 24)), out TimeSpan wait);
+        string? duty = cause == EStopCause.NothingLeft ? DutyToWaitFor : null;
+        TimeSpan giveUp = TimeSpan.FromHours(Math.Clamp(settings.GiveUpHours, 1, 24));
+        EKeep keep = _policy.Decide(new(cause, stop.Quest, stop.Sequence), SetAsideQuests.Failed.Count > 0 || duty != null,
+            settings.SkipFailingQuests, giveUp, out TimeSpan wait);
         if (keep == EKeep.WaitRound && HasOtherWork?.Invoke() == true)
             keep = EKeep.LeaveStopped;
 
@@ -222,7 +250,17 @@ internal sealed class RunKeeper : IDisposable
                 Say(_LF("Skipping '{0}' for now and going on with other quests. It gets another try later.", quest));
                 break;
 
+            // It goes on as soon as the duty is done.
+            case EKeep.WaitRound when duty != null && SetAsideQuests.Failed.Count == 0:
+                _awaitsDuty = true;
+                wait = giveUp;
+                string text = _LF("Nothing else to do until you've run '{0}'", duty);
+                _runLog.Add(ERunEvent.Waiting, text);
+                Say(text + ". " + _L("Questionable goes on by itself after it."));
+                break;
+
             case EKeep.WaitRound:
+                _awaitsDuty = duty != null;
                 _releaseSkipped = true;
                 _runLog.Add(ERunEvent.Waiting, _LF("Only skipped quests are left, trying them again in {0} min", (int)wait.TotalMinutes));
                 break;
@@ -234,6 +272,24 @@ internal sealed class RunKeeper : IDisposable
         }
 
         _resumeAt = DateTime.Now + wait;
+        return true;
+    }
+
+    private bool GoesOnAfterDuty(RunStop stop)
+    {
+        _resumeAt = null;
+        _releaseSkipped = false;
+        _single = null;
+        if (!_configuration.Recovery.Enabled || stop.Single && (!_questStarter.IsOwnRun || stop.Quest == null))
+        {
+            _runLog.Add(ERunEvent.Stopped, _L("Stopped, because you run a duty yourself"));
+            return false;
+        }
+
+        _single = stop.Single ? stop : null;
+        _singleChain = stop.Single ? _questController.NextInChain : null;
+        _runLog.Add(ERunEvent.Waiting, _L("Waiting while you run your duty"));
+        _resumeAt = DateTime.Now + AfterDuty;
         return true;
     }
 
@@ -343,6 +399,12 @@ internal sealed class RunKeeper : IDisposable
 
     private void Update(IFramework framework)
     {
+        if (_questController.AutomationType != EAutomationType.Manual && _questController.SimulatedQuest == null && MakesRoom)
+        {
+            _movement.Stop();
+            _questController.Stop(DutyStop);
+        }
+
         if (!_configuration.Recovery.Enabled)
         {
             _resumeAt = null;
@@ -378,6 +440,19 @@ internal sealed class RunKeeper : IDisposable
             return;
         }
 
+        if (_groupDuty.Holds)
+        {
+            if (at < DateTime.Now + AfterDuty)
+                _resumeAt = DateTime.Now + AfterDuty;
+            return;
+        }
+
+        if (_awaitsDuty && (_groupDuty.Waiting == null || !SetAsideQuests.HasDuties))
+        {
+            _awaitsDuty = false;
+            _resumeAt = at = DateTime.Now;
+        }
+
         bool battle = _battleTries > 0 && IsInQuestBattle;
         if (battle)
             ConfirmBossMod();
@@ -408,7 +483,7 @@ internal sealed class RunKeeper : IDisposable
             : null);
 
     internal bool CanResume =>
-        _clientState.IsLoggedIn && _objectTable[0] is { } && Missing.Length == 0 && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
+        _clientState.IsLoggedIn && _objectTable[0] is { } && Missing.Length == 0 && !_groupDuty.Holds && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
         !_gameFunctions.IsOccupied() && (!_condition[ConditionFlag.InCombat] || _questController.LeavesFight) && !_condition.Any(ConditionFlag.Unconscious,
             ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56,
             ConditionFlag.BoundByDuty95, ConditionFlag.Casting);

@@ -10,6 +10,9 @@ internal static class Purchase
     internal const int Gil = 2;
     internal const int Tomestone = 7;
 
+    // Set when Knightshopper hung, so that shopping that can wait does.
+    internal static readonly BetweenQuests.Backoff Trouble = new();
+
     public static int? GetCurrency(QuestStep step, ShopData shopData, TomestoneShopData tomestoneShopData)
     {
         if (step is not { InteractionType: EInteractionType.PurchaseItem, ItemId: { } itemId })
@@ -48,7 +51,7 @@ internal static class Purchase
         public override string ToString() => $"Buy({ItemCount}x {ItemId})";
     }
 
-    internal sealed class BuyExecutor : TaskExecutor<BuyTask>, IStoppable
+    internal sealed class BuyExecutor : TaskExecutor<BuyTask>, IStoppable, IDebugStateProvider
     {
         private readonly KnightshopperIpc _knightshopperIpc;
         private readonly PluginAdvice? _advice;
@@ -60,10 +63,13 @@ internal static class Purchase
         private readonly ILogger<BuyExecutor>? _logger;
         private readonly MappingTheRealmIpc? _mappingTheRealm;
         private readonly ICondition? _condition;
+        private readonly IObjectTable? _objectTable;
+        private readonly IdleWatch _idle = new();
         private static readonly TimeSpan LoadWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan LoadRetry = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan VendorWait = TimeSpan.FromSeconds(10);
         private static readonly TimeSpan BuyLimit = TimeSpan.FromMinutes(15);
+        private static readonly TimeSpan StandLimit = TimeSpan.FromMinutes(2);
         private static readonly TimeSpan StopWait = TimeSpan.FromSeconds(15);
 
         private Guid? _operationId;
@@ -76,13 +82,15 @@ internal static class Purchase
         private long? _loadingSince;
         private long _lastTry;
         private bool _fightFirst;
+        private int _owned;
 
         public BuyExecutor(KnightshopperIpc knightshopperIpc, PurchaseState state,
             MovementController movementController, IChatGui? chatGui = null, IDataManager? dataManager = null,
             ILogger<BuyExecutor>? logger = null, MappingTheRealmIpc? mappingTheRealm = null, ICondition? condition = null,
-            PluginAdvice? advice = null, RunLog? runLog = null)
+            PluginAdvice? advice = null, RunLog? runLog = null, IObjectTable? objectTable = null)
         {
             _runLog = runLog;
+            _objectTable = objectTable;
             _condition = condition;
             _advice = advice;
             _mappingTheRealm = mappingTheRealm;
@@ -102,6 +110,7 @@ internal static class Purchase
             _vendor = null;
             _stopped = null;
             _fightFirst = false;
+            _idle.Reset();
             try
             {
                 return StartBuying();
@@ -126,6 +135,8 @@ internal static class Purchase
                 return ETaskResult.TaskComplete;
             }
         }
+
+        public string GetDebugState() => _LF("Buying {0}", ItemName());
 
         private string ItemName() => ItemName(Task.ItemId);
 
@@ -250,6 +261,7 @@ internal static class Purchase
                     if (CountInInventory(Task) >= Task.ItemCount)
                     {
                         _state.TryClearFinished(_operationId);
+                        Trouble.Rest(TimeSpan.Zero);
                         return ETaskResult.TaskComplete;
                     }
 
@@ -273,12 +285,32 @@ internal static class Purchase
                     throw new TaskException(_LE("Knightshopper didn't buy {0}x {1} ({2}): {3}", Task.ItemCount, Task.ItemId, status, message));
 
                 default:
-                    // No other check looks at a run while another plugin works.
+                    // No other check looks at a run while another plugin works, and Knightshopper waits forever for a vendor or a menu.
+                    if (StandsStill())
+                    {
+                        Trouble.Failed();
+                        _knightshopperIpc.CancelWork();
+                        throw new TaskException(_LE("Knightshopper did nothing for {0} minutes while buying {1}", (int)StandLimit.TotalMinutes, ItemName()));
+                    }
+
                     if (TimeProvider.System.GetElapsedTime(_buyingSince) < BuyLimit)
                         return ETaskResult.StillRunning;
+                    Trouble.Failed();
                     _knightshopperIpc.CancelWork();
                     throw new TaskException(_LE("Knightshopper didn't finish buying {0} in {1} minutes", ItemName(), (int)BuyLimit.TotalMinutes));
             }
+        }
+
+        private bool StandsStill()
+        {
+            if (_objectTable?[0] is not { } player)
+                return false;
+
+            int owned = CountInInventory(Task);
+            bool busy = owned != _owned || _mappingTheRealm?.IsMeshBuilding() == true || _condition?.Any(ConditionFlag.InCombat,
+                ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.WatchingCutscene) == true;
+            _owned = owned;
+            return _idle.Update(this, player.Position, busy, StandLimit);
         }
 
         // Knightshopper reports a purchase it couldn't afford as finished.

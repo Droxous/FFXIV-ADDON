@@ -167,7 +167,7 @@ internal sealed class PlanWindow : LWindow
         _nightCheck.Refresh();
     }
 
-    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot or EGoal.Aetherytes or EGoal.WondrousTails or EGoal.Sightseeing);
+    private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot or EGoal.WondrousTails or EGoal.Sightseeing);
 
     private void DrawState(PlanGoal goal)
     {
@@ -220,6 +220,11 @@ internal sealed class PlanWindow : LWindow
 
             case EGoal.SideQuests:
                 DrawSideQuests(goal);
+                DrawExpansion(goal);
+                break;
+
+            case EGoal.Aetherytes:
+                DrawExpansion(goal);
                 break;
 
             case EGoal.Buy:
@@ -419,6 +424,19 @@ internal sealed class PlanWindow : LWindow
         DrawAmount(goal);
     }
 
+    private void DrawExpansion(PlanGoal goal)
+    {
+        string all = _L("All expansions");
+        Genesis.Widgets.ComboRow(_L("Expansion"), GoalExpansion.NameOf(goal) ?? all, () =>
+        {
+            if (ImGui.Selectable(all, goal.Expansion == 0))
+                Set(() => goal.Expansion = 0);
+            foreach (EExpansionVersion expansion in GoalExpansion.All)
+                if (ImGui.Selectable(GoalExpansion.NameOf(expansion), goal.Expansion == GoalExpansion.ToSetting(expansion)))
+                    Set(() => goal.Expansion = GoalExpansion.ToSetting(expansion));
+        }, goal.Kind == EGoal.SideQuests ? _L("Quests that are needed first are done as well, also those of other expansions.") : null);
+    }
+
     private void DrawSideQuests(PlanGoal goal)
     {
         string any = _L("Any for your level");
@@ -539,6 +557,18 @@ internal sealed class PlanWindow : LWindow
                 Set(() => _configuration.Plan.Goals.AddRange(template.Goals()));
             if (ImGui.IsItemHovered())
                 QstWidgets.Tooltip(template.Explanation);
+        }
+
+        ImGui.Separator();
+        ImGui.TextDisabled(_L("Unlock one expansion"));
+        foreach (EExpansionVersion expansion in GoalExpansion.All)
+        {
+            if (ImGui.Selectable(GoalExpansion.NameOf(expansion)))
+                Set(() => _configuration.Plan.Goals.AddRange(PlanTemplates.Unlocks(expansion)));
+            if (ImGui.IsItemHovered())
+                QstWidgets.Tooltip(expansion == EExpansionVersion.ARealmReborn
+                    ? _L("Dungeons, trials and raids, aetherytes, jobs, and Grand Company ranks with their hunting logs.")
+                    : _L("Dungeons, trials and raids, aether currents for flying, aetherytes, jobs and Custom Deliveries of this expansion."));
         }
     }
 

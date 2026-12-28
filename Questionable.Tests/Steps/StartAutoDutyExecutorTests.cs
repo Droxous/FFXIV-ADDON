@@ -33,6 +33,19 @@ public sealed class StartAutoDutyExecutorTests
     }
 
     [Fact]
+    public void PlayerQueued_WaitsWithoutDispatch()
+    {
+        using var operations = new ExternalOperationFixture();
+        operations.Condition[ConditionFlag.InDutyQueue].Returns(true);
+        var provider = operations.Provider<AutoDutyProvider>();
+        var executor = new Duty.StartAutoDutyExecutor(null!, provider, null!, new(), null!, operations.Condition);
+
+        Assert.True(executor.Start(new Duty.StartAutoDutyTask(57, Duty.Mode.Support)));
+        Assert.Equal(ETaskResult.StillRunning, executor.Update());
+        Assert.False(provider.HasOperation);
+    }
+
+    [Fact]
     public void CombatEnds_ResumesDutyValidation()
     {
         var condition = Substitute.For<ICondition>();

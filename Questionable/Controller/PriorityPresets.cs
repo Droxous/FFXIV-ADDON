@@ -18,6 +18,8 @@ internal sealed class PriorityPresets(
     internal const string BuiltInPrefix = "builtin:";
     internal const string CustomPrefix = "custom:";
     internal const string DutyUnlocksKey = "DutyUnlocks";
+    internal const string CurrentsKey = "AetherCurrents";
+    private static readonly ushort[] DeepDungeonQuests = [1556, 2387, 3131, 3132, 5405];
     private const string JobQuestsKey = "JobQuests";
 
     internal enum EGroup
@@ -119,6 +121,12 @@ internal sealed class PriorityPresets(
             .Select(x => x.QuestId)
             .ToList();
     }
+
+    // Few quests are marked as unlocking a duty. The others at least name it.
+    internal static bool UnlocksDuty(QuestInfo quest) =>
+        quest.InstanceContentUnlock != 0 || DeepDungeonQuests.Contains(quest.QuestId.Value) ||
+        // Relic quests, which are for a single job, and these two only send you into duties that are already open.
+        quest.NamesDuty && quest.ClassJobs.Count != 1 && quest.QuestId.Value is not (3161 or 4026);
 
     private List<Preset> Create()
     {
@@ -255,7 +263,7 @@ internal sealed class PriorityPresets(
         var aetherCurrents = _T<Addon>(2445);
         var roleQuests = _T<JournalCategory>(95);
         var gilSackQuests = questData.GetQuestsWithItemReward(onlyAvailable: true, 5825, 5826, 27994);
-        List<ElementId> dutyUnlocks = [.. questData.GetQuestsMatching(q => q.InstanceContentUnlock != 0 && Planning.SideQuestGoal.IsPlainSideQuest(q), onlyAvailable: false)
+        List<ElementId> dutyUnlocks = [.. questData.GetQuestsMatching(q => UnlocksDuty(q) && Planning.SideQuestGoal.IsPlainSideQuest(q), onlyAvailable: false)
             .Where(x => questRegistry.TryGetQuest(x, out var quest) && !quest.Root.Disabled)
             .OrderBy(x => questData.GetQuestInfo(x).Level)];
         var healthPercentQuests = questData.GetQuestsMatching(q =>
@@ -294,7 +302,7 @@ internal sealed class PriorityPresets(
         Preset Currents(uint expansion, List<ElementId> quests)
         {
             string name = _T<ExVersion>(expansion);
-            return new($"AetherCurrents{expansion}", $"{aetherCurrents}: {name}", quests, EGroup.AetherCurrents, name);
+            return new($"{CurrentsKey}{expansion}", $"{aetherCurrents}: {name}", quests, EGroup.AetherCurrents, name);
         }
 
         Preset Role(string key, uint addon, Job job)

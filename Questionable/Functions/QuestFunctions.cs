@@ -269,6 +269,10 @@ internal sealed class QuestFunctions
             return msqQuest;
         }
 
+        // Nothing else brings these up while the story waits for the player's duty.
+        if (!skipPriority && allowNewMsq && StoryOnDuty() is { } onDuty && GetClassQuestFirst(onDuty) is { } meanwhile)
+            return new(meanwhile, state.GetQuestSequence(meanwhile.Value), msqQuest.State);
+
         return QuestReference.NoQuest(msqQuest.State);
     }
 
@@ -663,6 +667,10 @@ internal sealed class QuestFunctions
 
     private bool HasTeleport(uint? territory) =>
         territory is { } zone && QuestSelectionController.CityZones(zone).SelectMany(state.AetherytesIn).Any(state.IsAetheryteUnlocked);
+
+    private ElementId? StoryOnDuty() => SetAsideQuests.All.Keys.FirstOrDefault(x =>
+        !SetAsideQuests.Failed.Contains(x) && !SetAsideQuests.TooHigh.Contains(x) && IsQuestAccepted(x) && IsSetAside(x) &&
+        catalog.TryGetQuestInfo(x, out IQuestInfo? info) && info.IsMainScenarioQuest);
 
     private bool IsSetAside(ElementId questId) => SetAsideQuests.Contains(questId, GetQuestSequence(questId)) ||
         StandIn(questId) is { } standIn && SetAsideQuests.Contains(standIn, GetQuestSequence(standIn));

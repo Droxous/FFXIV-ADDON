@@ -490,6 +490,8 @@ internal sealed class Configuration : IPluginConfiguration
         public string EndCommand { get; set; } = string.Empty;
         // Which side quests: a priority preset's id. Empty: any for the level.
         public string Preset { get; set; } = Controller.PriorityPresets.BuiltInPrefix + Controller.PriorityPresets.DutyUnlocksKey;
+        // Only what this expansion added: its number + 1. 0: all of them.
+        public int Expansion { get; set; }
     }
 
     internal sealed class JobGearConfiguration
