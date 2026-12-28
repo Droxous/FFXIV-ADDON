@@ -917,6 +917,25 @@ public sealed class QuestFunctionsTests
     }
 
     [Fact]
+    public void StoryOnDuty_ClassQuestMeanwhile()
+    {
+        AcceptedStoryWaits();
+        _catalog.Add(TestQuestInfo.Create(3873, mainScenario: true));
+        SetAsideQuests.Add(new QuestId(3873), _state.GetQuestSequence(3873));
+        try
+        {
+            Assert.Equal(new QuestId(1072), Current);
+            // The fight is done, so the story goes first again.
+            SetAsideQuests.Add(new QuestId(3873), 200);
+            Assert.Equal(new QuestId(3873), Current);
+        }
+        finally
+        {
+            SetAsideQuests.Remove(new QuestId(3873));
+        }
+    }
+
+    [Fact]
     public void ClassQuest_NamesWhatIsMissing()
     {
         AcceptedStoryWaits();

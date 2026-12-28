@@ -31,6 +31,25 @@ public sealed class DutyModeTests
         Assert.Equal(expected, Duty.StopsInList(listRun, enabled, hasSupport));
 
     [Theory]
+    [InlineData(nameof(Duty.Mode.Support), 50, 54, false, true)]
+    [InlineData(nameof(Duty.Mode.Support), 49, 54, false, false)]
+    [InlineData(nameof(Duty.Mode.Support), 50, 53, false, false)]
+    [InlineData(nameof(Duty.Mode.Support), 50, 54, true, false)]
+    [InlineData(nameof(Duty.Mode.Regular), 70, 180, false, false)]
+    [InlineData(nameof(Duty.Mode.Support), 60, 254, false, false)]
+    public void GroupTrial_GoesToPlayer(string mode, int level, int itemLevel, bool hasSupport, bool expected) =>
+        Assert.Equal(expected, Duty.GoesToPlayer(Enum.Parse<Duty.Mode>(mode), new(66, "Thornmarch (Hard)", 1067, 54, 50, EContentType.Trials, 50),
+            level, itemLevel, allowUnsync: true, hasSupport));
+
+    [Theory]
+    [InlineData(nameof(Duty.Mode.Regular), 90, true, nameof(Duty.Mode.Support))]
+    [InlineData(nameof(Duty.Mode.Regular), 50, false, nameof(Duty.Mode.Support))]
+    [InlineData(nameof(Duty.Mode.Regular), 50, true, nameof(Duty.Mode.Regular))]
+    [InlineData(nameof(Duty.Mode.Variant), 50, true, nameof(Duty.Mode.Variant))]
+    public void FinalMode_UnsyncedOnlyWhenSafe(string mode, byte syncLevel, bool allowUnsync, string expected) =>
+        Assert.Equal(Enum.Parse<Duty.Mode>(expected), Duty.FinalMode(Enum.Parse<Duty.Mode>(mode), new(1, "Trial", 1, 0, syncLevel, EContentType.Trials), 100, allowUnsync));
+
+    [Theory]
     [InlineData(65, 50, 15, true)]
     [InlineData(64, 50, 15, false)]
     [InlineData(60, 50, 10, true)]

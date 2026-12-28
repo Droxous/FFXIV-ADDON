@@ -78,6 +78,9 @@ internal sealed class QuestStopPolicy
     // While a plan runs, the end of one of its runs isn't the end.
     internal Func<bool>? HoldsEnd { get; set; }
 
+    // The run waits for the player's duty instead of ending.
+    internal Func<bool>? WaitsForDuty { get; set; }
+
     internal int? NeededLevel { get; set; }
 
     internal bool IsListRun { get; set; }
@@ -336,8 +339,11 @@ internal sealed class QuestStopPolicy
     public void ReportTooHighSkipped(IQuestInfo quest, int playerLevel) =>
         Print(_LF("Skipping '{0}' for now: it needs level {1} (you're level {2}).", quest.Name, quest.Level, playerLevel));
 
-    public void ReportOnlySetAsideLeft(int count) =>
-        Print(_LF("Stopped: the {0} quest(s) left wait on a duty AutoDuty won't run. Run it yourself, then press Start.", count));
+    public void ReportOnlySetAsideLeft(int count)
+    {
+        if (WaitsForDuty?.Invoke() != true)
+            Print(_LF("Stopped: the {0} quest(s) left wait on a duty AutoDuty won't run. Run it yourself, then press Start.", count));
+    }
 
     public void ReportMainScenarioLocked(IQuestInfo quest, int playerLevel)
     {

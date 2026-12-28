@@ -54,6 +54,7 @@ internal sealed class SafetyNet : IDisposable
     private readonly BossModIpc _bossMod;
     private readonly ITargetManager _targetManager;
     private readonly AutoDutyProvider _autoDuty;
+    private readonly GroupDuty _groupDuty;
     private readonly IdleWatch _dungeon = new();
     private readonly IdleWatch _battle = new();
     private bool _battleRestarted;
@@ -77,7 +78,7 @@ internal sealed class SafetyNet : IDisposable
     private (ElementId Quest, byte Sequence)? _at;
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
-        GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
+        GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, GroupDuty groupDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
         IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ITargetManager targetManager, ILogger<SafetyNet> logger)
     {
         _questController = questController;
@@ -87,6 +88,7 @@ internal sealed class SafetyNet : IDisposable
         _gameFunctions = gameFunctions;
         _bossMod = bossMod;
         _autoDuty = autoDuty;
+        _groupDuty = groupDuty;
         _phoneAlert = phoneAlert;
         _runLog = runLog;
         _configuration = configuration;
@@ -145,7 +147,8 @@ internal sealed class SafetyNet : IDisposable
             StayAwake();
 
         if (!_configuration.Recovery.Enabled || !_clientState.IsLoggedIn || _objectTable[0] == null || !IsInCharge ||
-            _questController.SimulatedQuest != null)
+            // Leaving it, or going home when defeated, is up to the player.
+            _questController.SimulatedQuest != null || _groupDuty.Holds)
         {
             _attacked.Update(active: false, now);
             _blocked.Update(active: false, now);

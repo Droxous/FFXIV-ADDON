@@ -1,4 +1,4 @@
-- Fix: When your item level or level is too low for a story duty, Tireless now does your open class and job quests first, also when the story quest is already in your journal. Their gear coffers are opened and put on right away.
-- Fix: Tireless no longer tries to buy cheap gear that vendors only sell to characters with a certain achievement, such as "Paragon's Crown". Those purchases always failed.
-- New: When gil can't raise your item level enough for a story duty, better gear is also bought with company seals, if your Grand Company rank allows it.
-- Change: Purchases that failed are now in the log with the reason, and so is why a class or job quest can't be done.
+- New: Story fights that can't be done with NPCs, such as Thornmarch (Hard) in "You Have Selected Regicide", no longer stop the run. Tireless repairs your gear, puts on the best you have, opens the Duty Finder at the right fight and lets you know, on your phone too if you set that up. You join and play the fight yourself.
+- New: Until then it goes on with your other quests, and does open class and job quests as well. It waits while you play and goes back to the story by itself after the fight. With nothing else to do it waits for you, for as long as "Give up after hours without progress" allows (6 hours unless you change it).
+- Fix: While a run was waiting, Tireless could take you out of a duty you were playing yourself, or send you home when you were defeated in it. It now leaves you alone in a duty it asked you to run.
+- Change: A dungeon that Tireless wants to run waits while you are in the queue for something else, instead of counting as a problem.

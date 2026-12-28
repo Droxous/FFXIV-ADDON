@@ -23,6 +23,20 @@ internal static class Duty
     // AutoDuty would wait forever on a Duty Support queue the duty doesn't have.
     internal static bool NeedsDutyFinder(Mode mode, bool hasSupport) => mode == Mode.Support && !hasSupport;
 
+    // Unsynced where that is safe. Without it only NPCs or other players are left.
+    internal static Mode FinalMode(Mode mode, TerritoryData.CfcData duty, int itemLevel, bool allowUnsync)
+    {
+        bool solo = allowUnsync && CanSoloUnsynced(duty.ContentType, duty.ClassJobLevelSync);
+        return mode == Mode.Regular && !solo ? Mode.Support
+            : mode == Mode.Support && solo && MeetsItemLevelGap(itemLevel, duty.RequiredItemLevel) ? Mode.Regular
+            : mode;
+    }
+
+    // Only once the game would let the player queue.
+    internal static bool GoesToPlayer(Mode mode, TerritoryData.CfcData duty, int level, int itemLevel, bool allowUnsync, bool hasSupport) =>
+        level >= duty.RequiredLevel && itemLevel >= duty.RequiredItemLevel &&
+        NeedsDutyFinder(FinalMode(mode, duty, itemLevel, allowUnsync), hasSupport);
+
     internal static bool StopsInList(bool listRun, bool enabled, bool hasSupport) => listRun && enabled && !hasSupport;
 
     internal const int MinLevelGap = 10;
@@ -39,7 +53,7 @@ internal static class Duty
     internal static bool CanSoloUnsynced(EContentType? type, int syncLevel) => type != EContentType.Trials || syncLevel < 90;
 
     internal sealed class Factory(AutoDutyProvider autoDuty, TerritoryData territoryData, Configuration configuration,
-        StoryCatchUp storyCatchUp, QuestStopPolicy stopPolicy) : ITaskFactory
+        StoryCatchUp storyCatchUp, QuestStopPolicy stopPolicy, Repair.Factory repair, ICondition condition) : ITaskFactory
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
@@ -96,6 +110,23 @@ internal static class Duty
                 }
             }
 
+            uint cfcId = step.DutyOptions.ContentFinderConditionId;
+            if (configuration.Duties.SetAsideManualDuties && cfc != null &&
+                GoesToPlayer(dutyMode, cfc, StartAutoDutyExecutor.GetPlayerLevel() ?? 0, storyCatchUp.ItemLevel() ?? 0,
+                    allowUnsync && configuration.Duties.RunUnsynced, territoryData.HasDutySupport(cfcId)))
+            {
+                if (!condition[ConditionFlag.InDutyQueue])
+                {
+                    foreach (ITask task in repair.BeforeDungeon())
+                        yield return task;
+                    yield return new EquipRecommended.EquipTask();
+                }
+
+                yield return new OpenDutyFinderTask(cfcId);
+                yield return new SetAsideTask(quest.Id, sequence.Sequence, cfcId, NeedsGroup: true);
+                yield break;
+            }
+
             yield return new StartAutoDutyTask(step.DutyOptions.ContentFinderConditionId, dutyMode, allowUnsync,
                 step.DutyOptions.Enabled, quest.Info.IsMainScenarioQuest || configuration.Duties.LootOutsideMainScenario);
 
@@ -145,7 +176,7 @@ internal static class Duty
         {
             if (_operationId == null)
             {
-                if (condition[ConditionFlag.InCombat])
+                if (HasToWait)
                     return ETaskResult.StillRunning;
                 StartDuty();
             }
@@ -180,10 +211,13 @@ internal static class Duty
         protected override bool Start()
         {
             _operationId = null;
-            if (!condition[ConditionFlag.InCombat])
+            if (!HasToWait)
                 StartDuty();
             return true;
         }
+
+        // The player queued for something else, which may take a while.
+        private bool HasToWait => condition[ConditionFlag.InCombat] || condition[ConditionFlag.InDutyQueue];
 
         private void StartDuty()
         {
@@ -195,17 +229,11 @@ internal static class Duty
                 throw new NeedsPlayerException(_LE("Stopped: '{0}' needs level {1} (you're level {2}).",
                     cfcData.Name, cfcData.RequiredLevel, playerLevel));
 
-            Mode dutyMode = Task.Mode;
             short currentItemLevel = GetItemLevel(gearStatsCalculator) ?? throw new TaskException(_LE("Equipped items unavailable"));
             if (cfcData.RequiredItemLevel > currentItemLevel)
                 throw new NeedsPlayerException(
                     _LE("Could not use AutoDuty to queue for {0}, required item level: {1}, current item level: {2}.", cfcData.Name, cfcData.RequiredItemLevel, currentItemLevel));
-            bool allowUnsync = Task.AllowUnsync && configuration.Duties.RunUnsynced &&
-                               CanSoloUnsynced(cfcData.ContentType, cfcData.ClassJobLevelSync);
-            if (dutyMode == Mode.Regular && !allowUnsync)
-                dutyMode = Mode.Support;
-            if (allowUnsync && dutyMode == Mode.Support && MeetsItemLevelGap(currentItemLevel, cfcData.RequiredItemLevel))
-                dutyMode = Mode.Regular;
+            Mode dutyMode = FinalMode(Task.Mode, cfcData, currentItemLevel, Task.AllowUnsync && configuration.Duties.RunUnsynced);
 
             if (NeedsDutyFinder(dutyMode, territoryData.HasDutySupport(Task.CfcId)))
             {
@@ -316,25 +344,36 @@ internal static class Duty
         public override bool ShouldInterruptOnDamage() => false;
     }
 
-    internal sealed record SetAsideTask(ElementId QuestId, byte Sequence, uint CfcId) : ITask
+    // NeedsGroup: AutoDuty could run it, but not alone or with NPCs.
+    internal sealed record SetAsideTask(ElementId QuestId, byte Sequence, uint CfcId, bool NeedsGroup = false) : ITask
     {
         public override string ToString() => $"SetAside({QuestId}, {CfcId})";
     }
 
     internal sealed class SetAsideExecutor(TerritoryData territoryData, QuestController questController, IChatGui chatGui,
-        ILogger<SetAsideExecutor> logger) : TaskExecutor<SetAsideTask>
+        GroupDuty groupDuty, RunLog runLog, PhoneAlert phoneAlert, NotificationMasterIpc notifications, ILogger<SetAsideExecutor> logger) : TaskExecutor<SetAsideTask>
     {
         protected override bool Start()
         {
+            string duty = territoryData.GetCfc(Task.CfcId)?.Name ?? Task.CfcId.ToString(CultureInfo.InvariantCulture);
             // A single-quest run would move on to another journal quest and stop as "Finished", hiding why.
             if (questController.AutomationType is QuestController.EAutomationType.SingleQuestA or QuestController.EAutomationType.SingleQuestB)
-                throw new NeedsPlayerException(_LE("AutoDuty is disabled or this duty is excluded or unsupported."));
+                throw new NeedsPlayerException(Task.NeedsGroup
+                    ? _LE("Stopped: '{0}' has no Duty Support. Queue for it in the Duty Finder, then start again.", duty)
+                    : _LE("AutoDuty is disabled or this duty is excluded or unsupported."));
 
             SetAsideQuests.Add(Task.QuestId, Task.Sequence);
-            string duty = territoryData.GetCfc(Task.CfcId)?.Name ?? Task.CfcId.ToString(CultureInfo.InvariantCulture);
+            groupDuty.Add(Task.QuestId, Task.Sequence, Task.CfcId);
             logger.LogInformation("Setting {QuestId} aside, it waits on {Duty}", Task.QuestId, duty);
-            chatGui.Print(_LF("Setting this quest aside: run '{0}' yourself. Questionable carries on with other quests and comes back once it's done.", duty),
+            chatGui.Print(Task.NeedsGroup
+                    ? _LF("'{0}' can't be done with NPCs. Your gear is ready: join it in the Duty Finder whenever you like, and play it yourself. Questionable does other quests until then, waits while you play, and goes on with the story after it.", duty)
+                    : _LF("Setting this quest aside: run '{0}' yourself. Questionable carries on with other quests and comes back once it's done.", duty),
                 CommandHandler.MessageTag, CommandHandler.TagColor);
+            string text = _LF("A quest needs you: run '{0}' yourself.", duty);
+            runLog.Add(ERunEvent.Waiting, text);
+            // The same text only goes to the phone once.
+            _ = phoneAlert.Send(text);
+            notifications.Notify(text);
             return true;
         }
 
