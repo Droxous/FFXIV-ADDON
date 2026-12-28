@@ -59,6 +59,9 @@ internal sealed class RunLog
 
     public int ProblemsSince(DateTime at) => _entries.Count(x => x.At >= at && IsProblem(x.Event));
 
+    public bool JustStopped =>
+        _entries is [.., { Event: ERunEvent.Stopped or ERunEvent.Done } last] && _clock.GetLocalNow().DateTime - last.At < TimeSpan.FromSeconds(2);
+
     public void Clear()
     {
         _entries.Clear();

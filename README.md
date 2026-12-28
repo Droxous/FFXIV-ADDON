@@ -153,6 +153,8 @@ These parts depend on things that can only be checked in the game:
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
 - **Keeping allies alive:** fighting whoever attacks them, and starting a failed fight again.
 - **Story fights that stand still:** walking to the next enemy when Boss Mod does nothing, such as the shield reactors in "Escape from Castrum Centri".
+- **Going on inside a story fight:** starting again right there when something stopped the run in the middle of it.
+- **Repairs between dungeons** that are run to reach the level of the next story quest.
 - **Learning from lost fights:** whether the changes for the next try are the right ones.
 - **New routes:** noticing that a quest didn't go on, and setting the route aside.
 - **Quests on the striped ray and in magitek armor:** staying on the mount, and using its attack.

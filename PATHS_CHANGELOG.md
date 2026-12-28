@@ -1,3 +1,4 @@
+- From Questionable 16.1.0.6: 31 quests repaired, mostly ones where you follow someone, such as "Tracks in the Snow", "A Way Forward", "Sea of Sorrow", "Back to Old Tricks" and "Pointing the Way", and eleven Ixal dailies with a fight.
 - Feature: Routes for 5 more side quests, made from the game's own data and not tried in the game yet: "Bloodied and Bowed", "A Stroll along the Seabed", "Forgotten Saviors of the Sea", "Serpent Troubles" and "Send in the Armor". Those on the striped ray need version 17.14.0.0.
 - Bug fix: "Gnome Ore Heroes" also goes after the second kind of enemy.
 - Bug fix: "A Visit to the Nu Mou" stays off the mount so the fae cloak doesn't break, and asks Urianger for a new one when you were sent back.
