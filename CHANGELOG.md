@@ -1,5 +1,2 @@
-- Fix: When Boss Mod stands still in a story fight, your character now walks to the next enemy and attacks it. In "Escape from Castrum Centri" it goes for the shield reactors first.
-- New feature: Better gear is bought from vendors when yours is far behind your level, the weapon first. Each trip between quests spends a tenth of your gil at most. What is already in your Armoury Chest isn't bought. Turn it off with "Buy better gear from vendors".
-- New feature: When a story duty needs a higher item level, better gear is bought with gil before dungeons are run for it. This may spend up to half of your gil.
-- New feature: When you have fewer than 3 useful healing potions, 15 of the best that vendors sell for your level are bought between quests. Turn it off with "Buy new potions when they run out".
-- New feature: Your chocobo companion switches to healing when your health gets low in a fight, and back to its earlier stance afterwards.
+- Fix: A second Boss Mod preset, such as "VBM Default", no longer makes the plugin give up in the middle of a story fight. If the plugin's own preset is switched off, it is switched on again up to 10 times instead of once.
+- Fix: When the nearest mender isn't there at your point in the story, such as in the Waking Sands, your gear is repaired at the next one.

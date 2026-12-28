@@ -64,6 +64,18 @@ internal sealed class TravelMemory
         Save();
     }
 
+    // Some NPCs are only there in one part of the story, such as the mender in the Waking Sands.
+    private static readonly TimeSpan MissingFor = TimeSpan.FromHours(6);
+    private readonly Dictionary<uint, DateTime> _missing = [];
+
+    public void NoteMissing(uint dataId, DateTime now) => _missing[dataId] = now + MissingFor;
+
+    public uint[] Present(uint[] dataIds, DateTime now)
+    {
+        uint[] present = [.. dataIds.Where(x => !_missing.TryGetValue(x, out DateTime until) || now >= until)];
+        return present.Length > 0 ? present : dataIds;
+    }
+
     private Dictionary<string, ETravelTry> Load()
     {
         try

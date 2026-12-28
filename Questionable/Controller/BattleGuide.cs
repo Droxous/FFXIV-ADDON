@@ -55,7 +55,8 @@ internal sealed class BattleGuide(
             return;
 
         _nextLook = now + LookEvery;
-        if (!bossMod.HasQuestBattle || !IsInDuty || IsBusy || objectTable[0] is not IPlayerCharacter player)
+        // While Boss Mod still has to be stopped, the player has taken over.
+        if (!bossMod.HasQuestBattle || bossMod.HasPendingCleanup || !IsInDuty || IsBusy || objectTable[0] is not IPlayerCharacter player)
         {
             Release();
             if (!bossMod.HasQuestBattle)
