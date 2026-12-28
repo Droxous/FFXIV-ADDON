@@ -52,6 +52,7 @@ internal static class Purchase
     {
         private readonly KnightshopperIpc _knightshopperIpc;
         private readonly PluginAdvice? _advice;
+        private readonly RunLog? _runLog;
         private readonly PurchaseState _state;
         private readonly MovementController _movementController;
         private readonly IChatGui? _chatGui;
@@ -79,8 +80,9 @@ internal static class Purchase
         public BuyExecutor(KnightshopperIpc knightshopperIpc, PurchaseState state,
             MovementController movementController, IChatGui? chatGui = null, IDataManager? dataManager = null,
             ILogger<BuyExecutor>? logger = null, MappingTheRealmIpc? mappingTheRealm = null, ICondition? condition = null,
-            PluginAdvice? advice = null)
+            PluginAdvice? advice = null, RunLog? runLog = null)
         {
+            _runLog = runLog;
             _condition = condition;
             _advice = advice;
             _mappingTheRealm = mappingTheRealm;
@@ -134,6 +136,7 @@ internal static class Purchase
         {
             string item = ItemName();
             _logger?.LogWarning("Skipped buying {Count}x {Item}: {Reason}", Task.ItemCount, item, e.Message);
+            _runLog?.Add(ERunEvent.Skipped, _LF("Skipped buying {0}: {1}", item, e.Shown));
             _chatGui?.Print(_LF("Skipped buying {0}: {1}", item, e.Shown), CommandHandler.MessageTag,
                 CommandHandler.TagColor);
         }

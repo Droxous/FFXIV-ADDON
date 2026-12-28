@@ -74,4 +74,12 @@ public sealed class GearShopTests
     [InlineData(675, EAetheryteLocation.Tuliyollal)]
     public void Vendors_NeedTheirRegion(int itemLevel, EAetheryteLocation? town) =>
         Assert.Equal(town, GearShop.Towns(itemLevel).Cast<EAetheryteLocation?>().FirstOrDefault());
+
+    [Theory]
+    [InlineData(1, 9, 1u, 9u, true)]
+    [InlineData(1, 8, 1u, 9u, false)]
+    [InlineData(1, 9, 3u, 9u, false)]
+    [InlineData(0, 0, 0u, 0u, false)]
+    public void SealGear_NeedsCompanyAndRank(byte company, byte rank, uint itemCompany, uint neededRank, bool expected) =>
+        Assert.Equal(expected, GearShop.IsForRank(company, rank, itemCompany, neededRank));
 }

@@ -16,7 +16,8 @@ internal sealed class ShopData(IDataManager dataManager)
         var shops = dataManager.GetExcelSheet<GilShop>();
         return dataManager.GetSubrowExcelSheet<GilShopItem>()
             .Flatten()
-            .Where(x => x.Item.RowId != 0)
+            // "Paragon's Crown" and the like are cheap, but only for those who have the achievement.
+            .Where(x => x.Item.RowId != 0 && x.AchievementRequired.RowId == 0)
             .ToLookup(x => x.Item.RowId, x => x.QuestRequired.Select(q => q.RowId)
                 .Append(shops.GetRowOrDefault(x.RowId)?.Quest.RowId ?? 0)
                 .Where(q => q != 0)

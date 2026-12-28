@@ -173,6 +173,10 @@ internal sealed class QuestFunctions
             msqQuest = QuestReference.NoQuest(msqQuest.State);
         }
 
+        // The story lookup above leaves out quests that are accepted already.
+        if (!skipPriority && StoryNeedsGear is { } waiting && IsQuestAccepted(waiting) && GetClassQuestFirst(waiting) is { } gearQuest)
+            return new(gearQuest, state.GetQuestSequence(gearQuest.Value), msqQuest.State);
+
         List<(ElementId Quest, byte Sequence)> trackedQuests = [];
         foreach (ushort trackedQuestId in state.TrackedQuestIds)
         {
@@ -601,9 +605,30 @@ internal sealed class QuestFunctions
     private (ElementId Msq, ElementId Quest)? _classQuestFirst;
     private CachedValue<List<ElementId>> _classQuests = new(ttlSeconds: 2);
 
-    private ElementId? GetClassQuestFirst(ElementId msq)
+    // An accepted story quest whose duty needs a higher level or better gear. Class quests go first then, since they give both.
+    internal ElementId? StoryNeedsGear { get; set; }
+
+    // Null: there is none for this level.
+    internal string? WhyNoClassQuest()
     {
-        if (_classQuestFirst is { } kept && kept.Msq == msq &&
+        if (configuration.Advanced.SkipClassJobQuests)
+            return _L("Class and job quests are turned off in the settings, although they give gear and experience.");
+
+        if (GetPriorityQuests(onlyClassAndRoleQuests: true)
+                .Where(x => !IsPriorityQuestDone(x) && !IsQuestUnobtainable(x))
+                .Select(x => catalog.GetQuestInfo(x)).OrderBy(x => x.Level).FirstOrDefault() is not { } next || next.Level > state.CurrentLevel)
+            return null;
+
+        string reason = IsSetAside(next.QuestId) ? _L("it is set aside after a problem")
+            : IsQuestLocked(next.QuestId) is (true, { Length: > 0 } reasons) ? string.Join(", ", reasons)
+            : NextPriorityQuests.FirstOrDefault(x => x.QuestId == next.QuestId)?.UnavailableReason ?? _L("no teleport back to the story from there");
+        return _LF("The job quest '{0}' can't be done now: {1}", next.Name, reason);
+    }
+
+    internal ElementId? GetClassQuestFirst(ElementId msq)
+    {
+        // The lists are up to 2 s old.
+        if (_classQuestFirst is { } kept && kept.Msq == msq && !IsQuestComplete(kept.Quest) &&
             (CanContinue(kept.Quest) || NextPriorityQuests.Any(x => x.QuestId == kept.Quest && x.IsAvailable && !IsSetAside(x.QuestId))))
             return kept.Quest;
         _classQuestFirst = null;
@@ -614,7 +639,7 @@ internal sealed class QuestFunctions
 
         List<ElementId> classQuests = _classQuests.Get(() => GetPriorityQuests(onlyClassAndRoleQuests: true));
         ElementId? pick = classQuests.FirstOrDefault(CanContinue) ?? NextPriorityQuests
-            .Where(x => x.IsAvailable && classQuests.Contains(x.QuestId) && !IsSetAside(x.QuestId))
+            .Where(x => x.IsAvailable && classQuests.Contains(x.QuestId) && !IsSetAside(x.QuestId) && !IsQuestComplete(x.QuestId))
             .Select(x => x.QuestId)
             .FirstOrDefault();
         if (pick != null)
