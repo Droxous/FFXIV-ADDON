@@ -136,4 +136,13 @@ public sealed class KeepPolicyTests
         Assert.Null(RunKeeper.SingleWait(EStopCause.Player, 0));
         Assert.Null(RunKeeper.SingleWait(EStopCause.Finished, 0));
     }
+
+    [Theory]
+    [InlineData("Problem", 0, true)]
+    [InlineData("Hopeless", 4, true)]
+    [InlineData("Problem", 5, false)]
+    [InlineData("Player", 0, false)]
+    [InlineData("Finished", 0, false)]
+    public void QuestBattle_GoesOnAfterProblems(string cause, int tries, bool expected) =>
+        Assert.Equal(expected, RunKeeper.KeepsBattle(Enum.Parse<EStopCause>(cause), tries));
 }

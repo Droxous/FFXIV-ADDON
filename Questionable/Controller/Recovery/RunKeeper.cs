@@ -1,6 +1,7 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using Dalamud.Utility;
+using Questionable.Controller.Operations;
 using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Shared;
 using EAutomationType = Questionable.Controller.QuestController.EAutomationType;
@@ -15,6 +16,8 @@ internal sealed class RunKeeper : IDisposable
     private static readonly TimeSpan FightLimit = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan[] SingleWaits = [TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(3)];
     private static readonly TimeSpan ConfirmAfter = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan BattleWait = TimeSpan.FromSeconds(2);
+    internal const int MaxBattleTries = 5;
     private const string LoggedOut = "Logged out";
     private static readonly HashSet<string> PlayerStops =
     [
@@ -41,6 +44,7 @@ internal sealed class RunKeeper : IDisposable
     private readonly IChatGui _chatGui;
     private readonly RunLog _runLog;
     private readonly TrackRecord _trackRecord;
+    private readonly TerritoryData _territoryData;
     private readonly ILogger<RunKeeper> _logger;
     private readonly KeepPolicy _policy = new();
     private readonly IdleWatch _idle = new();
@@ -56,11 +60,12 @@ internal sealed class RunKeeper : IDisposable
     private RunStop? _single;
     private Func<Quest?>? _singleChain;
     private int _singleTries;
+    private int _battleTries;
 
     public RunKeeper(QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         OperationCoordinator operations, MovementController movement, MappingTheRealmIpc mappingTheRealm, Configuration configuration,
         QuestRegistry questRegistry, GameFunctions gameFunctions, IClientState clientState, IObjectTable objectTable,
-        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, ILogger<RunKeeper> logger)
+        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, ILogger<RunKeeper> logger)
     {
         _questController = questController;
         _questStarter = questStarter;
@@ -78,6 +83,7 @@ internal sealed class RunKeeper : IDisposable
         _chatGui = chatGui;
         _runLog = runLog;
         _trackRecord = trackRecord;
+        _territoryData = territoryData;
         _logger = logger;
 
         _runLog.Place = Here;
@@ -163,6 +169,8 @@ internal sealed class RunKeeper : IDisposable
     private bool OnStop(RunStop stop)
     {
         _stoppedAgain = true;
+        if (GoesOnInBattle(stop))
+            return true;
         if (stop.Single)
             return OnSingleStop(stop);
 
@@ -186,6 +194,7 @@ internal sealed class RunKeeper : IDisposable
         {
             _resumeAt = null;
             _policy.Reset();
+            NoteStop(stop, cause);
             return false;
         }
 
@@ -225,6 +234,42 @@ internal sealed class RunKeeper : IDisposable
         }
 
         _resumeAt = DateTime.Now + wait;
+        return true;
+    }
+
+    // Without a reason in the log, nobody can tell later why a run ended.
+    private void NoteStop(RunStop stop, EStopCause cause)
+    {
+        if (cause == EStopCause.Finished || HasOtherWork?.Invoke() == true || _runLog.JustStopped)
+            return;
+
+        string? why = stop.Detail ?? (stop.ByPlayer ? null : stop.Reason);
+        if (stop.ByPlayer)
+            _runLog.Add(ERunEvent.Done, why == null ? _L("Stopped by you") : _LF("Stopped by you: {0}", why));
+        else
+            _runLog.Add(ERunEvent.Stopped, why!);
+    }
+
+    private bool IsInQuestBattle => _territoryData.IsQuestBattleInstance(_clientState.TerritoryType) && IsInDuty;
+
+    private bool IsInDuty => _condition.Any(ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56, ConditionFlag.BoundByDuty95);
+
+    internal static bool KeepsBattle(EStopCause cause, int tries) =>
+        cause is EStopCause.Problem or EStopCause.Hopeless && tries < MaxBattleTries;
+
+    // Otherwise the character stands in the middle of the fight until it is lost.
+    private bool GoesOnInBattle(RunStop stop)
+    {
+        if (!_configuration.Recovery.Enabled || !IsInQuestBattle || stop.Quest == null || stop.Single && !_questStarter.IsOwnRun ||
+            !KeepsBattle(CauseOf(stop.Reason, stop.Finished, stop.ByPlayer, stop.NeedsPlayer), _battleTries))
+            return false;
+
+        _battleTries++;
+        _releaseSkipped = false;
+        _single = stop.Single ? stop : null;
+        _singleChain = stop.Single ? _questController.NextInChain : null;
+        _runLog.Add(ERunEvent.Retry, _LF("Stopped in the quest battle, going on with it: {0}", stop.Detail ?? stop.Reason));
+        _resumeAt = DateTime.Now + BattleWait;
         return true;
     }
 
@@ -304,6 +349,8 @@ internal sealed class RunKeeper : IDisposable
             return;
         }
 
+        if (!IsInDuty)
+            _battleTries = 0;
         if (_questController.AutomationType == EAutomationType.Automatic)
         {
             if (_questController.CurrentQuest is { } quest && _questController.SimulatedQuest == null)
@@ -331,8 +378,12 @@ internal sealed class RunKeeper : IDisposable
             return;
         }
 
-        ConfirmPlugins();
-        if (DateTime.Now >= at && CanResume)
+        bool battle = _battleTries > 0 && IsInQuestBattle;
+        if (battle)
+            ConfirmBossMod();
+        else
+            ConfirmPlugins();
+        if (DateTime.Now >= at && (battle ? CanResumeBattle : CanResume))
             Resume();
     }
 
@@ -361,6 +412,10 @@ internal sealed class RunKeeper : IDisposable
         !_gameFunctions.IsOccupied() && (!_condition[ConditionFlag.InCombat] || _questController.LeavesFight) && !_condition.Any(ConditionFlag.Unconscious,
             ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56,
             ConditionFlag.BoundByDuty95, ConditionFlag.Casting);
+
+    private bool CanResumeBattle =>
+        _objectTable[0] is { } && Missing.Length == 0 && _mappingTheRealm.IsReady() && !_questController.HasExternalOperation && !_questController.IsRunning &&
+        !_gameFunctions.IsOccupied() && !_condition.Any(ConditionFlag.Unconscious, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51);
 
     private void Resume()
     {
@@ -420,6 +475,14 @@ internal sealed class RunKeeper : IDisposable
         foreach (IOperationProvider provider in _operations.Providers.Where(x => x.GetStatusView()?.Recovery?.CanConfirm == true).ToList())
             if (_questController.TryConfirmIdle(provider))
                 _runLog.Add(ERunEvent.Retry, _LF("{0} is idle, so it no longer blocks the run", provider.Name));
+    }
+
+    // There is no quiet moment in a battle. This only works once none of its presets is on any more.
+    private void ConfirmBossMod()
+    {
+        if (_configuration.Recovery.ConfirmIdlePlugins && EzThrottler.Throttle("RunKeeper.ConfirmBossMod", 1000))
+            foreach (CombatCleanupProvider provider in _operations.Providers.OfType<CombatCleanupProvider>().Where(x => x.HasOperation).ToList())
+                _questController.TryConfirmIdle(provider);
     }
 
     private bool IsQuiet() =>
