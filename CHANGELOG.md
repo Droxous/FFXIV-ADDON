@@ -1,3 +1,4 @@
+- Fix: When Boss Mod stands still in a story fight, your character now walks to the next enemy and attacks it. In "Escape from Castrum Centri" it goes for the shield reactors first.
 - New feature: Better gear is bought from vendors when yours is far behind your level, the weapon first. Each trip between quests spends a tenth of your gil at most. What is already in your Armoury Chest isn't bought. Turn it off with "Buy better gear from vendors".
 - New feature: When a story duty needs a higher item level, better gear is bought with gil before dungeons are run for it. This may spend up to half of your gil.
 - New feature: When you have fewer than 3 useful healing potions, 15 of the best that vendors sell for your level are bought between quests. Turn it off with "Buy new potions when they run out".
