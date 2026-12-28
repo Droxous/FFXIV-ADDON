@@ -58,6 +58,7 @@ internal sealed class SafetyNet : IDisposable
     private readonly IdleWatch _dungeon = new();
     private readonly IdleWatch _battle = new();
     private bool _battleRestarted;
+    private readonly PurchaseState _purchase;
     private readonly Timer _blocked = new();
     private bool _told;
     private readonly Timer _missing = new();
@@ -79,7 +80,7 @@ internal sealed class SafetyNet : IDisposable
 
     public SafetyNet(QuestController questController, RunKeeper runKeeper, Planner planner, InteractionUiController dialogues, PluginConfigComponent plugins,
         GameFunctions gameFunctions, BossModIpc bossMod, AutoDutyProvider autoDuty, GroupDuty groupDuty, PhoneAlert phoneAlert, RunLog runLog, Configuration configuration, IClientState clientState,
-        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ITargetManager targetManager, ILogger<SafetyNet> logger)
+        IObjectTable objectTable, ICondition condition, IFramework framework, ZoneEntry zoneEntry, ITargetManager targetManager, PurchaseState purchase, ILogger<SafetyNet> logger)
     {
         _questController = questController;
         _runKeeper = runKeeper;
@@ -98,6 +99,7 @@ internal sealed class SafetyNet : IDisposable
         _framework = framework;
         _zoneEntry = zoneEntry;
         _targetManager = targetManager;
+        _purchase = purchase;
         _logger = logger;
         _runKeeper.MissingPlugins = plugins.MissingRequiredPlugins;
         _framework.Update += Update;
@@ -373,7 +375,9 @@ internal sealed class SafetyNet : IDisposable
     // The open window keeps every task from going on, so nothing else notices it.
     private void WatchWindows(DateTime now)
     {
-        bool occupied = _gameFunctions.IsOccupied() && _questController.CanAnswerDialogue && !_questController.IsWaitingOnPlayer && !IsInDuty &&
+        // A shop that Knightshopper left open would keep its cancelled purchase from ever being cleared.
+        bool leftOpen = _purchase.IsAbandoned || _purchase.NeedsConfirmation;
+        bool occupied = _gameFunctions.IsOccupied() && (_questController.CanAnswerDialogue || leftOpen) && !_questController.IsWaitingOnPlayer && !IsInDuty &&
                         !_gameFunctions.IsLoadingScreenVisible() && !_condition.Any(ConditionFlag.OccupiedInCutSceneEvent,
                             ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78, ConditionFlag.BetweenAreas,
                             ConditionFlag.BetweenAreas51, ConditionFlag.Crafting, ConditionFlag.Gathering, ConditionFlag.Fishing);

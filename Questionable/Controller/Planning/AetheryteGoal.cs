@@ -25,17 +25,17 @@ internal sealed class AetheryteGoal(
     public void Begin() => _failed.Clear();
 
     public GoalCheck Check(PlanGoal goal) =>
-        Missing().Any() ? GoalCheck.Ready
-        : _failed.Count > 0 ? GoalCheck.Blocked(_LF("{0} couldn't be reached.", string.Join(", ", _failed.Select(AetheryteData.NameOf))))
+        Missing(goal).Any() ? GoalCheck.Ready
+        : _failed.Where(x => IsFrom(goal, x)).ToList() is { Count: > 0 } failed ? GoalCheck.Blocked(_LF("{0} couldn't be reached.", string.Join(", ", failed.Select(AetheryteData.NameOf))))
         : GoalCheck.Done(_L("Attuned to everything in the zones you can go to"));
 
-    public bool HasWorkHere(PlanGoal goal) => Missing().Any(x => aetheryteData.TerritoryIds[x] == clientState.TerritoryType);
+    public bool HasWorkHere(PlanGoal goal) => Missing(goal).Any(x => aetheryteData.TerritoryIds[x] == clientState.TerritoryType);
 
     public GoalRound? CreateRound(PlanGoal goal)
     {
         uint here = clientState.TerritoryType;
         Vector3 from = objectTable[0]?.Position ?? Vector3.Zero;
-        if (Missing().OrderByDescending(x => aetheryteData.TerritoryIds[x] == here).ThenBy(x => aetheryteData.TerritoryIds[x])
+        if (Missing(goal).OrderByDescending(x => aetheryteData.TerritoryIds[x] == here).ThenBy(x => aetheryteData.TerritoryIds[x])
                 .ThenBy(x => aetheryteData.TerritoryIds[x] == here ? Vector3.Distance(aetheryteData.Locations[x], from) : 0)
                 .Cast<EAetheryteLocation?>().FirstOrDefault() is not { } next)
             return null;
@@ -58,14 +58,19 @@ internal sealed class AetheryteGoal(
         };
     }
 
-    private IEnumerable<EAetheryteLocation> Missing()
+    private IEnumerable<EAetheryteLocation> Missing(PlanGoal goal)
     {
         HashSet<byte> open = [.. _networks.Value.Where(x => IsLarge(x.Key) && aetheryteFunctions.IsAetheryteUnlocked((EAetheryteLocation)x.Key)).Select(x => x.Value)];
         return _networks.Value.Keys.Select(x => (EAetheryteLocation)x).Where(x =>
-            !_failed.Contains(x) && aetheryteData.Locations.ContainsKey(x) && aetheryteData.TerritoryIds.TryGetValue(x, out uint territory) &&
+            !_failed.Contains(x) && IsFrom(goal, x) && aetheryteData.Locations.ContainsKey(x) && aetheryteData.TerritoryIds.TryGetValue(x, out uint territory) &&
             (IsLarge((uint)x) ? zoneEntry.CanEnter(territory) : open.Contains(_networks.Value[(uint)x])) &&
             !aetheryteFunctions.IsAetheryteUnlocked(x));
     }
+
+    private bool IsFrom(PlanGoal goal, EAetheryteLocation location) =>
+        goal.Expansion == 0 || aetheryteData.TerritoryIds.TryGetValue(location, out uint territory) &&
+        dataManager.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>().GetRowOrDefault(territory) is { } zone &&
+        GoalExpansion.Fits(goal, (EExpansionVersion)zone.ExVersion.RowId);
 
     private static bool IsLarge(uint id) => AetheryteConverter.IsLargeAetheryte((EAetheryteLocation)id);
 

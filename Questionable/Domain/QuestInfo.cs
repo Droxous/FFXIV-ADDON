@@ -82,6 +82,7 @@ internal sealed class QuestInfo : IQuestInfo
         CompletesInstantly = quest.TodoParams[0].ToDoCompleteSeq == 0;
         ActionUnlock = quest.GeneralActionReward.Where(x => x.RowId != 0).Select(x => x.Value.Name.ToString(null, CultureInfo.CurrentCulture)).ToList();
         InstanceContentUnlock = (ushort)quest.InstanceContentUnlock.RowId;
+        NamesDuty = quest.QuestParams.Any(x => x.ScriptInstruction.Data.Span.StartsWith("INSTANCEDUNGEON"u8));
         PreviousInstanceContent = quest.InstanceContent.Select(x => (ushort)x.RowId).Where(x => x != 0).ToList();
         PreviousInstanceContentJoin = (EQuestJoin)quest.InstanceContentJoin;
         CfcUnlock = quest.InstanceContentUnlock.RowId != 0 ? quest.InstanceContentUnlock.ValueNullable?.ContentFinderCondition.ValueNullable : null;
@@ -138,6 +139,8 @@ internal sealed class QuestInfo : IQuestInfo
     public List<string> ActionUnlock { get; }
     public ContentFinderCondition? CfcUnlock { get; }
     public ushort InstanceContentUnlock { get; }
+    // Its script has a dungeon, trial or raid in it.
+    public bool NamesDuty { get; }
     public List<ushort> PreviousInstanceContent { get; }
     public EQuestJoin PreviousInstanceContentJoin { get; }
     public byte NumSequences { get; }

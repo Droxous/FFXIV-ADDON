@@ -63,7 +63,7 @@ internal sealed class GearShop(
         PlayerState* player = PlayerState.Instance();
         InventoryManager* inventory = InventoryManager.Instance();
         // Without the other setting nothing would put it on.
-        if (!configuration.General.BuyGear || !configuration.General.EquipNewGear || player == null || inventory == null || !player->IsLoaded || !knightshopper.IsReady() ||
+        if (Purchase.Trouble.Waiting || !configuration.General.BuyGear || !configuration.General.EquipNewGear || player == null || inventory == null || !player->IsLoaded || !knightshopper.IsReady() ||
             CombatController.CantFight((Job)player->CurrentClassJobId))
             return [];
 

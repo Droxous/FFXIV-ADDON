@@ -24,7 +24,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Hunt bills | Takes the bills at the hunt boards and hunts the marks |
 | Hunting logs | Fills the hunting logs of your class and your Grand Company, with the enemies in dungeons too, and gets you promoted when you have the seals |
 | Wondrous Tails | Gets the week's journal from Khloe, runs the duties in it that you can do alone, and hands the full journal in |
-| Side quests | Unlocks dungeons, flying, jobs and more, with the quests needed first. Or any side quest for your level. |
+| Side quests | Unlocks dungeons, flying, jobs and more, with the quests needed first. Or any side quest for your level. All expansions or just one. |
 | Society dailies | Today's quests of the allied societies you ticked |
 | Custom Deliveries | This week's deliveries, through Satisfy |
 | Grand Company missions | The day's supply and provisioning missions: crafts, gathers and fishes what they ask for and hands it in for EXP and seals |
@@ -42,7 +42,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
 - Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
-- **Ready-made plans** gives you lists to start from, such as a night of story or a daily routine.
+- **Ready-made plans** gives you lists to start from, such as a night of story, a daily routine, or everything there is to unlock in one expansion.
 - Each goal can have a limit: a number of times, minutes, or a level.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.
 - When the story needs a higher level, it levels up first and then goes back to the story.
@@ -162,7 +162,8 @@ These parts depend on things that can only be checked in the game:
 - **Quests on the striped ray and in magitek armor:** staying on the mount, and using its attack.
 - **Defending you while you're away:** noticing that nobody is at the controls, and fighting back while stopped.
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
-- **Buying potions and gear:** picking the right pieces, reaching their vendors, and putting the new gear on.
+- **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
+- **Unlock plans for one expansion:** whether every duty quest on the list can be done.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time, and 444 routes that are made from the game's own data. Their quests show a comment that says so.
 - **Looking around** for enemies when none are in sight.

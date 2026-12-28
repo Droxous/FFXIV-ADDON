@@ -2,3 +2,10 @@
 - New: Until then it goes on with your other quests, and does open class and job quests as well. It waits while you play and goes back to the story by itself after the fight. With nothing else to do it waits for you, for as long as "Give up after hours without progress" allows (6 hours unless you change it).
 - Fix: While a run was waiting, Tireless could take you out of a duty you were playing yourself, or send you home when you were defeated in it. It now leaves you alone in a duty it asked you to run.
 - Change: A dungeon that Tireless wants to run waits while you are in the queue for something else, instead of counting as a problem.
+- New: Unlock one expansion at a time. Open Plan > Ready-made plans and pick one under "Unlock one expansion". Goals for side quests and aetherytes also have an Expansion option.
+- Change: The ready-made plan "Unlock everything" now goes one expansion after the other, and each goal in the plan says which quests it is about. To get the new order, remove the old goals and add the plan again.
+- New: "Dungeon, trial and raid unlocks" has over 100 more quests, among them most of those from Stormblood on.
+- Fix: When Knightshopper hangs, for example at a vendor, Tireless stops the purchase after 2 minutes without anything happening instead of 15. Potions and better gear then wait a while.
+- Fix: A shop window that Knightshopper left open could hold up a plan or run forever.
+- Fix: While Knightshopper buys something, the window says what it buys instead of "Waiting for Knightshopper to finish its MappingTheRealm route".
+- Fix: Three failed side quests in a row put the whole goal on hold. The plan now goes on with the next quest, and failed ones get another try later.

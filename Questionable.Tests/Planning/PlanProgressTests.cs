@@ -36,6 +36,18 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void FailedQuests_LetOthersRun()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.SideQuests }, new() { Kind = EGoal.Fates });
+        PlanProgress.Entry quests = plan.Next(Now)!;
+        for (int i = 1; i < PlanProgress.MaxQuestFailures; i++)
+            Assert.False(plan.Failed(quests, Now, "x"));
+        Assert.Same(quests, plan.Next(Now));
+        Assert.True(plan.Failed(quests, Now, "x"));
+        Assert.Equal(EGoal.Fates, plan.Next(Now)!.Goal.Kind);
+    }
+
+    [Fact]
     public void RepeatedHolds_GetLonger()
     {
         PlanProgress plan = Create(new PlanGoal());

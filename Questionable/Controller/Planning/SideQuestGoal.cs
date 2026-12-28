@@ -51,8 +51,11 @@ internal sealed class SideQuestGoal(
         if (wanted.Count == 0)
             return GoalCheck.Done(_L("No quests left"));
         // Stops at the first one it finds; looking at all of them takes a moment.
-        return Candidates(wanted).Any()
-            ? GoalCheck.Ready
+        if (Candidates(wanted).Any())
+            return GoalCheck.Ready;
+
+        return NextRetry(wanted.SelectMany(WithEarlier), DateTime.Now) is { } retry
+            ? GoalCheck.Blocked(_L("Some quests failed and get another try later."), retry)
             : GoalCheck.Blocked(_LF("The other {0} quests need a higher level, the main story or you.", wanted.Count));
     }
 
@@ -129,20 +132,27 @@ internal sealed class SideQuestGoal(
 
     internal bool IsWaiting(ElementId id, DateTime now) => _failed.TryGetValue(id, out var failed) && now < failed.Until;
 
+    internal DateTime? NextRetry(IEnumerable<ElementId> quests, DateTime now) =>
+        _failed.Count == 0 ? null : quests.Where(x => IsWaiting(x, now)).Min(x => (DateTime?)_failed[x].Until);
+
     private List<ElementId> Wanted(PlanGoal goal)
     {
         if (goal.Preset != AnyQuest)
             return presets.TryGetById(goal.Preset, out _, out List<ElementId>? quests)
-                ? [.. quests.Where(x => !questFunctions.IsQuestComplete(x))]
+                ? [.. quests.Where(x => !questFunctions.IsQuestComplete(x) && IsFrom(goal, x))]
                 : [];
 
         return
         [
             .. questRegistry.AllQuests.Where(x => !x.Root.Disabled && x.Info is QuestInfo info && IsPlainSideQuest(info) &&
-                    !questFunctions.IsQuestComplete(x.Id) && !questFunctions.IsQuestUnobtainable(x.Id))
+                    GoalExpansion.Fits(goal, info.Expansion) && !questFunctions.IsQuestComplete(x.Id) && !questFunctions.IsQuestUnobtainable(x.Id))
                 .OrderBy(x => x.Info.Level).ThenBy(x => x.Id.Value).Select(x => x.Id),
         ];
     }
+
+    // What these need first counts as well, no matter where it is from.
+    private bool IsFrom(PlanGoal goal, ElementId id) =>
+        goal.Expansion == 0 || questData.TryGetQuestInfo(id, out IQuestInfo? info) && GoalExpansion.Fits(goal, info.Expansion);
 
     private IEnumerable<Candidate> Candidates(List<ElementId> wanted)
     {

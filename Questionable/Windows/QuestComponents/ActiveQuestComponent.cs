@@ -283,7 +283,8 @@ internal sealed partial class ActiveQuestComponent
 
     private (string Text, bool Busy) StepState(QuestStep? step)
     {
-        if (movementController.IsPathRunning && mappingTheRealm.WaitsForOthers())
+        // While another plugin works for this run, its route is part of that work.
+        if (movementController.IsPathRunning && mappingTheRealm.WaitsForOthers() && !questController.HasExternalOperation)
             return (mappingTheRealm.WaitingText(), true);
         if (combatController.IsRunning)
             return (_L("In combat"), true);
