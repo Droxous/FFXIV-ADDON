@@ -1,6 +1,1 @@
-- New: One goal can level a whole group: all tanks, healers, melee, ranged or casters, all combat jobs, all crafters, all gatherers, all professions, or everything. It takes the lowest job first and changes jobs by itself. When one of them gets nowhere, it goes on with the next one. Jobs need a gear set to be included.
-- New: Ready-made plans are sorted into sections: everything, story, combat jobs, professions, unlocks, side quests, daily and weekly, gil and scrips, and logs.
-- New: Plans for all professions, all crafters, all gatherers, all combat jobs, all job quests, all side quests of one or all expansions, scrips, gil, all logs, and everything in the game.
-- New: The quests of all combat jobs, all crafters and all gatherers can be picked as a list for side quests and in Priority Quests.
-- Change: After a goal that leveled another job, the story, dungeons, FATEs, hunts and logs go back to the job you started the plan with if it has the higher level.
-- Change: When a goal is finished, the goals that couldn't go on are checked again at once, since it may have unlocked what they needed.
+- Fix: Tireless tried to buy X-Potions, or other potions, from vendors in places you can't get to yet. When there is no way to the vendor, it now leaves that potion out for 6 hours and buys the next best one.

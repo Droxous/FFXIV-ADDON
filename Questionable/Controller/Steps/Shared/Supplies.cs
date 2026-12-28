@@ -67,7 +67,7 @@ internal static class Supplies
 
             var items = dataManager.GetExcelSheet<Item>();
             IEnumerable<Sold> sold = potions.All
-                .Where(x => x.Item < PotionData.HighQuality && shopData.IsSoldForGil(x.Item, y => questFunctions.IsQuestComplete(QuestId.FromRowId(y))))
+                .Where(x => x.Item < PotionData.HighQuality && !Purchase.NoWay.Contains(x.Item, DateTime.Now) && shopData.IsSoldForGil(x.Item, y => questFunctions.IsQuestComplete(QuestId.FromRowId(y))))
                 .Select(x => new Sold(x, items.GetRowOrDefault(x.Item)?.PriceMid ?? 0));
             if (Choose(sold, maxHealth, inventory->GetGil()) is not { } potion ||
                 !IsLow(potions.All.Select(x => (PotionData.Restored(x, maxHealth), PotionData.CountOf(x))), PotionData.Restored(potion, maxHealth)))
