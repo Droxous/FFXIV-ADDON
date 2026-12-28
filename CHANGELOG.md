@@ -2,3 +2,4 @@
 - New: Dungeon maps are built ahead as well, unless vnavmesh is loaded. AutoDuty walks with vnavmesh then and wouldn't use them.
 - Fix: While a goal of your plan was running, the maps were built for the quest that was tracked before, and between two rounds not at all.
 - Fix: Tireless tried to buy X-Potions, or other potions, from vendors in places you can't get to yet. When there is no way to the vendor, it now leaves that potion out for 6 hours and buys the next best one.
+- Fix: When the character got caught on a ledge right before its goal, Tireless took away the jumps, so it could no longer hop over it. It now keeps them for the first try there.

@@ -190,7 +190,7 @@ internal sealed class MovementController
             _again = () => mappingTheRealm.Approach(targetId, range, Jumps(null));
         else
             _again = () => GoNear(destination, travel);
-        walls.Begin();
+        walls.Begin(territory, to);
         _steppingBack = false;
         _route = _again();
     }
