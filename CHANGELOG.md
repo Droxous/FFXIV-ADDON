@@ -1,2 +1,6 @@
-- Fix: A second Boss Mod preset, such as "VBM Default", no longer makes the plugin give up in the middle of a story fight. If the plugin's own preset is switched off, it is switched on again up to 10 times instead of once.
-- Fix: When the nearest mender isn't there at your point in the story, such as in the Waking Sands, your gear is repaired at the next one.
+- Bug fix (from Questionable 16.1.0.6): When a quest asks you to follow someone, your character keeps the right distance: not so close that they notice you, not so far that they leave you behind. If it still loses them, it starts that part over, up to three times.
+- Bug fix (from Questionable 16.1.0.6): Quest items now also work when the target stands on a ledge or slope, such as in "Waterbringer".
+- Bug fix (from Questionable 16.1.0.6): With "Don't skip cutscenes or dialogue" on, chocobo porters, shops and other menus that aren't story are still clicked through.
+- Bug fix (from Questionable 16.1.0.6): Allied society dailies for crafters and gatherers use your preferred crafting or gathering job when its level is high enough.
+- Bug fix (from Questionable 16.1.0.6): In Ixal dailies with a fight, your character stays on the combat job until it is time to craft.
+- Bug fix (from Questionable 16.1.0.6): "Passing Muster", "Dressed to Call" and "Prudence at This Junction" no longer stop to buy a hat when the one you wear is already good enough.

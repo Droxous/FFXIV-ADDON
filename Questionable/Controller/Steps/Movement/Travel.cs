@@ -16,7 +16,17 @@ internal static class Travel
 
     // Mounting between the fights leaves the escorted NPC behind (1190).
     internal static bool Escorts(QuestSequence sequence) =>
-        sequence.Steps.Any(x => x.InteractionType == EInteractionType.WaitForNpcAtPosition);
+        sequence.Steps.Any(x => x.InteractionType == EInteractionType.WaitForNpcAtPosition || KeepBehind(x) > 0);
+
+    // The NPC notices a player within 50 yalms and gives up on one about 100 behind (4405, 4939).
+    internal static float KeepBehind(QuestStep step) =>
+        step is
+        {
+            InteractionType: EInteractionType.WalkTo, Mount: false, DataId: >= 1_000_000 and < 2_000_000,
+            StopDistance: { } distance,
+        }
+            ? distance
+            : 0;
 
     // A teleport leaves the NPC behind, which fails the quest objective (4257).
     internal static bool StaysWithNpc(QuestSequence sequence, QuestStep step) =>
@@ -60,7 +70,7 @@ internal static class Travel
         {
             InteractionType: EInteractionType.WalkTo or EInteractionType.WaitForNpcAtPosition or EInteractionType.Action,
             StopDistance: { } distance
-        }
+        } && KeepBehind(step) == 0
             ? distance
             : 0;
 
@@ -73,7 +83,7 @@ internal static class Travel
 
     internal sealed record Task(uint TerritoryId, Vector3? Position, uint? DataId, float Range = 0, bool Walk = false,
         uint? Leader = null, bool OnFoot = false, uint[]? AnyOf = null, float StopWithin = 0, bool Redo = false,
-        bool StayInZone = false, float StandWithin = StandingSpot.Farthest) : ITask
+        bool StayInZone = false, float StandWithin = StandingSpot.Farthest, float KeepBehind = 0) : ITask
     {
         public bool ShouldRedoOnInterrupt() => Redo;
 
@@ -149,7 +159,7 @@ internal static class Travel
         private bool _escortTried;
         private DateTime? _catchUpSince;
         private bool _pace;
-        private bool _resting;
+        private (float Min, float Max) _range;
         private Vector3? _leaderAt;
         private DateTime _leaderMoved;
         private DateTime? _leaderGoneSince;
@@ -230,7 +240,8 @@ internal static class Travel
             if (_escort)
                 logger.LogInformation("{DataId} walks with the player, travelling to the step's position", Task.DataId);
             // The leader waits ahead of the player (4798).
-            _pace = Task is { Walk: true, Leader: { } leader, Position: { } goal } && _zone == Task.TerritoryId &&
+            _pace = Task.KeepBehind > 0 ||
+                Task is { Walk: true, Leader: { } leader, Position: { } goal } && _zone == Task.TerritoryId &&
                 gameFunctions.FindObjectByDataId(leader) is { } npc && Vector3.Distance(npc.Position, goal) > 8;
             if (_pace)
                 logger.LogInformation("Walking behind {Leader}", Task.Leader);
@@ -517,6 +528,7 @@ internal static class Travel
                 }
 
                 _following = true;
+                _leaderMoved = DateTime.Now;
                 return;
             }
 
@@ -613,7 +625,12 @@ internal static class Travel
         private const float LagDistance = 10;
         private static readonly TimeSpan LeaderGoneLimit = TimeSpan.FromSeconds(10);
 
-        internal static (float Min, float Max) FollowRange(bool resting) => resting ? (1.8f, 2) : (3, 5);
+        internal static (float Min, float Max) FollowRange(bool resting, float behind) =>
+            behind > 5 ? (behind - 10, behind) : resting ? (1.8f, 2) : (3, 5);
+
+        // An NPC that lost the player jumps back to its start, turns invisible or stays put.
+        internal static bool LostLeader(bool loaded, float jump, TimeSpan still) =>
+            jump > 20 || still > TimeSpan.FromSeconds(loaded ? 60 : 10);
 
         private ETaskResult Pace(Vector3 goal, IGameObject leader)
         {
@@ -628,7 +645,7 @@ internal static class Travel
             if (walls.StepsBack())
                 return ETaskResult.StillRunning;
 
-            switch (walls.Follow(objectTable[0] is { } player && Vector3.Distance(player.Position, npc) > LagDistance))
+            switch (walls.Follow(objectTable[0] is { } player && Vector3.Distance(player.Position, npc) > LagDistance + Task.KeepBehind))
             {
                 case WallWatch.EResult.Avoided:
                     // Follows again once it has walked back.
@@ -660,20 +677,42 @@ internal static class Travel
                 logger.LogWarning("MappingTheRealm couldn't walk behind {Leader}, trying again: {Reason}", Task.Leader, reason);
             }
 
-            if (_walk is not { IsCompleted: false } || resting != _resting)
+            (float Min, float Max) range = FollowRange(resting, Task.KeepBehind);
+            if (_walk is not { IsCompleted: false } || range != _range)
             {
-                _resting = resting;
+                _range = range;
                 _walkSince = DateTime.Now;
-                (float min, float max) = FollowRange(resting);
-                _walk = mappingTheRealm.Follow(leader.GameObjectId, min, max);
+                _walk = mappingTheRealm.Follow(leader.GameObjectId, range.Min, range.Max);
             }
 
             return ETaskResult.StillRunning;
         }
 
+        private ETaskResult Tail(IGameObject? npc)
+        {
+            Vector3 goal = Task.Position!.Value;
+            // In a cutscene the NPC is gone for a while.
+            if (gameFunctions.IsOccupied())
+                _leaderMoved = DateTime.Now;
+            float jump = npc != null && _leaderAt is { } last ? Vector3.Distance(last, npc.Position) : 0;
+            if ((npc == null || Vector3.Distance(npc.Position, goal) > 8) &&
+                LostLeader(npc != null, jump, DateTime.Now - _leaderMoved))
+            {
+                logger.LogWarning("Lost {Leader} (at {Position}, jumped {Jump:F1} y), starting over", Task.Leader, npc?.Position, jump);
+                walls.End(arrived: false);
+                mappingTheRealm.Stop();
+                return ETaskResult.RestartSequence;
+            }
+
+            return npc != null ? Pace(goal, npc) : ETaskResult.StillRunning;
+        }
+
         private ETaskResult FollowLeader()
         {
-            if (gameFunctions.FindObjectByDataId(Task.Leader!.Value) is { } npc)
+            if (gameFunctions.FindObjectByDataId(Task.Leader!.Value) is var npc && Task.KeepBehind > 0)
+                return Tail(npc);
+
+            if (npc != null)
             {
                 _leaderGoneSince = null;
                 return Pace(Task.Position!.Value, npc);
