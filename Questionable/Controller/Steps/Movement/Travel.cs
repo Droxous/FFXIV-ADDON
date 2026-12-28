@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using static Questionable.Controller.Steps.ITaskExecutor;
@@ -97,6 +98,7 @@ internal static class Travel
         private static readonly TimeSpan BlockLimit = TimeSpan.FromMinutes(5);
         private static readonly TimeSpan CancelPause = TimeSpan.FromMinutes(1);
         private const int MaxCancels = 5;
+        private const int MaxMissing = 5;
         private static readonly TimeSpan TeleportSettle = TimeSpan.FromSeconds(1.5);
         private static readonly TimeSpan TeleportLimit = TimeSpan.FromSeconds(25);
         private const float NearbyRadius = 4;
@@ -177,6 +179,7 @@ internal static class Travel
         private DateTime _closerAt;
         private DateTime _cancelledAt;
         private int _cancels;
+        private int _missingTargets;
         private DateTime? _blockedSince;
         private bool _atTeleport;
 
@@ -198,6 +201,7 @@ internal static class Travel
             _spots = null;
             _cancelledAt = DateTime.MinValue;
             _cancels = 0;
+            _missingTargets = 0;
             _blockedSince = null;
             _atTeleport = false;
             _missingSince = null;
@@ -439,6 +443,11 @@ internal static class Travel
         internal static bool GoesOnAfterCancel(bool byPlayer, TimeSpan sinceLast, int cancels) =>
             byPlayer ? sinceLast > CancelPause : cancels < MaxCancels;
 
+        // MappingTheRealm only names the target it chose in the text.
+        internal static uint? MissingOf(uint[] targets, string message) =>
+            Regex.Matches(message, @"\btarget (\d+)\b").Select(x => uint.TryParse(x.Groups[1].Value, CultureInfo.InvariantCulture, out uint id) ? id : 0)
+                .Where(targets.Contains).Select(x => (uint?)x).FirstOrDefault();
+
         internal static bool IsStray(bool knowsGoal, TimeSpan noCloser) => noCloser > (knowsGoal ? StrayLimit : ZoneLimit);
 
         internal static bool IsFarOff(Task task, bool escort, float gap) =>
@@ -471,7 +480,7 @@ internal static class Travel
             _waiting = false;
             if (Task.AnyOf is { } targets)
             {
-                _route = mappingTheRealm.TravelToNearest(targets);
+                _route = mappingTheRealm.TravelToNearest(memory.Present(targets, DateTime.Now));
                 return;
             }
 
@@ -857,6 +866,17 @@ internal static class Travel
                 if (_standing)
                     _standTried = false;
                 logger.LogWarning("The route broke on the way, trying once more: {Reason}", broken.Exception!.GetBaseException().Message);
+                Restart(TimeSpan.Zero);
+                return ETaskResult.StillRunning;
+            }
+
+            if (_route is { IsFaulted: true } absent && Task.AnyOf is { } anyOf && _missingTargets < MaxMissing &&
+                MappingTheRealmIpc.FailureCode(absent.Exception) == MappingTheRealmIpc.TargetNotLoaded &&
+                MissingOf(anyOf, absent.Exception!.GetBaseException().Message) is { } gone)
+            {
+                _missingTargets++;
+                memory.NoteMissing(gone, DateTime.Now);
+                logger.LogInformation("{DataId} isn't there, going to the next nearest", gone);
                 Restart(TimeSpan.Zero);
                 return ETaskResult.StillRunning;
             }

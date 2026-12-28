@@ -119,13 +119,20 @@ public sealed class BossModIpcTests : IDisposable
     }
 
     [Theory]
-    [InlineData(new[] { "Questionable" }, false, 0)]
-    [InlineData(new[] { "AutoDuty" }, false, 1)]
-    [InlineData(new[] { "Questionable", "Mine" }, false, 1)]
-    [InlineData(new[] { "AutoDuty" }, true, 2)]
-    [InlineData(new string[0], false, 1)]
-    public void ChangedPreset_SwitchesBackOnce(string[] active, bool switchedBack, int expected) =>
-        Assert.Equal(expected, (int)BossModIpc.CheckPreset(active, "Questionable", switchedBack));
+    [InlineData(new[] { "Questionable" }, false, 0, 0)]
+    [InlineData(new[] { "AutoDuty" }, false, 0, 1)]
+    [InlineData(new[] { "Questionable", "Mine" }, false, 0, 1)]
+    [InlineData(new[] { "AutoDuty" }, true, 9, 1)]
+    [InlineData(new[] { "AutoDuty" }, true, 10, 2)]
+    [InlineData(new string[0], true, 0, 1)]
+    public void ChangedPreset_SwitchesBack(string[] active, bool questBattle, int switches, int expected) =>
+        Assert.Equal(expected, (int)BossModIpc.CheckPreset(active, "Questionable", questBattle, switches));
+
+    [Theory]
+    [InlineData("VBM Default", 0)]
+    [InlineData("VBM Multibox", 1)]
+    public void QuestBattle_KeepsPlayersPreset(string other, int expected) =>
+        Assert.Equal(expected, (int)BossModIpc.CheckPreset(["Questionable - Quest Battles", other], "Questionable - Quest Battles", true, 0));
 
     [Fact]
     public void ChangedPreset_NamesActivePresets()
@@ -136,7 +143,7 @@ public sealed class BossModIpcTests : IDisposable
 
     [Fact]
     public void PausedPreset_CannotSwitchBack() =>
-        Assert.Equal(BossModIpc.EPresetCheck.Lost, BossModIpc.CheckPreset(["AutoDuty"], null, false));
+        Assert.Equal(BossModIpc.EPresetCheck.Lost, BossModIpc.CheckPreset(["AutoDuty"], null, true, 0));
 
     private void Add(BossModIpc.EPreset preset) =>
         typeof(BossModIpc).GetMethod("AddPreset", Flags)!.Invoke(_ipc, [preset]);

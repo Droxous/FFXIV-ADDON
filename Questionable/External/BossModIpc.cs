@@ -288,13 +288,19 @@ internal sealed class BossModIpc : Ipc, IDisposable
             EnsureProvider(session);
             List<string> active = session.PresetPending ? _getActivePresets() : [];
             EPresetCheck check = session.PresetPending
-                ? CheckPreset(active, session.ExpectedPreset, session.SwitchedBack)
+                ? CheckPreset(active, session.ExpectedPreset, session.IsQuestBattle, session.Switches)
                 : EPresetCheck.Ok;
+            DateTime now = DateTime.Now;
+            if (check == EPresetCheck.Ok && now - session.SwitchedAt > SwitchesForgotten)
+                session.Switches = 0;
+            if (check != EPresetCheck.Ok && now - session.SwitchedAt < SwitchPause)
+                return;
             if (check == EPresetCheck.SwitchBack)
             {
-                session.SwitchedBack = true;
-                _logger.LogWarning("Another plugin switched BossMod away from {Preset} (active: {Active}); switching it back once",
-                    session.ExpectedPreset, PresetNames(active));
+                session.Switches++;
+                session.SwitchedAt = now;
+                _logger.LogWarning("BossMod was switched away from {Preset} (active: {Active}); switching it back ({Count}/{Max})",
+                    session.ExpectedPreset, PresetNames(active), session.Switches, MaxSwitches);
                 // Boss Mod re-adds its AI preset on every rebuild while its AI is on.
                 if (active.Contains(AiPreset) && ReadSetting("AIConfig", "Enabled"))
                 {
@@ -302,11 +308,8 @@ internal sealed class BossModIpc : Ipc, IDisposable
                     _chatGui.Print(_L("Boss Mod's AI was switched on during the fight; Questionable switched it off again, since it fights Questionable's preset."),
                         CommandHandler.MessageTag, CommandHandler.TagColor);
                 }
-                if (_setPreset(session.ExpectedPreset!))
-                {
-                    active = _getActivePresets();
-                    check = CheckPreset(active, session.ExpectedPreset, session.SwitchedBack);
-                }
+                _setPreset(session.ExpectedPreset!);
+                return;
             }
             if (check != EPresetCheck.Ok)
             {
@@ -416,15 +419,22 @@ internal sealed class BossModIpc : Ipc, IDisposable
     }
 
     private const string AiPreset = "VBM Multibox";
+    // Losing the preset ends the run, so only someone who keeps switching it gets there.
+    internal const int MaxSwitches = 10;
+    private static readonly TimeSpan SwitchPause = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan SwitchesForgotten = TimeSpan.FromMinutes(1);
 
     internal static string PresetNames(IReadOnlyList<string> active) =>
         active.Count == 0 ? "no preset" : string.Join(", ", active.Select(x => $"'{x}'"));
 
-    internal static EPresetCheck CheckPreset(IReadOnlyList<string> active, string? expected, bool switchedBack)
+    // A rotation of the player's next to the preset only helps in a quest battle. Elsewhere it would fight Wrath Combo's.
+    internal static EPresetCheck CheckPreset(IReadOnlyList<string> active, string? expected, bool mayShare, int switches)
     {
         if (active.Count <= 1 && string.Equals(active.Count == 1 ? active[0] : null, expected, StringComparison.Ordinal))
             return EPresetCheck.Ok;
-        return switchedBack || expected == null ? EPresetCheck.Lost : EPresetCheck.SwitchBack;
+        if (mayShare && expected != null && active.Contains(expected) && !active.Contains(AiPreset))
+            return EPresetCheck.Ok;
+        return switches >= MaxSwitches || expected == null ? EPresetCheck.Lost : EPresetCheck.SwitchBack;
     }
 
     // False also means no preset was active.
@@ -530,7 +540,8 @@ internal sealed class BossModIpc : Ipc, IDisposable
 
     private sealed class Session(bool questBattle)
     {
-        public bool SwitchedBack { get; set; }
+        public int Switches { get; set; }
+        public DateTime SwitchedAt { get; set; }
         public string? ExpectedPreset { get; set; }
         public string? PausedPreset { get; set; }
         public bool PresetPending { get; set; }
