@@ -175,7 +175,35 @@ internal sealed class BossModIpc : Ipc, IDisposable
         ActivatePreset(EPreset.QuestBattle, questBattle: true);
         // It stays in the preset after a battle that ended while helping someone.
         _bossPicks = false;
-        PickTargets(boss: true);
+        _guide = EGuide.Walk;
+        Guide(EGuide.Off);
+    }
+
+    // Who leads in a quest battle. Walk: a route of ours is on, which Boss Mod's own steps would disturb.
+    public enum EGuide
+    {
+        Off,
+        Walk,
+        Fight,
+    }
+
+    private const string Movement = "BossMod.Autorotation.MiscAI.NormalMovement";
+    private EGuide _guide;
+
+    public void Guide(EGuide guide)
+    {
+        // Enemies that aren't in the fight yet are otherwise left alone, even when they are targeted.
+        if (guide != _guide && SetStrategy(Movement, "Destination", guide == EGuide.Walk ? "None" : null) &&
+            SetStrategy(AutoTarget, "Everything", guide == EGuide.Off ? null : "Enabled"))
+            _guide = guide;
+        PickTargets(boss: guide == EGuide.Off);
+    }
+
+    // Clearing says no when there is nothing to clear.
+    private bool SetStrategy(string module, string track, string? option)
+    {
+        string preset = PresetDefinitions[EPreset.QuestBattle].Name;
+        return IpcInvoke.SafeFunc(() => option == null ? _clearStrategy(preset, module, track) || true : _addStrategy(preset, module, track, option), fallback: false);
     }
 
     private const string AutoTarget = "BossMod.Autorotation.MiscAI.AutoTarget";
@@ -187,9 +215,7 @@ internal sealed class BossModIpc : Ipc, IDisposable
         if (boss == _bossPicks)
             return true;
 
-        string preset = PresetDefinitions[EPreset.QuestBattle].Name;
-        // Clearing says no when there is nothing to clear.
-        if (IpcInvoke.SafeFunc(() => boss ? _clearStrategy(preset, AutoTarget, "Retarget") || true : _addStrategy(preset, AutoTarget, "Retarget", "Never"), fallback: false))
+        if (SetStrategy(AutoTarget, "Retarget", boss ? null : "Never"))
             _bossPicks = boss;
         return boss == _bossPicks;
     }

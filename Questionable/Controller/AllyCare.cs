@@ -12,6 +12,7 @@ internal sealed class AllyCare(
     CombatController combat,
     BossModIpc bossMod,
     FightMemory fightMemory,
+    BattleGuide battleGuide,
     IObjectTable objectTable,
     ITargetManager targetManager,
     ICondition condition,
@@ -46,6 +47,9 @@ internal sealed class AllyCare(
 
         _nextLook = now + LookEvery;
         NoteFallen();
+        if (battleGuide.Leads)
+            return;
+
         if (!fights || objectTable[0] is not IPlayerCharacter player)
         {
             if (!condition[ConditionFlag.InCombat])

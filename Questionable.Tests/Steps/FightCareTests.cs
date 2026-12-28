@@ -5,6 +5,7 @@ using Questionable.Controller;
 using Questionable.Controller.Recovery;
 using Questionable.Controller.Steps.Interactions;
 using Questionable.Controller.Steps.Shared;
+using Questionable.Data;
 using Xunit;
 using EHeal = Questionable.Controller.FightCare.EHeal;
 
@@ -24,6 +25,15 @@ public sealed class FightCareTests
     internal void LowHealth_PicksHeals(Job job, int level, float health, int attackers, bool questBattle, EHeal[] expected) =>
         Assert.Equal(expected, FightCare.Wanted(health, attackers, job, level, questBattle));
 
+    [Theory]
+    [InlineData(0.7f, false, null)]
+    [InlineData(0.6f, false, true)]
+    [InlineData(0.6f, true, null)]
+    [InlineData(0.9f, true, null)]
+    [InlineData(1f, true, false)]
+    public void Chocobo_HealsUntilHealthy(float health, bool heals, bool? expected) =>
+        Assert.Equal(expected, FightCare.HealerWanted(health, heals));
+
     [Fact]
     public void LostBefore_HealsEarlier()
     {
@@ -35,7 +45,7 @@ public sealed class FightCareTests
     [InlineData(0.32f, 160u, 2000u, 160u)]
     [InlineData(0.2f, 8800u, 2000u, 400u)]
     public void Potion_LimitedByShareAndMost(float share, uint most, uint maxHealth, uint expected) =>
-        Assert.Equal(expected, FightCare.Restored(share, most, maxHealth));
+        Assert.Equal(expected, PotionData.Restored(new(4551, share, most), maxHealth));
 
     [Fact]
     public void Defeat_SaysHowItWent() =>

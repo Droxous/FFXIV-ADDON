@@ -353,10 +353,19 @@ internal sealed class GeneralConfigComponent : ConfigComponent
             value => Configuration.General.SummonChocobo = value,
             _L("Summons your chocobo companion in the field with Gysahl Greens when it isn't summoned or has under 5 minutes left (needs 'My Feisty Little Chocobo'). Knightshopper buys 99 more when you run out. Pandora's Box auto-summon pauses while Questionable runs."));
 
-        DrawSwitch(_L("Drink potions in an emergency"),
+        bool usePotions = DrawSwitch(_L("Drink potions in an emergency"),
             () => Configuration.General.UsePotions,
             value => Configuration.General.UsePotions = value,
-            _L("Uses the best healing potion in your bags when your health falls to about a third in a fight. None are bought."));
+            _L("Uses the best healing potion in your bags when your health falls to about a third in a fight."));
+
+        using (ImRaii.Disabled(!usePotions))
+        using (ImRaii.PushIndent())
+        {
+            DrawCheck(_L("Buy new potions when they run out"),
+                () => Configuration.General.BuyPotions,
+                value => Configuration.General.BuyPotions = value,
+                _L("Between quests, Knightshopper buys 15 of the best healing potion vendors sell for your level when you have fewer than 3. Each trip spends a tenth of your gil at most."));
+        }
 
         DrawSwitch(_L("Skip sniping"),
             () => Configuration.General.SkipSniping,
@@ -372,7 +381,7 @@ internal sealed class GeneralConfigComponent : ConfigComponent
     private void DrawBetweenQuests()
     {
         using IDisposable section = QstWidgets.Section(_L("Between quests"));
-        DrawSwitch(_L("Put on new gear right away"),
+        bool equipNewGear = DrawSwitch(_L("Put on new gear right away"),
             () => Configuration.General.EquipNewGear,
             value => Configuration.General.EquipNewGear = value,
             _L("After a reward, a coffer or a level-up, puts on the recommended gear before the next quest step. Off: only before fights and duties, and when a quest asks for it.") + " " +
@@ -387,6 +396,14 @@ internal sealed class GeneralConfigComponent : ConfigComponent
             () => Configuration.General.CollectJobGear,
             value => Configuration.General.CollectJobGear = value,
             _L("Between quests, fetches the free level 80, 89 and 99 job gear (The Tempest, Old Sharlayan, Tuliyollal) once its shop is unlocked and it beats what you wear, then equips your best gear. Once per character and job."));
+
+        using (ImRaii.Disabled(!equipNewGear))
+        {
+            DrawSwitch(_L("Buy better gear from vendors"),
+                () => Configuration.General.BuyGear,
+                value => Configuration.General.BuyGear = value,
+                _L("Between quests, Knightshopper buys up to 4 pieces when your gear is far behind your level, the weapon first. Each trip spends a tenth of your gil at most. When your item level is too low for a story duty, it buys before it runs dungeons for gear, and spends up to half of your gil. Needs 'Put on new gear right away'."));
+        }
 
         bool repairGear = DrawSwitch(_L("Repair gear"),
             () => Configuration.General.RepairGear,

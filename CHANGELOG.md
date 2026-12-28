@@ -1,5 +1,5 @@
-- New feature: The run log (`/tireless log`) has a list "What worked", with the goals, new quest routes and story fights that worked or failed so far. It is also in the problem report.
-- New feature: Quest routes that nobody has tried yet are watched more closely. One that fails is set aside with the exact step noted instead of being tried all night. It gets one more try on another day.
-- New feature: A lost story fight changes the next try: healing earlier and resting first when you died, helping the people who fight along sooner and from further away when one of them was defeated.
-- Feature: The run log shows how often each kind of waiting happened and how long the longest one was, so the waits can be shortened where it matters.
-- Feature: Routes for 5 more side quests, among them the rides on the striped ray in the Ruby Sea and the magitek armor in the Lochs. They are not tried in the game yet.
+- Fix: When Boss Mod stands still in a story fight, your character now walks to the next enemy and attacks it. In "Escape from Castrum Centri" it goes for the shield reactors first.
+- New feature: Better gear is bought from vendors when yours is far behind your level, the weapon first. Each trip between quests spends a tenth of your gil at most. What is already in your Armoury Chest isn't bought. Turn it off with "Buy better gear from vendors".
+- New feature: When a story duty needs a higher item level, better gear is bought with gil before dungeons are run for it. This may spend up to half of your gil.
+- New feature: When you have fewer than 3 useful healing potions, 15 of the best that vendors sell for your level are bought between quests. Turn it off with "Buy new potions when they run out".
+- New feature: Your chocobo companion switches to healing when your health gets low in a fight, and back to its earlier stance afterwards.

@@ -17,6 +17,11 @@ internal sealed class BagGear(IDataManager dataManager, ICondition condition, Co
     // Pieces the game doesn't want after all, for example because of their race.
     private readonly Dictionary<(ulong Character, uint Job, uint ItemId), int> _tries = [];
 
+    // Just bought to be worn.
+    private readonly HashSet<uint> _expected = [];
+
+    public void Expect(uint itemId) => _expected.Add(itemId);
+
     // Finished relics are purple, unfinished ones white. A quest may want one handed in, which doesn't work while it's worn.
     internal static bool MayBeRelic(int rarity) => rarity is 1 or >= 4;
 
@@ -82,7 +87,8 @@ internal sealed class BagGear(IDataManager dataManager, ICondition condition, Co
                 if (piece == null || piece->ItemId == 0 || piece->IsSymbolic || items.GetRowOrDefault(piece->ItemId) is not { } item ||
                     item.EquipSlotCategory.RowId is 0 or 17 || EquipmentSlots.ArmoryFor(item.EquipSlotCategory.RowId) is not { } section ||
                     EquipmentSlots.For(item) is not { } slots || item.ClassJobCategory.RowId == 0 || !item.ClassJobCategory.Value.IsJobInCategory(job) ||
-                    !IsBetter(!item.IsUntradable, item.Rarity, section is InventoryType.ArmoryMainHand or InventoryType.ArmoryOffHand,
+                    !IsBetter(!item.IsUntradable && !_expected.Contains(item.RowId), item.Rarity,
+                        section is InventoryType.ArmoryMainHand or InventoryType.ArmoryOffHand && !_expected.Contains(item.RowId),
                         item.LevelEquip, player->CurrentLevel, (int)item.LevelItem.RowId, slots.Min(LevelAt)) ||
                     _tries.GetValueOrDefault(KeyOf(item.RowId)) >= MaxTries)
                     continue;

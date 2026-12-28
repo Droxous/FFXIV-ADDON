@@ -1,0 +1,174 @@
+// Authored with LLM assistance, changes must be reviewed and owned by a human.
+// Initial version reviewed and owned by @Droxous
+using ECommons.ExcelServices;
+using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using Lumina.Excel.Sheets;
+using Questionable.Controller.Steps.Interactions;
+
+namespace Questionable.Controller.Steps.Shared;
+
+// Finds better gear that vendors sell for gil, for a job whose gear fell behind its level.
+[RegisterSingleton]
+internal sealed class GearShop(
+    ShopData shopData,
+    QuestFunctions questFunctions,
+    AetheryteFunctions aetheryteFunctions,
+    KnightshopperIpc knightshopper,
+    BagGear bagGear,
+    IDataManager dataManager,
+    Configuration configuration,
+    RunLog runLog,
+    ILogger<GearShop> logger)
+{
+    private const int MainHand = 0;
+    private const int RingSlot = 11;
+    private const uint OneHanded = 1;
+    private const uint Shield = 2;
+    private const uint Waist = 6;
+    private const uint TwoHanded = 13;
+    // Clothes for everybody.
+    private const byte NoRestriction = 1;
+    private const int MaxPieces = 4;
+    private const float Share = 0.1f;
+    private const float UrgentShare = 0.5f;
+    private static readonly TimeSpan TryAgain = TimeSpan.FromHours(6);
+
+    // Where the vendors with at least this item level are.
+    private static readonly (int ItemLevel, EAetheryteLocation[] Towns)[] Regions =
+    [
+        (515, [EAetheryteLocation.OldSharlayan, EAetheryteLocation.RadzAtHan]),
+        (645, [EAetheryteLocation.Tuliyollal, EAetheryteLocation.SolutionNine]),
+        (385, [EAetheryteLocation.Crystarium, EAetheryteLocation.Eulmore]),
+        (255, [EAetheryteLocation.Kugane, EAetheryteLocation.RhalgrsReach]),
+        (115, [EAetheryteLocation.Ishgard]),
+    ];
+
+    private readonly Dictionary<(ulong Character, uint ItemId), DateTime> _triedAt = [];
+
+    internal sealed record Offer(uint ItemId, int Slot, int ItemLevel, uint Price);
+
+    // Urgent: the item level keeps the story from going on, so every bit counts.
+    public unsafe List<ITask> Buys(bool urgent)
+    {
+        PlayerState* player = PlayerState.Instance();
+        InventoryManager* inventory = InventoryManager.Instance();
+        // Without the other setting nothing would put it on.
+        if (!configuration.General.BuyGear || !configuration.General.EquipNewGear || player == null || inventory == null || !player->IsLoaded || !knightshopper.IsReady() ||
+            CombatController.CantFight((Job)player->CurrentClassJobId))
+            return [];
+
+        InventoryContainer* worn = inventory->GetInventoryContainer(InventoryType.EquippedItems);
+        if (worn == null || worn->Items == null)
+            return [];
+
+        var items = dataManager.GetExcelSheet<Item>();
+        Item? At(int slot) => worn->Items[slot].ItemId is var id and not 0 ? items.GetRowOrDefault(id) : null;
+        // Without a weapon there is no telling what kind it has to be.
+        if (At(MainHand) is not { } weapon)
+            return [];
+
+        ulong character = player->ContentId;
+        DateTime now = DateTime.Now;
+        List<Offer> offers = [.. Offers((Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId)
+            .Where(x => !_triedAt.TryGetValue((character, x.ItemId), out DateTime triedAt) || now - triedAt > TryAgain)];
+        Dictionary<int, int> levels = offers.Select(x => x.Slot).Distinct().ToDictionary(x => x, x => BestLevel(x,
+            [
+                .. (x == RingSlot ? [x, x + 1] : (int[])[x]).Select(y => (int)(At(y)?.LevelItem.RowId ?? 0)),
+                .. InChest(inventory, x, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId),
+            ]));
+        List<Offer> picks = Pick(offers, x => levels[x],
+            (long)(inventory->GetGil() * (urgent ? UrgentShare : Share)), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
+        if (picks.Count == 0)
+            return [];
+
+        foreach (Offer pick in picks)
+        {
+            _triedAt[(character, pick.ItemId)] = now;
+            bagGear.Expect(pick.ItemId);
+        }
+
+        string names = string.Join(", ", picks.Select(x => dataManager.ItemName(x.ItemId)));
+        logger.LogInformation("Buying better gear for {Gil} gil: {Items}", picks.Sum(x => x.Price), names);
+        runLog.Add(ERunEvent.Done, _LF("Buying better gear for {0:N0} gil: {1}", picks.Sum(x => x.Price), names));
+        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Optional: true)), new EquipRecommended.EquipTask()];
+    }
+
+    // The weapon comes first, then what gains the most.
+    internal static List<Offer> Pick(IEnumerable<Offer> offers, Func<int, int> wornLevel, long gil, bool urgent, int most)
+    {
+        List<Offer> picks = [];
+        foreach (IGrouping<int, Offer> slot in offers.Where(x => IsWorthIt(x.ItemLevel, wornLevel(x.Slot), urgent)).GroupBy(x => x.Slot)
+                     .OrderByDescending(x => x.Key == MainHand).ThenByDescending(x => x.Max(y => y.ItemLevel) - wornLevel(x.Key)))
+        {
+            if (picks.Count >= most)
+                break;
+            if (slot.Where(x => x.Price <= gil).OrderByDescending(x => x.ItemLevel).ThenBy(x => x.Price).FirstOrDefault() is not { } pick)
+                continue;
+
+            picks.Add(pick);
+            gil -= pick.Price;
+        }
+
+        return picks;
+    }
+
+    // Quests give new pieces all the time, so a little better isn't worth a trip.
+    internal static bool IsWorthIt(int itemLevel, int wornLevel, bool urgent) =>
+        itemLevel - wornLevel > (urgent ? 0 : Math.Max(4, wornLevel / 10));
+
+    // Two rings are worn, so the second best one counts.
+    internal static int BestLevel(int slot, IEnumerable<int> levels) =>
+        levels.OrderDescending().Skip(slot == RingSlot ? 1 : 0).FirstOrDefault();
+
+    // What is already in the Armoury Chest doesn't have to be bought.
+    private unsafe List<int> InChest(InventoryManager* inventory, int slot, Job job, int level, uint weapon)
+    {
+        List<int> found = [];
+        if (EquipmentSlots.ArmoryFor((uint)slot + 1) is not { } section)
+            return found;
+
+        InventoryContainer* chest = inventory->GetInventoryContainer(section);
+        for (int i = 0; chest != null && i < chest->Size; ++i)
+        {
+            InventoryItem* piece = chest->GetInventorySlot(i);
+            if (piece != null && piece->ItemId != 0 && dataManager.GetExcelSheet<Item>().GetRowOrDefault(piece->ItemId) is { } item &&
+                item.LevelEquip <= level && Fits(item.EquipSlotCategory.RowId, weapon) && item.ClassJobCategory.RowId != 0 &&
+                item.ClassJobCategory.Value.IsJobInCategory(job))
+                found.Add((int)item.LevelItem.RowId);
+        }
+
+        return found;
+    }
+
+    // Weapon: which kind the worn one is.
+    internal static bool Fits(uint category, uint weapon) => category switch
+    {
+        OneHanded or TwoHanded => category == weapon,
+        Shield => weapon == OneHanded,
+        _ => category < TwoHanded && category != Waist,
+    };
+
+    private IEnumerable<Offer> Offers(Job job, int level, uint weapon)
+    {
+        uint stat = dataManager.GetExcelSheet<ClassJob>().GetRow((uint)job).PrimaryStat;
+        foreach (uint itemId in shopData.GilItems)
+        {
+            if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(itemId) is not { } item || item.LevelEquip > level || item.PriceMid == 0 ||
+                !Fits(item.EquipSlotCategory.RowId, weapon) || EquipmentSlots.For(item) is not { } slots || item.EquipRestriction.RowId != NoRestriction ||
+                item.ClassJobCategory.RowId == 0 || !item.ClassJobCategory.Value.IsJobInCategory(job) ||
+                // Clothes for crafters can be worn by everybody.
+                !item.BaseParam.Any(x => x.RowId == stat) ||
+                !IsReachable((int)item.LevelItem.RowId) || !shopData.IsSoldForGil(itemId, x => questFunctions.IsQuestComplete(QuestId.FromRowId(x))))
+                continue;
+
+            yield return new(itemId, slots[0], (int)item.LevelItem.RowId, item.PriceMid);
+        }
+    }
+
+    private bool IsReachable(int itemLevel) =>
+        Towns(itemLevel) is not { Length: > 0 } towns || towns.Any(aetheryteFunctions.IsAetheryteUnlocked);
+
+    internal static EAetheryteLocation[] Towns(int itemLevel) =>
+        Regions.Where(x => x.ItemLevel <= itemLevel).OrderByDescending(x => x.ItemLevel).Select(x => x.Towns).FirstOrDefault() ?? [];
+}

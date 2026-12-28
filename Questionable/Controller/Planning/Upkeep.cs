@@ -11,6 +11,7 @@ namespace Questionable.Controller.Planning;
 [RegisterSingleton]
 internal sealed class Upkeep(
     Repair.Factory repair,
+    Supplies.Factory supplies,
     RetainerPass retainers,
     AutoRetainerIpc autoRetainer,
     QuestFunctions questFunctions,
@@ -61,6 +62,9 @@ internal sealed class Upkeep(
             _nextRepair = now + RepairWait;
             return Extra(_L("Repairing gear"), tasks) with { Ended = ok => _nextRepair = Later(ok, _nextRepair) };
         }
+
+        if (supplies.CreateTasks() is { Count: > 0 } buys)
+            return Extra(_L("Buying supplies"), buys);
 
         if (configuration.General.SendRetainers && now >= _nextBell && retainers.HasReadyRetainers)
         {

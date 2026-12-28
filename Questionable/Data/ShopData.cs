@@ -29,6 +29,8 @@ internal sealed class ShopData(IDataManager dataManager)
         .Select(x => x.Item.RowId)
         .ToHashSet());
 
+    public IReadOnlySet<uint> GilItems => _gilItemIds.Value;
+
     public bool IsSoldForGil(uint itemId) => _gilItemIds.Value.Contains(itemId);
 
     public bool IsSoldForGil(uint itemId, Func<uint, bool> questDone) => AnyOpen(_gilQuests.Value[itemId], questDone);
