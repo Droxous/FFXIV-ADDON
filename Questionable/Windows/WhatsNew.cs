@@ -11,6 +11,7 @@ internal static class WhatsNew
     private static readonly Version Added = new(16, 0, 0, 3);
 
     private static readonly Version Fork = new(17, 0, 0, 0);
+    private static readonly Version Shopping = new(17, 15, 0, 0);
 
     internal static string Current { get; } = typeof(WhatsNew).Assembly.GetName().Version!.ToString(4);
 
@@ -66,6 +67,16 @@ internal static class WhatsNew
             () => _L("The new Plan window (/qst plan) runs several goals in a row: quests, leveling a job in dungeons and FATEs, dailies, deliveries and commands for other plugins. When the story needs a higher level, it levels up first and then goes back to the story."),
             new(() => _L("Level up when quests need a higher level"),
                 x => x.Plan.LevelForStory, (x, value) => x.Plan.LevelForStory = value)),
+        new(Shopping,
+            () => _L("Better gear is bought for you"),
+            () => _L("When your gear is far behind your level, Knightshopper now buys better pieces from vendors between quests, for a tenth of your gil per trip at most. When a story duty needs a higher item level, it may spend up to half of your gil."),
+            new(() => _L("Buy better gear from vendors"),
+                x => x.General.BuyGear, (x, value) => x.General.BuyGear = value)),
+        new(Shopping,
+            () => _L("Healing potions are bought for you"),
+            () => _L("When you have fewer than 3 useful healing potions, 15 new ones are bought between quests."),
+            new(() => _L("Buy new potions when they run out"),
+                x => x.General.BuyPotions, (x, value) => x.General.BuyPotions = value)),
     ];
 
     // No saved version means the user is from before this window.

@@ -13,6 +13,7 @@ internal sealed class StoryCatchUp(
     GameFunctions gameFunctions,
     TomestoneShopData tomestoneShopData,
     GearStatsCalculator gearStats,
+    GearShop gearShop,
     Configuration configuration,
     IDataManager dataManager,
     IChatGui chatGui,
@@ -91,6 +92,13 @@ internal sealed class StoryCatchUp(
             chatGui.Print(_LF("{0}: buying {1} accessories with tomestones.", reason, buys.Count),
                 CommandHandler.MessageTag, CommandHandler.TagColor);
             return [.. buys, new EquipRecommended.EquipTask(), new Replan()];
+        }
+
+        // A shop takes minutes, a dungeon half an hour.
+        if (gearShop.Buys(urgent: true) is { Count: > 0 } shopping)
+        {
+            chatGui.Print(_LF("{0}: buying better gear with gil.", reason), CommandHandler.MessageTag, CommandHandler.TagColor);
+            return [.. shopping, new Replan()];
         }
 
         (int runs, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(key, (0, itemLevel, tomestones));

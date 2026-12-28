@@ -3,6 +3,7 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using ECommons.ExcelServices;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Excel.Sheets;
 
 namespace Questionable.Controller;
@@ -17,7 +18,7 @@ internal sealed class FightCare(
     Configuration configuration,
     IObjectTable objectTable,
     ICondition condition,
-    IDataManager dataManager,
+    PotionData potions,
     ILogger<FightCare> logger)
 {
     internal enum EHeal
@@ -30,15 +31,18 @@ internal sealed class FightCare(
 
     internal sealed record Fight(string Job, int Level, IReadOnlyList<string> Enemies, int Seconds, int FarSeconds);
 
-    // The item action of everything that gives back health at once.
-    private const uint RestoresHealth = 847;
-    private const uint HighQuality = 1_000_000;
     private static readonly TimeSpan HealEvery = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
     // Death ends the fight a moment before it shows.
     private static readonly TimeSpan JustNow = TimeSpan.FromSeconds(5);
 
-    private List<(uint Item, float Share, uint Most)>? _potions;
+    private static readonly TimeSpan AskEvery = TimeSpan.FromSeconds(5);
+    private const byte FreeStance = 4;
+    private const byte AttackerStance = 6;
+    private const byte HealerStance = 7;
+
+    private DateTime _nextAsk;
+    private byte? _stanceBefore;
     private DateTime _nextHeal;
     private DateTime _nextLook;
     private DateTime _seenAt;
@@ -58,6 +62,8 @@ internal sealed class FightCare(
         {
             if (now - _seenAt > JustNow)
                 _fight = null;
+            if (!dead && _stanceBefore != null)
+                GuideChocobo(1, now);
             return;
         }
 
@@ -76,6 +82,8 @@ internal sealed class FightCare(
 
         _nextHeal = now + HealEvery;
         float health = (float)player.CurrentHp / player.MaxHp;
+        if (!bossMod.HasQuestBattle)
+            GuideChocobo(health - fightMemory.Lesson.HealsEarlier, now);
         foreach (EHeal heal in Wanted(health, attackers.Count, (Job)player.ClassJob.RowId, player.Level, bossMod.HasQuestBattle, fightMemory.Lesson.HealsEarlier))
             if (Use(heal, player.MaxHp))
             {
@@ -128,6 +136,41 @@ internal sealed class FightCare(
 
     private static bool IsShooter(Job job) => job is Job.ARC or Job.BRD or Job.MCH or Job.DNC;
 
+    // It heals when health is low, and goes back to what it did before once that's over.
+    internal static bool? HealerWanted(float health, bool heals) => (health, heals) switch
+    {
+        ( <= 0.6f, false) => true,
+        ( >= 0.95f, true) => false,
+        _ => null,
+    };
+
+    private unsafe void GuideChocobo(float health, DateTime now)
+    {
+        if (HealerWanted(health, _stanceBefore != null) is not { } wanted || now < _nextAsk)
+            return;
+
+        _nextAsk = now + AskEvery;
+        UIState* uiState = UIState.Instance();
+        if (uiState == null || uiState->Buddy.CompanionInfo.TimeLeft <= 0)
+        {
+            _stanceBefore = null;
+            return;
+        }
+
+        byte current = uiState->Buddy.CompanionInfo.ActiveCommand;
+        // The player already chose it.
+        if (wanted && current == HealerStance)
+            return;
+
+        uint stance = wanted ? HealerStance : _stanceBefore ?? FreeStance;
+        ActionManager* actions = ActionManager.Instance();
+        if (actions->GetActionStatus(ActionType.BuddyAction, stance) != 0 || !actions->UseAction(ActionType.BuddyAction, stance))
+            return;
+
+        _stanceBefore = wanted ? current is >= FreeStance and <= AttackerStance ? current : FreeStance : null;
+        logger.LogInformation("Chocobo stance {Stance} at {Health:P0} health", stance, health);
+    }
+
     private unsafe bool Use(EHeal heal, uint maxHealth)
     {
         ActionManager* actions = ActionManager.Instance();
@@ -148,27 +191,6 @@ internal sealed class FightCare(
         return actions->GetActionStatus(ActionType.Action, skill) == 0 && actions->UseAction(ActionType.Action, skill);
     }
 
-    private uint? BestPotion(uint maxHealth)
-    {
-        _potions ??= FindPotions();
-        return _potions.Where(x => Inventory.Count(x.Item % HighQuality, x.Item > HighQuality ? EItemQuality.HQ : EItemQuality.NQ, armoury: false) > 0)
-            .OrderByDescending(x => Restored(x.Share, x.Most, maxHealth)).Select(x => (uint?)x.Item).FirstOrDefault();
-    }
-
-    // A share of all health, but never more than the potion's limit.
-    internal static uint Restored(float share, uint most, uint maxHealth) => Math.Min((uint)(maxHealth * share), most);
-
-    private List<(uint Item, float Share, uint Most)> FindPotions()
-    {
-        List<(uint, float, uint)> found = [];
-        foreach (Item item in dataManager.GetExcelSheet<Item>())
-            if (item.ItemAction.ValueNullable is { } action && action.Action.RowId == RestoresHealth)
-            {
-                found.Add((item.RowId, action.Data[0] / 100f, action.Data[1]));
-                if (item.CanBeHq)
-                    found.Add((item.RowId + HighQuality, action.DataHQ[0] / 100f, action.DataHQ[1]));
-            }
-
-        return found;
-    }
+    private uint? BestPotion(uint maxHealth) => potions.All.Where(x => PotionData.CountOf(x) > 0)
+        .OrderByDescending(x => PotionData.Restored(x, maxHealth)).Select(x => (uint?)x.Item).FirstOrDefault();
 }

@@ -353,6 +353,8 @@ internal sealed class Configuration : IPluginConfiguration
         public string ChocoboName { get; set; } = string.Empty;
         public bool SummonChocobo { get; set; }
         public bool UsePotions { get; set; } = true;
+        public bool BuyPotions { get; set; } = true;
+        public bool BuyGear { get; set; } = true;
         public bool SkipSniping { get; set; } = true;
         public bool ClearTimeManeuvers { get; set; } = true;
         public bool CollectJobGear { get; set; } = true;
