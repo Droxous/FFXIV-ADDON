@@ -54,6 +54,15 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     public bool HasOther(Entry entry, DateTime now) =>
         Entries.Any(x => x != entry && !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
 
+    // The running goal, then the ones that could go on now.
+    public IEnumerable<Entry> ComingUp(Entry? running, DateTime now) =>
+        Entries.Where(x => x == running).Concat(Entries.Where(x => x != running && !x.IsLimitReached && (x.NotBefore == null || x.NotBefore <= now)))
+            .Where(x => !x.Finished);
+
+    // One goal after the other, so that the later ones aren't looked at once there are enough zones.
+    internal static IEnumerable<uint> Zones(IEnumerable<Entry> entries, Func<PlanGoal, IReadOnlyList<uint>> nextZones, Func<PlanGoal, bool> isReady) =>
+        entries.SelectMany(x => nextZones(x.Goal) is { Count: > 0 } zones && isReady(x.Goal) ? zones : []);
+
     // Something worked, even when it brought the goal no further.
     public void NoteWork() => FailingSince = null;
 

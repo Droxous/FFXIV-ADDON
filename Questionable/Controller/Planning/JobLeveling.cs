@@ -125,6 +125,36 @@ internal sealed class JobLeveling(
         Proof = GoalRound.Need(() => CurrentJob == job, _L("the job didn't change")),
     };
 
+    // The dungeon depends on the job's gear, so it's only known for the current one.
+    public IEnumerable<uint> NextZones(Job wanted)
+    {
+        Job job = JobFor(wanted);
+        if (job != CurrentJob || CombatController.CantFight(job))
+            return [];
+
+        int level = LevelOf(job);
+        Pick pick = PickWay(job, level);
+        return pick.Way switch
+        {
+            EWay.Dungeon when pick.Dungeon != null => [pick.Dungeon.TerritoryId],
+            EWay.Fates => fates.NextZones(level, 0),
+            _ => [],
+        };
+    }
+
+    private sealed record Pick(EWay Way, TerritoryData.CfcData? Dungeon, double? DungeonRate, double? FateRate);
+
+    private Pick PickWay(Job job, int level)
+    {
+        TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
+            ? null
+            : storyCatchUp.FindDungeon(level, x => configuration.Duties.BlacklistedDutyCfcIds.Contains(x) || ShouldAvoid((EWay.Dungeon, x)));
+        double? dungeonRate = _rates.PerHour(RateKey(job, EWay.Dungeon), level);
+        double? fateRate = _rates.PerHour(RateKey(job, EWay.Fates), level);
+        return new(Faster(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0), dungeonRate, fateRate),
+            dungeon, dungeonRate, fateRate);
+    }
+
     public GoalRound? CreateRound(Job wanted)
     {
         Job job = JobFor(wanted);
@@ -140,12 +170,7 @@ internal sealed class JobLeveling(
         if (job == Job.FSH)
             return OceanBoat.CreateRound([new EquipRecommended.EquipTask()]);
 
-        TerritoryData.CfcData? dungeon = IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
-            ? null
-            : storyCatchUp.FindDungeon(level, x => configuration.Duties.BlacklistedDutyCfcIds.Contains(x) || ShouldAvoid((EWay.Dungeon, x)));
-        double? dungeonRate = _rates.PerHour(RateKey(job, EWay.Dungeon), level);
-        double? fateRate = _rates.PerHour(RateKey(job, EWay.Fates), level);
-        EWay way = Faster(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0), dungeonRate, fateRate);
+        (EWay way, TerritoryData.CfcData? dungeon, double? dungeonRate, double? fateRate) = PickWay(job, level);
         if (way != _told && dungeonRate is { } inDungeons && fateRate is { } inFates)
         {
             _told = way;
