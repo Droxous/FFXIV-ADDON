@@ -69,8 +69,8 @@ internal static class Duty
                 yield break;
             }
 
-            if (storyCatchUp.Enabled && territoryData.TryGetCfc(step.DutyOptions.ContentFinderConditionId, out TerritoryData.CfcData? duty) &&
-                StartAutoDutyExecutor.GetPlayerLevel() is { } level and > 0 && CatchUp(duty, level) is { } catchUp)
+            if (territoryData.TryGetCfc(step.DutyOptions.ContentFinderConditionId, out TerritoryData.CfcData? duty) &&
+                StartAutoDutyExecutor.GetPlayerLevel() is { } level and > 0 && CatchUp(quest.Info, duty, level) is { } catchUp)
             {
                 foreach (ITask task in catchUp)
                     yield return task;
@@ -103,16 +103,17 @@ internal static class Duty
                 yield return new WaitAtEnd.StepOrSequence();
         }
 
-        private List<ITask>? CatchUp(TerritoryData.CfcData duty, int level)
+        private List<ITask>? CatchUp(IQuestInfo quest, TerritoryData.CfcData duty, int level)
         {
             if (duty.RequiredLevel > level)
-                return storyCatchUp.LevelRun(_LF("'{0}' needs level {1} (you're level {2})", duty.Name, duty.RequiredLevel, level),
-                    level) is { } run
-                    ? [.. run, new StoryCatchUp.Replan()]
-                    : null;
+            {
+                string reason = _LF("'{0}' needs level {1} (you're level {2})", duty.Name, duty.RequiredLevel, level);
+                return storyCatchUp.ClassQuestFirst(quest, reason) ??
+                       (storyCatchUp.Enabled && storyCatchUp.LevelRun(reason, level) is { } run ? [.. run, new StoryCatchUp.Replan()] : null);
+            }
 
             return storyCatchUp.ItemLevel() is { } itemLevel && duty.RequiredItemLevel > itemLevel
-                ? storyCatchUp.GearUp(duty, level, itemLevel)
+                ? storyCatchUp.GearUp(quest, duty, level, itemLevel)
                 : null;
         }
     }

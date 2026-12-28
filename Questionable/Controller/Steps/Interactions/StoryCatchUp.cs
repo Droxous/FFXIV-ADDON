@@ -16,16 +16,29 @@ internal sealed class StoryCatchUp(
     GearShop gearShop,
     Repair.Factory repair,
     Supplies.Factory supplies,
+    QuestFunctions questFunctions,
+    IQuestCatalog questCatalog,
+    QuestPriorityManager priorityManager,
+    RunLog runLog,
     Configuration configuration,
     IDataManager dataManager,
     IChatGui chatGui,
     ILogger<StoryCatchUp> logger)
 {
     private const int MaxRunsWithoutGain = 5;
+    private const int MaxQuestTries = 2;
+    private static readonly TimeSpan SwitchWait = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OpenAgain = TimeSpan.FromHours(1);
+    // One gives up to five pieces.
+    private const int RoomForCoffer = 5;
     private const int EarSlot = 8, NeckSlot = 9, WristSlot = 10, RingSlot = 11, OtherRingSlot = 12;
     private readonly Dictionary<(ulong Character, Job Job, uint Duty), int> _boughtAt = [];
+    private readonly Dictionary<(ulong Character, ElementId Quest), int> _questTries = [];
+    private readonly Dictionary<(ulong Character, uint Item), DateTime> _openedAt = [];
+    private string? _toldWhy;
     private readonly Dictionary<(ulong Character, Job Job, uint Duty), (int Runs, int ItemLevel, int Tomestones)> _gearRuns = [];
 
+    // Only for the dungeons and what costs a lot. Class quests and small buys don't need it.
     public bool Enabled => configuration.Duties.CatchUpForStory && configuration.Duties.RunInstancedContentWithAutoDuty;
 
     internal static TerritoryData.CfcData? PickDungeon(IEnumerable<TerritoryData.CfcData> duties, int playerLevel,
@@ -81,9 +94,64 @@ internal sealed class StoryCatchUp(
     internal bool IsUnlocked(uint cfcId) =>
         gameFunctions.CfcToContentId.TryGetValue(cfcId, out uint contentId) && UIState.IsInstanceContentUnlocked(contentId);
 
-    public List<ITask>? GearUp(TerritoryData.CfcData duty, int playerLevel, short itemLevel)
+    // Class quests give experience and gear, and take less time than a dungeon.
+    public List<ITask>? ClassQuestFirst(IQuestInfo story, string reason)
+    {
+        // The player asked for this one quest.
+        if (!story.IsMainScenarioQuest || priorityManager.IsSingleRun)
+            return null;
+
+        questFunctions.StoryNeedsGear = story.QuestId;
+        if (questFunctions.GetClassQuestFirst(story.QuestId) is not { } quest)
+        {
+            string? why = questFunctions.WhyNoClassQuest();
+            if (why != null && why != _toldWhy)
+                runLog.Add(ERunEvent.Skipped, why);
+            _toldWhy = why;
+            return null;
+        }
+
+        var key = (CharacterRun.CurrentId ?? 0, quest);
+        int tries = _questTries.GetValueOrDefault(key);
+        if (tries >= MaxQuestTries)
+            return null;
+
+        _questTries[key] = tries + 1;
+        string text = _LF("{0}: doing '{1}' first.", reason, questCatalog.GetQuestInfo(quest).Name);
+        runLog.Add(ERunEvent.Rerouted, text);
+        chatGui.Print(text, CommandHandler.MessageTag, CommandHandler.TagColor);
+        // The controller changes to it in the meantime.
+        return [new WaitAtStart.WaitDelay(SwitchWait), new Replan()];
+    }
+
+    // The gear from class quests comes in coffers, which stay closed otherwise.
+    private List<ITask> Coffers(IQuestInfo quest)
+    {
+        ulong character = CharacterRun.CurrentId ?? 0;
+        List<uint> coffers = [.. questCatalog.GetKnownClassJobQuests(CurrentJob).SelectMany(x => x.ItemRewards)
+            .Where(x => x.Type == EItemRewardType.Coffer && Inventory.Count(x.ItemId) > 0 &&
+                        !(_openedAt.TryGetValue((character, x.ItemId), out DateTime at) && DateTime.Now - at < OpenAgain))
+            .Select(x => x.ItemId).Distinct()];
+        if (coffers.Count == 0 || Inventory.FreeSlots() < RoomForCoffer)
+            return [];
+
+        foreach (uint coffer in coffers)
+            _openedAt[(character, coffer)] = DateTime.Now;
+        return [new MountStep.UnmountTask(), .. coffers.Select(x => new UseItem.UseOnSelf(quest.QuestId, x, [])),
+            new WaitAtEnd.WaitDelay(), new EquipRecommended.EquipTask(), new Replan()];
+    }
+
+    public List<ITask>? GearUp(IQuestInfo quest, TerritoryData.CfcData duty, int playerLevel, short itemLevel)
     {
         string reason = _LF("'{0}' needs item level {1} (you have {2})", duty.Name, duty.RequiredItemLevel, itemLevel);
+        if (Coffers(quest) is { Count: > 0 } coffers)
+            return coffers;
+        if (ClassQuestFirst(quest, reason) is { } classQuest)
+            return classQuest;
+
+        if (!Enabled)
+            return Shop(reason);
+
         int tomestones = Tomestones();
         // Another character or job starts with its own gear.
         var key = (CharacterRun.CurrentId ?? 0, CurrentJob, duty.Id);
@@ -97,11 +165,8 @@ internal sealed class StoryCatchUp(
         }
 
         // A shop takes minutes, a dungeon half an hour.
-        if (gearShop.Buys(urgent: true) is { Count: > 0 } shopping)
-        {
-            chatGui.Print(_LF("{0}: buying better gear with gil.", reason), CommandHandler.MessageTag, CommandHandler.TagColor);
-            return [.. shopping, new Replan()];
-        }
+        if (Shop(reason) is { } shopping)
+            return shopping;
 
         (int runs, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(key, (0, itemLevel, tomestones));
         if (Gained(itemLevel, lastItemLevel, buys.Count > 0, tomestones, lastTomestones))
@@ -114,6 +179,15 @@ internal sealed class StoryCatchUp(
 
         _gearRuns[key] = (runs + 1, itemLevel, tomestones);
         return [.. run, new Replan()];
+    }
+
+    private List<ITask>? Shop(string reason)
+    {
+        if (gearShop.Buys(urgent: true, saves: !Enabled) is not { Count: > 0 } shopping)
+            return null;
+
+        chatGui.Print(_LF("{0}: buying better gear.", reason), CommandHandler.MessageTag, CommandHandler.TagColor);
+        return [.. shopping, new Replan()];
     }
 
     public short? ItemLevel() => Duty.StartAutoDutyExecutor.GetItemLevel(gearStats);

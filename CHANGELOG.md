@@ -1,9 +1,4 @@
-- Change: When dungeons are run one after another to reach the level of your next story quest, your gear is now repaired between them, and potions and better gear are bought as between quests.
-- Fix: When something stops the run in the middle of a story fight, it goes on right there, up to 5 times per fight. Before, your character stood in the fight until it was lost.
-- Change: The log now says when and why you or something else ended a run.
-- Bug fix (from Questionable 16.1.0.6): When a quest asks you to follow someone, your character keeps the right distance: not so close that they notice you, not so far that they leave you behind. If it still loses them, it starts that part over, up to three times.
-- Bug fix (from Questionable 16.1.0.6): Quest items now also work when the target stands on a ledge or slope, such as in "Waterbringer".
-- Bug fix (from Questionable 16.1.0.6): With "Don't skip cutscenes or dialogue" on, chocobo porters, shops and other menus that aren't story are still clicked through.
-- Bug fix (from Questionable 16.1.0.6): Allied society dailies for crafters and gatherers use your preferred crafting or gathering job when its level is high enough.
-- Bug fix (from Questionable 16.1.0.6): In Ixal dailies with a fight, your character stays on the combat job until it is time to craft.
-- Bug fix (from Questionable 16.1.0.6): "Passing Muster", "Dressed to Call" and "Prudence at This Junction" no longer stop to buy a hat when the one you wear is already good enough.
+- Fix: When your item level or level is too low for a story duty, Tireless now does your open class and job quests first, also when the story quest is already in your journal. Their gear coffers are opened and put on right away.
+- Fix: Tireless no longer tries to buy cheap gear that vendors only sell to characters with a certain achievement, such as "Paragon's Crown". Those purchases always failed.
+- New: When gil can't raise your item level enough for a story duty, better gear is also bought with company seals, if your Grand Company rank allows it.
+- Change: Purchases that failed are now in the log with the reason, and so is why a class or job quest can't be done.

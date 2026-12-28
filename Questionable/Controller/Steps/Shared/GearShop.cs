@@ -8,10 +8,11 @@ using Questionable.Controller.Steps.Interactions;
 
 namespace Questionable.Controller.Steps.Shared;
 
-// Finds better gear that vendors sell for gil, for a job whose gear fell behind its level.
+// Finds better gear that vendors sell for gil or company seals, for a job whose gear fell behind its level.
 [RegisterSingleton]
 internal sealed class GearShop(
     ShopData shopData,
+    ItemOffers itemOffers,
     QuestFunctions questFunctions,
     AetheryteFunctions aetheryteFunctions,
     KnightshopperIpc knightshopper,
@@ -33,6 +34,7 @@ internal sealed class GearShop(
     private const float Share = 0.1f;
     private const float UrgentShare = 0.5f;
     private static readonly TimeSpan TryAgain = TimeSpan.FromHours(6);
+    private static readonly TimeSpan UrgentAgain = TimeSpan.FromHours(1);
 
     // Where the vendors with at least this item level are.
     private static readonly (int ItemLevel, EAetheryteLocation[] Towns)[] Regions =
@@ -49,8 +51,15 @@ internal sealed class GearShop(
     internal sealed record Offer(uint ItemId, int Slot, int ItemLevel, uint Price);
 
     // Urgent: the item level keeps the story from going on, so every bit counts.
-    public unsafe List<ITask> Buys(bool urgent)
+    // Saves: still spends no more gil than usual.
+    public List<ITask> Buys(bool urgent, bool saves = false) =>
+        Buys(urgent, urgent && !saves ? UrgentShare : Share, Purchase.Gil) is { Count: > 0 } buys ? buys
+        : urgent ? Buys(urgent, share: 1, Purchase.CompanySeals)
+        : [];
+
+    private unsafe List<ITask> Buys(bool urgent, float share, int currency)
     {
+        bool forGil = currency == Purchase.Gil;
         PlayerState* player = PlayerState.Instance();
         InventoryManager* inventory = InventoryManager.Instance();
         // Without the other setting nothing would put it on.
@@ -70,15 +79,18 @@ internal sealed class GearShop(
 
         ulong character = player->ContentId;
         DateTime now = DateTime.Now;
-        List<Offer> offers = [.. Offers((Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId)
-            .Where(x => !_triedAt.TryGetValue((character, x.ItemId), out DateTime triedAt) || now - triedAt > TryAgain)];
+        TimeSpan again = urgent ? UrgentAgain : TryAgain;
+        List<Offer> offers = [.. (forGil ? GilOffers() : SealOffers((byte)player->GrandCompany, CompanyRanks.Rank))
+            .Where(x => Suits(x.Item, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId))
+            .Select(x => new Offer(x.Item.RowId, EquipmentSlots.For(x.Item)![0], (int)x.Item.LevelItem.RowId, x.Price))
+            .Where(x => !_triedAt.TryGetValue((character, x.ItemId), out DateTime triedAt) || now - triedAt > again)];
         Dictionary<int, int> levels = offers.Select(x => x.Slot).Distinct().ToDictionary(x => x, x => BestLevel(x,
             [
                 .. (x == RingSlot ? [x, x + 1] : (int[])[x]).Select(y => (int)(At(y)?.LevelItem.RowId ?? 0)),
                 .. InChest(inventory, x, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId),
             ]));
         List<Offer> picks = Pick(offers, x => levels[x],
-            (long)(inventory->GetGil() * (urgent ? UrgentShare : Share)), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
+            (long)((forGil ? inventory->GetGil() : CompanyRanks.Seals) * share), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
         if (picks.Count == 0)
             return [];
 
@@ -89,9 +101,12 @@ internal sealed class GearShop(
         }
 
         string names = string.Join(", ", picks.Select(x => dataManager.ItemName(x.ItemId)));
-        logger.LogInformation("Buying better gear for {Gil} gil: {Items}", picks.Sum(x => x.Price), names);
-        runLog.Add(ERunEvent.Done, _LF("Buying better gear for {0:N0} gil: {1}", picks.Sum(x => x.Price), names));
-        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Optional: true)), new EquipRecommended.EquipTask()];
+        long price = picks.Sum(x => x.Price);
+        logger.LogInformation("Buying better gear for {Price} of currency {Currency}: {Items}", price, currency, names);
+        runLog.Add(ERunEvent.Done, forGil
+            ? _LF("Buying better gear for {0:N0} gil: {1}", price, names)
+            : _LF("Buying better gear for {0:N0} company seals: {1}", price, names));
+        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Currency: currency, Optional: true)), new EquipRecommended.EquipTask()];
     }
 
     // The weapon comes first, then what gains the most.
@@ -149,21 +164,32 @@ internal sealed class GearShop(
         _ => category < TwoHanded && category != Waist,
     };
 
-    private IEnumerable<Offer> Offers(Job job, int level, uint weapon)
+    private IEnumerable<(Item Item, uint Price)> GilOffers()
+    {
+        foreach (uint itemId in shopData.GilItems)
+            if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(itemId) is { PriceMid: > 0 } item && IsReachable((int)item.LevelItem.RowId) &&
+                shopData.IsSoldForGil(itemId, x => questFunctions.IsQuestComplete(QuestId.FromRowId(x))))
+                yield return (item, item.PriceMid);
+    }
+
+    private IEnumerable<(Item Item, uint Price)> SealOffers(byte company, byte rank)
+    {
+        foreach (ItemOffers.Offer offer in itemOffers.For(ItemOffers.Seals))
+            if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(offer.ItemId) is { } item && IsForRank(company, rank, item.GrandCompany.RowId, offer.Rank))
+                yield return (item, offer.Price);
+    }
+
+    // Each company only sells its own gear.
+    internal static bool IsForRank(byte company, byte rank, uint itemCompany, uint neededRank) =>
+        company != 0 && (itemCompany == 0 || itemCompany == company) && rank >= Math.Max(1, neededRank);
+
+    private bool Suits(Item item, Job job, int level, uint weapon)
     {
         uint stat = dataManager.GetExcelSheet<ClassJob>().GetRow((uint)job).PrimaryStat;
-        foreach (uint itemId in shopData.GilItems)
-        {
-            if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(itemId) is not { } item || item.LevelEquip > level || item.PriceMid == 0 ||
-                !Fits(item.EquipSlotCategory.RowId, weapon) || EquipmentSlots.For(item) is not { } slots || item.EquipRestriction.RowId != NoRestriction ||
-                item.ClassJobCategory.RowId == 0 || !item.ClassJobCategory.Value.IsJobInCategory(job) ||
-                // Clothes for crafters can be worn by everybody.
-                !item.BaseParam.Any(x => x.RowId == stat) ||
-                !IsReachable((int)item.LevelItem.RowId) || !shopData.IsSoldForGil(itemId, x => questFunctions.IsQuestComplete(QuestId.FromRowId(x))))
-                continue;
-
-            yield return new(itemId, slots[0], (int)item.LevelItem.RowId, item.PriceMid);
-        }
+        return item.LevelEquip <= level && Fits(item.EquipSlotCategory.RowId, weapon) && EquipmentSlots.For(item) is { Count: > 0 } &&
+               item.EquipRestriction.RowId == NoRestriction && item.ClassJobCategory.RowId != 0 && item.ClassJobCategory.Value.IsJobInCategory(job) &&
+               // Clothes for crafters can be worn by everybody.
+               item.BaseParam.Any(x => x.RowId == stat);
     }
 
     private bool IsReachable(int itemLevel) =>

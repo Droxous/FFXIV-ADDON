@@ -882,4 +882,55 @@ public sealed class QuestFunctionsTests
         _state.Complete.Add(31);
         Assert.Equal(MainScenarioQuestState.Complete, _functions.GetMainScenarioQuest().Item1.State);
     }
+
+    private void AcceptedStoryWaits()
+    {
+        GuideShows(3873);
+        _state.Accepted.Add(3873);
+        _state.TrackedQuestIds = [3873];
+        _state.CurrentLevel = 51;
+        _state.CurrentClassJobId = (byte)Job.DRG;
+        _state.TerritoryType = 147;
+        _state.Aetherytes[147] = [EAetheryteLocation.NorthernThanalanCeruleumProcessingPlant];
+        _catalog.ClassJobQuests.Add((QuestInfo)_catalog.Add(TestQuestInfo.Create(1072, "Into the Dragon's Maw", level: 50),
+            QuestTestData.Seq(0, new QuestStep { TerritoryId = 147 })).Info);
+    }
+
+    private ElementId? Current => _functions.GetCurrentQuestInternal(allowNewMsq: true).CurrentQuest;
+
+    [Fact]
+    public void StoryNeedsGear_ClassQuestFirst()
+    {
+        AcceptedStoryWaits();
+        Assert.Equal(new QuestId(3873), Current);
+
+        _functions.StoryNeedsGear = new QuestId(3873);
+        Assert.Equal(new QuestId(1072), Current);
+        _state.Accepted.Add(1072);
+        _state.TrackedQuestIds = [3873, 1072];
+        Assert.Equal(new QuestId(1072), Current);
+
+        _state.Accepted.Remove(1072);
+        _state.TrackedQuestIds = [3873];
+        _state.Complete.Add(1072);
+        Assert.Equal(new QuestId(3873), Current);
+    }
+
+    [Fact]
+    public void ClassQuest_NamesWhatIsMissing()
+    {
+        AcceptedStoryWaits();
+        SetAsideQuests.AddFailed(new QuestId(1072), 0);
+        try
+        {
+            Assert.Contains("'Into the Dragon's Maw' can't be done now: it is set aside", _functions.WhyNoClassQuest(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            SetAsideQuests.Remove(new QuestId(1072));
+        }
+
+        _state.CurrentLevel = 49;
+        Assert.Null(_functions.WhyNoClassQuest());
+    }
 }
