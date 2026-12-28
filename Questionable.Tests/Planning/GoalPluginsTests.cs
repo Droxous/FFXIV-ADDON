@@ -21,6 +21,11 @@ public sealed class GoalPluginsTests
     }
 
     [Fact]
+    public void Professions_NeedAllTheirPlugins() =>
+        Assert.Equal(["Artisan", "GatherChill", "Knightshopper", "WahTools"],
+            GoalPlugins.For(new PlanGoal { Kind = EGoal.LevelJob, Jobs = EJobGroup.Professions }, Job.WHM).Order());
+
+    [Fact]
     public void OceanFishing_NeedsWahTools() =>
         Assert.Equal(["WahTools"], GoalPlugins.For(new PlanGoal { Kind = EGoal.OceanFishing }, Job.WHM));
 

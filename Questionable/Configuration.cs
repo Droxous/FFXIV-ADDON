@@ -476,6 +476,8 @@ internal sealed class Configuration : IPluginConfiguration
         public Controller.Planning.EGoal Kind { get; set; }
         public bool Enabled { get; set; } = true;
         public uint JobId { get; set; }
+        // Levels all of them instead of one job.
+        public Controller.Planning.EJobGroup Jobs { get; set; }
         public int Level { get; set; } = 100;
         public uint DutyId { get; set; }
         public uint TerritoryId { get; set; }

@@ -40,11 +40,24 @@ public sealed class PlanProgressTests
     {
         PlanProgress plan = Create(new() { Kind = EGoal.SideQuests }, new() { Kind = EGoal.Fates });
         PlanProgress.Entry quests = plan.Next(Now)!;
-        for (int i = 1; i < PlanProgress.MaxQuestFailures; i++)
+        for (int i = 1; i < PlanProgress.MaxListFailures; i++)
             Assert.False(plan.Failed(quests, Now, "x"));
         Assert.Same(quests, plan.Next(Now));
         Assert.True(plan.Failed(quests, Now, "x"));
         Assert.Equal(EGoal.Fates, plan.Next(Now)!.Goal.Kind);
+    }
+
+    [Fact]
+    public void Unblock_ChecksBlockedGoalsAgain()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.SideQuests }, new() { Kind = EGoal.LevelJob }, new() { Kind = EGoal.Hunts });
+        PlanProgress.Block(plan.Entries[0], Now.AddMinutes(20), "needs a level");
+        PlanProgress.FinishUntil(plan.Entries[2], Now.AddDays(1), "done for today");
+        PlanProgress.Finish(plan.Entries[1], "level 100");
+        Assert.Null(plan.Next(Now));
+        plan.Unblock();
+        Assert.Same(plan.Entries[0], plan.Next(Now));
+        Assert.Equal(Now.AddDays(1), plan.Entries[2].NotBefore);
     }
 
     [Fact]

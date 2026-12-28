@@ -460,6 +460,12 @@ internal sealed class Planner : IDisposable
             return;
         }
 
+        if (NeedsStartJob(entry.Goal.Kind) is { } usual)
+        {
+            StartRound(entry, JobLeveling.SwitchRound(usual));
+            return;
+        }
+
         // Quest runs do this on their own, between quests. It goes before the check, because full bags can block a goal.
         if ((entry.Goal.Kind is not (EGoal.Story or EGoal.Dailies or EGoal.Command) || _levelingForStory) && _upkeep.Next(now) is { } extra)
         {
@@ -548,6 +554,19 @@ internal sealed class Planner : IDisposable
 
         _storyLevel = 0;
         return false;
+    }
+
+    // Another goal may have left the player on a job that is too weak for this one.
+    private Job? NeedsStartJob(EGoal kind)
+    {
+        Job current = JobLeveling.CurrentJob;
+        bool cantFight = CombatController.CantFight(current);
+        bool matters = kind is EGoal.WondrousTails or EGoal.Sightseeing or EGoal.Aetherytes ||
+                       !cantFight && kind is EGoal.Story or EGoal.Dungeon or EGoal.Fates or EGoal.Hunts;
+        return matters && _leveling.StartJob is { } start && start != Job.ADV && start != current && !CombatController.CantFight(start) &&
+               (cantFight || JobLeveling.LevelOf(current) < JobLeveling.LevelOf(start)) && ClassJobUtils.CanEquip(start)
+            ? start
+            : null;
     }
 
     private void StartRound(Entry entry, GoalRound? round)
@@ -796,6 +815,8 @@ internal sealed class Planner : IDisposable
             PlanProgress.FinishUntil(entry, at, note);
         else
             PlanProgress.Finish(entry, note);
+        if (entry.Count > 0)
+            Progress!.Unblock();
         Next(DateTime.Now + Settle);
     }
 

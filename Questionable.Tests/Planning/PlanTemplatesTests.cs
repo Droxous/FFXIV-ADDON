@@ -30,6 +30,21 @@ public sealed class PlanTemplatesTests
         Assert.DoesNotContain(PlanTemplates.Unlocks(EExpansionVersion.ARealmReborn), x => x.Preset.Contains("AetherCurrents", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void EverySection_HasPlans()
+    {
+        Assert.All(Enum.GetValues<PlanTemplates.ESection>(), x => Assert.NotEmpty(PlanTemplates.In(x)));
+        Assert.All(PlanTemplates.All, x => Assert.NotEmpty(x.Goals()));
+        Assert.Distinct(PlanTemplates.All.Select(x => (x.Section, x.Name)));
+    }
+
+    [Fact]
+    public void Goals_AreNewEachTime()
+    {
+        PlanTemplates.Template template = PlanTemplates.All.Single(x => x.Name == "Scrips");
+        Assert.NotSame(template.Goals()[0], template.Goals()[0]);
+    }
+
     [Theory]
     [InlineData(0, EExpansionVersion.Dawntrail, true)]
     [InlineData(1, EExpansionVersion.ARealmReborn, true)]

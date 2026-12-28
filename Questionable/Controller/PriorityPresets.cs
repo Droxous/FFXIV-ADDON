@@ -19,6 +19,11 @@ internal sealed class PriorityPresets(
     internal const string CustomPrefix = "custom:";
     internal const string DutyUnlocksKey = "DutyUnlocks";
     internal const string CurrentsKey = "AetherCurrents";
+    internal const string FighterQuestsKey = "FighterQuests";
+    internal const string CrafterQuestsKey = "CrafterQuests";
+    internal const string GathererQuestsKey = "GathererQuests";
+    // All the Fish in the Sea, without which Fisher can't take the boat.
+    private const ushort OceanFishingQuest = 3843;
     private static readonly ushort[] DeepDungeonQuests = [1556, 2387, 3131, 3132, 5405];
     private const string JobQuestsKey = "JobQuests";
 
@@ -276,6 +281,9 @@ internal sealed class PriorityPresets(
             new(DutyUnlocksKey, _L("Dungeon, trial and raid unlocks"), dutyUnlocks),
             new("Gil", _L("Gil"), gilQuests, Hint: _L("Tick 'Allagan pieces' under Quest reward choice.")),
             new("JobUnlocks", _L("Unlock all jobs"), jobUnlocks),
+            new(FighterQuestsKey, _L("Quests of all combat jobs"), JobQuests(EJobGroup.Fighters)),
+            new(CrafterQuestsKey, _L("Quests of all crafters"), JobQuests(EJobGroup.Crafters)),
+            new(GathererQuestsKey, _L("Quests of all gatherers"), [new QuestId(OceanFishingQuest), .. JobQuests(EJobGroup.Gatherers)]),
             new("CrafterGathererUnlocks", _L("DoH/DoL unlocks"), dohDolUnlocks),
             new("PostRealmRebornUnlocks", _L("Post-ARR unlocks"), postArrUnlocks),
             new("PostHeavenswardUnlocks", _L("Post-HW unlocks"), postHwUnlocks),
@@ -297,6 +305,12 @@ internal sealed class PriorityPresets(
             new("GilSacks", _L("Experimental: Available quests rewarding silver/gold gil sacks"), gilSackQuests, EGroup.Experimental),
             new("HealthPercent", _L("Experimental: Quests that require a mob to be damaged to a certain health%"), healthPercentQuests,
                 EGroup.Experimental),
+        ];
+
+        List<ElementId> JobQuests(EJobGroup group) =>
+        [
+            .. JobGroups.Of(group).SelectMany(x => questRegistry.GetKnownClassJobQuests(x, includeRoleQuests: false))
+                .DistinctBy(x => x.QuestId).OrderBy(x => x.Level).Select(x => x.QuestId),
         ];
 
         Preset Currents(uint expansion, List<ElementId> quests)

@@ -8,8 +8,8 @@ namespace Questionable.Controller.Planning;
 internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
 {
     internal const int MaxFailures = 3;
-    // A quest that failed waits on its own, so the next ones get their turn.
-    internal const int MaxQuestFailures = 8;
+    // A quest or a job of a group that failed waits on its own, so the next ones get their turn.
+    internal const int MaxListFailures = 8;
     internal const int MaxBlocks = 3;
     private static readonly TimeSpan[] Holds = [TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(45), TimeSpan.FromHours(2)];
 
@@ -77,7 +77,7 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     {
         FailingSince ??= now;
         entry.Note = reason;
-        if (++entry.Failures < (entry.Goal.Kind == EGoal.SideQuests ? MaxQuestFailures : MaxFailures) && !holdNow)
+        if (++entry.Failures < (entry.Goal.Kind == EGoal.SideQuests || entry.Goal.Jobs != EJobGroup.None ? MaxListFailures : MaxFailures) && !holdNow)
             return false;
 
         entry.Failures = 0;
@@ -122,6 +122,16 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
         entry.Finished = true;
         entry.NotBefore = null;
         entry.Note = note;
+    }
+
+    // What one goal brought, such as levels or an unlocked job, may be what others were missing.
+    public void Unblock()
+    {
+        foreach (Entry entry in Entries.Where(x => !x.Finished && x.Blocks > 0))
+        {
+            entry.Blocks = 0;
+            entry.NotBefore = null;
+        }
     }
 
     public void Restart()

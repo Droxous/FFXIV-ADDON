@@ -21,7 +21,7 @@ public sealed class TomestoneGoalTests
     public void Templates_NameKnownPresets()
     {
         string source = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../Questionable/Controller/PriorityPresets.cs"));
-        foreach (string preset in PlanTemplates.All.SelectMany(x => x.Goals()).Where(x => x.Kind == EGoal.SideQuests)
+        foreach (string preset in PlanTemplates.All.SelectMany(x => x.Goals()).Where(x => x.Kind == EGoal.SideQuests && x.Preset.Length > 0)
                      .Select(x => x.Preset[Questionable.Controller.PriorityPresets.BuiltInPrefix.Length..]))
             Assert.True(preset.StartsWith("AetherCurrents", StringComparison.Ordinal) || source.Contains($"\"{preset}\"", StringComparison.Ordinal), preset);
     }
