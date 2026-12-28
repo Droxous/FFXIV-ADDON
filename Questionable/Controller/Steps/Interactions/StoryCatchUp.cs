@@ -14,6 +14,8 @@ internal sealed class StoryCatchUp(
     TomestoneShopData tomestoneShopData,
     GearStatsCalculator gearStats,
     GearShop gearShop,
+    Repair.Factory repair,
+    Supplies.Factory supplies,
     Configuration configuration,
     IDataManager dataManager,
     IChatGui chatGui,
@@ -59,7 +61,7 @@ internal sealed class StoryCatchUp(
 
         chatGui.Print(_LF("{0}: running '{1}' with AutoDuty to catch up.", reason, dungeon.Name),
             CommandHandler.MessageTag, CommandHandler.TagColor);
-        return [new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support), new EquipRecommended.EquipTask()];
+        return [.. repair.BeforeDungeon(), .. supplies.CreateTasks(), new Duty.StartAutoDutyTask(dungeon.Id, Duty.Mode.Support), new EquipRecommended.EquipTask()];
     }
 
     internal TerritoryData.CfcData? FindDungeon(int playerLevel, Func<uint, bool>? avoid = null) =>

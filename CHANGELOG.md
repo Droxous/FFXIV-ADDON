@@ -1,3 +1,4 @@
+- Change: When dungeons are run one after another to reach the level of your next story quest, your gear is now repaired between them, and potions and better gear are bought as between quests.
 - Fix: When something stops the run in the middle of a story fight, it goes on right there, up to 5 times per fight. Before, your character stood in the fight until it was lost.
 - Change: The log now says when and why you or something else ended a run.
 - Bug fix (from Questionable 16.1.0.6): When a quest asks you to follow someone, your character keeps the right distance: not so close that they notice you, not so far that they leave you behind. If it still loses them, it starts that part over, up to three times.

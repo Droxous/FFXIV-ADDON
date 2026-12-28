@@ -91,6 +91,10 @@ internal static class Repair
             return tasks.Count == 0 ? [] : [.. tasks, new Done()];
         }
 
+        // Dungeons for the story follow each other without a quest in between.
+        public List<ITask> BeforeDungeon() =>
+            !configuration.General.RepairGear || Retry.Waiting || CreateTasks() is not { Count: > 0 } tasks ? [] : [.. tasks, new Done(GoesOn: true)];
+
         public List<ITask> CreateTasks()
         {
             int belowPercent = configuration.General.RepairBelowPercent;
@@ -207,8 +211,9 @@ internal static class Repair
         public override bool ShouldInterruptOnDamage() => false;
     }
 
-    internal sealed record Done : IOptionalGroupEnd
+    internal sealed record Done(bool GoesOn = false) : IOptionalGroupEnd
     {
+        // After a failure the tasks behind this one are gone as well.
         public bool RetryStep => true;
 
         public void OnFailed(Exception exception)
@@ -225,7 +230,7 @@ internal static class Repair
     internal sealed class DoneExecutor : TaskExecutor<Done>
     {
         protected override bool Start() => true;
-        public override ETaskResult Update() => ETaskResult.RetryStep;
+        public override ETaskResult Update() => Task.GoesOn ? ETaskResult.TaskComplete : ETaskResult.RetryStep;
         public override bool ShouldInterruptOnDamage() => false;
     }
 }
