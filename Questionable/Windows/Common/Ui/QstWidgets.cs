@@ -13,7 +13,7 @@ internal static class QstWidgets
     }
 
     public static bool SectionHeader(string label, string id, int? count = null, bool defaultOpen = true) =>
-        Genesis.Widgets.FoldSection($"{label}{(count is { } number ? string.Create(CultureInfo.CurrentCulture, $" ({number})") : "")}###{id}", defaultOpen);
+        Genesis.Widgets.FoldSection($"{label}###{id}", defaultOpen, count?.ToString(CultureInfo.CurrentCulture));
 
     public static bool SavedSection(string label, string id, int? count = null, bool defaultOpen = true)
     {
@@ -41,17 +41,121 @@ internal static class QstWidgets
         string visibleTitle = windowTitle.Split("###")[0];
         float titleStart = ImGui.GetFontSize() + ImGui.GetStyle().FramePadding.X;
         Vector2 topLeft = new(
-            windowPos.X + titleStart + (alignCenter ? ImGui.CalcTextSize(visibleTitle).X + 6f * scale : 0f),
+            windowPos.X + titleStart + (alignCenter ? ImGui.CalcTextSize(visibleTitle).X + 12f * scale : 0f),
             MathF.Round(windowPos.Y + (frameHeight - block) / 2f));
 
         ImDrawListPtr drawList = ImGui.GetWindowDrawList();
         drawList.PushClipRect(windowPos, windowPos + new Vector2(windowWidth, frameHeight), intersectWithCurrentClipRect: false);
-        drawList.AddRectFilled(topLeft, topLeft + new Vector2(block), QstTheme.ToU32(color));
+        drawList.AddCircleFilled(topLeft + new Vector2(block / 2f), block / 2f, QstTheme.ToU32(color));
         drawList.AddText(new Vector2(topLeft.X + block + 6f * scale, windowPos.Y + (frameHeight - textHeight) / 2f), QstTheme.ToU32(color), text);
         drawList.PopClipRect();
     }
 
+    // First light under the title bar of every window.
+    public static void Horizon()
+    {
+        if (Genesis.Theme.UseDalamudTheme)
+            return;
+
+        Vector2 pos = ImGui.GetWindowPos() + new Vector2(0f, ImGui.GetFrameHeight());
+        float width = ImGui.GetWindowWidth();
+        float height = MathF.Max(1f, MathF.Round(1.5f * ImGuiHelpers.GlobalScale));
+        uint light = QstTheme.ToU32(QstTheme.WithAlpha(QstTheme.Accent, 0.9f));
+        uint dark = QstTheme.ToU32(QstTheme.WithAlpha(QstTheme.Accent, 0f));
+        ImDrawListPtr drawList = ImGui.GetWindowDrawList();
+        drawList.PushClipRect(pos, pos + new Vector2(width, height), intersectWithCurrentClipRect: false);
+        drawList.AddRectFilledMultiColor(pos, pos + new Vector2(width * 0.75f, height), light, dark, dark, light);
+        drawList.PopClipRect();
+    }
+
     public static void ThinProgressBar(float fraction, Vector4 color) => Genesis.Widgets.Bar(fraction, Genesis.Widgets.Available, color);
+
+    // The way through a quest: a stop for each step, the one it is at lit up.
+    public static void Trail(int count, int current, bool busy)
+    {
+        float scale = ImGuiHelpers.GlobalScale;
+        float width = Genesis.Widgets.Available;
+        float halo = 7f * scale;
+        Vector2 pos = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(width, halo * 2f));
+        float y = MathF.Round(pos.Y + halo);
+        float left = pos.X + halo;
+        float gap = count > 1 ? (width - halo * 2f) / (count - 1) : 0f;
+        float at = left + gap * Math.Min(current, count - 1);
+        ImDrawListPtr drawList = ImGui.GetWindowDrawList();
+        float line = 1.5f * scale;
+        uint ahead = QstTheme.ToU32(QstTheme.WithAlpha(QstTheme.TextMuted, 0.4f));
+        uint done = QstTheme.ToU32(QstTheme.WithAlpha(QstTheme.Accent, 0.6f));
+        drawList.AddRectFilled(new Vector2(at, y - line / 2f), new Vector2(pos.X + width - halo, y + line / 2f), ahead);
+        drawList.AddRectFilled(new Vector2(left, y - line / 2f), new Vector2(at, y + line / 2f), done);
+
+        // Too many of them would only be a thick line.
+        if (HasStops(gap / scale))
+            for (int i = 0; i < count; i++)
+                drawList.AddCircleFilled(new Vector2(left + gap * i, y), 3f * scale, i < current ? done : ahead);
+
+        float pulse = busy ? 0.5f + 0.5f * MathF.Sin((float)ImGui.GetTime() * 3f) : 0f;
+        drawList.AddCircleFilled(new Vector2(at, y), (5f + 2f * pulse) * scale, QstTheme.ToU32(QstTheme.WithAlpha(QstTheme.Accent, 0.25f)));
+        drawList.AddCircleFilled(new Vector2(at, y), 4f * scale, QstTheme.ToU32(busy ? QstTheme.Accent : QstTheme.Text));
+    }
+
+    internal static bool HasStops(float gap) => gap is 0f or >= 9f;
+
+    // Something that goes on by itself, with a cross to end it.
+    public static bool StatusStrip(string id, string text, Vector4 color, string tooltip)
+    {
+        using ImRaii.IdDisposable pushed = ImRaii.PushId(id);
+        float scale = ImGuiHelpers.GlobalScale;
+        float width = Genesis.Widgets.Available;
+        float button = ImGui.GetFrameHeight();
+        Vector2 padding = new Vector2(10f, 5f) * scale;
+        float room = width - padding.X * 2f - button;
+        float textHeight = ImGui.CalcTextSize(text, hideTextAfterDoubleHash: false, room).Y;
+        float height = Math.Max(textHeight + padding.Y * 2f, button + 4f * scale);
+        Vector2 cursor = ImGui.GetCursorPos();
+        Vector2 pos = ImGui.GetCursorScreenPos();
+        ImDrawListPtr drawList = ImGui.GetWindowDrawList();
+        if (!Genesis.Theme.UseDalamudTheme)
+            drawList.AddRectFilled(pos, pos + new Vector2(width, height), QstTheme.ToU32(QstTheme.WithAlpha(color, 0.1f)), Genesis.Theme.Corner * scale);
+
+        ImGui.SetCursorPos(cursor + new Vector2(padding.X, (height - textHeight) / 2f));
+        using (ImRaii.TextWrapPos(cursor.X + padding.X + room))
+            ImGui.TextColored(color, text);
+
+        ImGui.SetCursorPos(cursor + new Vector2(width - button - 2f * scale, (height - button) / 2f));
+        bool clicked;
+        using (ImRaii.PushColor(ImGuiCol.Button, Vector4.Zero))
+            clicked = ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times, new Vector2(button));
+        if (ImGui.IsItemHovered())
+            Tooltip(tooltip);
+
+        ImGui.SetCursorPos(cursor);
+        ImGui.Dummy(new Vector2(width, height));
+        return clicked;
+    }
+
+    public static float StopGutter => 30f * ImGuiHelpers.GlobalScale;
+
+    // The number of a goal, joined to the next one like the stops of a trail. Drawn after its card, once the height is known.
+    public static void DrawStop(Vector2 pos, float height, int number, bool current, bool done, bool last)
+    {
+        float scale = ImGuiHelpers.GlobalScale;
+        float radius = 10f * scale;
+        bool hasCard = current || !Genesis.Theme.UseDalamudTheme;
+        Vector2 center = pos + new Vector2(radius, ImGui.GetFrameHeight() / 2f + (hasCard ? Genesis.Widgets.CardPadding : 0f));
+        ImDrawListPtr drawList = ImGui.GetWindowDrawList();
+        uint line = QstTheme.ToU32(done ? QstTheme.WithAlpha(QstTheme.Accent, 0.6f) : QstTheme.WithAlpha(QstTheme.TextMuted, 0.4f));
+        float from = center.Y + radius + 3f * scale;
+        float to = pos.Y + height + 9f * scale;
+        if (!last && hasCard && from < to)
+            drawList.AddRectFilled(new Vector2(center.X - 0.75f * scale, from), new Vector2(center.X + 0.75f * scale, to), line);
+
+        Vector4 fill = current ? QstTheme.Accent : done ? QstTheme.WithAlpha(QstTheme.Accent, 0.2f) : Genesis.Theme.Colors.Control;
+        drawList.AddCircleFilled(center, radius, QstTheme.ToU32(fill));
+        string text = number.ToString(CultureInfo.CurrentCulture);
+        Vector4 color = current ? Genesis.Theme.Colors.OnAccent : done ? QstTheme.Accent : QstTheme.TextMuted;
+        drawList.AddText(center - ImGui.CalcTextSize(text) / 2f, QstTheme.ToU32(color), text);
+    }
 
     public static bool TickBox(string id, ref bool value)
     {
@@ -195,7 +299,7 @@ internal static class QstWidgets
             ImGui.SetCursorPos(new Vector2(left, start.Y + (ImGui.GetTextLineHeight() - dotsHeight) / 2f));
             if (Genesis.Widgets.ThemeDots(choice => choice == Genesis.ThemeChoice.Dalamud
                     ? _L("Dalamud theme: the colors you set in Dalamud")
-                    : _LF("{0} theme", choice)))
+                    : _LF("{0} theme", Brand.Name)))
                 themeChanged();
             ImGui.SetCursorPos(start);
         }
@@ -229,9 +333,9 @@ internal static class QstWidgets
             Vector2 min = ImGui.GetCursorScreenPos() - inset with { X = 0f };
             Vector2 max = min + new Vector2(SegmentWidth(count), ImGui.GetFrameHeight() + inset.Y * 2f);
             ImDrawListPtr drawList = ImGui.GetWindowDrawList();
-            drawList.AddRectFilled(min, max, QstTheme.ToU32(QstTheme.InputBg), 2f * scale);
+            drawList.AddRectFilled(min, max, QstTheme.ToU32(QstTheme.InputBg), Genesis.Theme.Corner * scale);
             drawList.AddRect(min, max,
-                QstTheme.ToU32(armed ? QstTheme.WithAlpha(QstTheme.Accent, 0.55f) : QstTheme.Edge), 2f * scale);
+                QstTheme.ToU32(armed ? QstTheme.WithAlpha(QstTheme.Accent, 0.55f) : QstTheme.Edge), Genesis.Theme.Corner * scale);
 
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + inset.X);
             _spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, new Vector2(1f * scale, ImGui.GetStyle().ItemSpacing.Y));

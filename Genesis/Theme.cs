@@ -24,7 +24,7 @@ public sealed record Palette(
 
 public sealed record Look(Palette Colors, (ImGuiCol Col, Vector4 Color)[] Styles);
 
-// Saved in plugin configs, so keep the order.
+// Saved in plugin configs, so keep the order. Kage and Punish were looks of Questionable, and both are Tireless's own now.
 public enum ThemeChoice
 {
     Kage,
@@ -35,12 +35,13 @@ public enum ThemeChoice
 public static class Theme
 {
     // The same in every plugin. There is no green for done: that is a misty grey with a tick, see Widgets.Block.
-    public static Vector4 Warning => ReferenceEquals(Current, Puni.Look) ? Puni.Warning : new(0xF2 / 255f, 0x8E / 255f, 0x42 / 255f, 1f);
+    public static readonly Vector4 Warning = new(0xF2 / 255f, 0x8E / 255f, 0x42 / 255f, 1f);
     public static readonly Vector4 Danger = new(0xF2 / 255f, 0x73 / 255f, 0x73 / 255f, 1f);
 
-    private static readonly Look Kage = Trio.Kage.Look;
-    private static Look look = Kage;
-    private static Look? punish = Puni.Look;
+    // One corner for everything, so that nothing looks like it comes from somewhere else.
+    internal const float Corner = 6f;
+
+    private static Look look = Trio.Tireless.Look;
     private static int pushedColors;
     private static int pushedVars;
     private static IFontHandle? titleFont;
@@ -56,28 +57,7 @@ public static class Theme
 
     public static Palette Colors { get; private set; } = look.Colors;
 
-    internal static bool IsKage => ReferenceEquals(look, Kage);
-
-    internal static Vector4 DefaultAccent => look.Colors.Accent.Main;
-
-    internal static Vector4? PunishAccent => ReferenceEquals(look, punish) ? null : punish?.Colors.Accent.Main;
-
-    private static Look Current => Choice == ThemeChoice.Punish ? punish ?? look : look;
-
-    // SetAccent and SetLook replace Kage. For plugins that have not moved to it yet; new ones call neither.
-    public static void SetAccent(Accent accent) => SetLook((Trio.Kage with { Accent = accent.Main }).Look);
-
-    public static void SetLook(Look value)
-    {
-        look = value;
-        Colors = Current.Colors;
-    }
-
-    public static void SetPunishLook(Look? value)
-    {
-        punish = value;
-        Colors = Current.Colors;
-    }
+    internal static Vector4 OwnAccent => look.Colors.Accent.Main;
 
     // Call once when the plugin loads. Without it titles are drawn in the normal size. The plugin's font atlas disposes the font.
     public static void LoadTitleFont(IUiBuilder uiBuilder) =>
@@ -94,27 +74,26 @@ public static class Theme
             return;
         }
 
-        PushVar(ImGuiStyleVar.WindowRounding, 2f);
-        PushVar(ImGuiStyleVar.ChildRounding, 2f);
-        PushVar(ImGuiStyleVar.PopupRounding, 2f);
-        PushVar(ImGuiStyleVar.FrameRounding, 2f);
-        PushVar(ImGuiStyleVar.GrabRounding, 1f);
-        PushVar(ImGuiStyleVar.ScrollbarRounding, 0f);
-        PushVar(ImGuiStyleVar.TabRounding, 0f);
-        PushVar(ImGuiStyleVar.ScrollbarSize, 8f);
+        PushVar(ImGuiStyleVar.WindowRounding, Corner + 2f);
+        PushVar(ImGuiStyleVar.ChildRounding, Corner);
+        PushVar(ImGuiStyleVar.PopupRounding, Corner);
+        PushVar(ImGuiStyleVar.FrameRounding, Corner);
+        PushVar(ImGuiStyleVar.GrabRounding, Corner);
+        PushVar(ImGuiStyleVar.ScrollbarRounding, Corner);
+        PushVar(ImGuiStyleVar.TabRounding, Corner);
+        PushVar(ImGuiStyleVar.ScrollbarSize, 7f);
         PushVar(ImGuiStyleVar.WindowBorderSize, 1f);
         PushVar(ImGuiStyleVar.FrameBorderSize, 0f);
-        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, ImGuiHelpers.ScaledVector2(6f, 4f));
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, ImGuiHelpers.ScaledVector2(9f, 4f));
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, ImGuiHelpers.ScaledVector2(7f, 5f));
         pushedVars += 2;
-        var current = Current;
-        Colors = current.Colors;
-        foreach (var (col, color) in current.Styles)
+        Colors = look.Colors;
+        foreach (var (col, color) in look.Styles)
         {
             ImGui.PushStyleColor(col, color);
         }
 
-        pushedColors = current.Styles.Length;
+        pushedColors = look.Styles.Length;
     }
 
     // Pops what Push really pushed: the Dalamud theme switch can be clicked between the two.

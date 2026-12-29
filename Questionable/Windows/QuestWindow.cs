@@ -7,6 +7,7 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
 {
     private const float ContentWidth = 350f;
     private const float MinimizedWidth = 300f;
+    private const int QueuePage = 1;
 
     private static readonly Version PluginVersion = typeof(QuestionablePlugin).Assembly.GetName().Version!;
     private readonly ActiveQuestComponent _activeQuestComponent;
@@ -30,7 +31,7 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
 
     private readonly QueueComponent _queueComponent;
     private bool _wasRunning;
-    private bool _selectQueue;
+    private int _page;
 
     public QuestWindow(IDalamudPluginInterface pluginInterface,
         QuestController questController,
@@ -50,7 +51,7 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
         JournalProgressWindow journalProgressWindow,
         QueueComponent queueComponent,
         PluginConfigComponent pluginConfigComponent)
-        : base((configuration.Advanced.Debug ? "(!) " : "") + $"{Brand.Name} v{PluginVersion.ToString(4)}###Questionable",
+        : base(TitleFor(configuration, isMinimized: false),
             ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoFocusOnAppearing)
     {
         _pluginInterface = pluginInterface;
@@ -117,12 +118,18 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
         _quickAccessComponent.Reload += OnReload;
         _questController.IsQuestWindowOpenFunction = () => IsOpen;
     }
+
+    // The small window has no room for the version.
+    private static string TitleFor(Configuration configuration, bool isMinimized) =>
+        (configuration.Advanced.Debug ? "(!) " : "") + Brand.Name + (isMinimized ? "" : $" v{PluginVersion.ToString(4)}") + "###Questionable";
+
     public bool IsMinimized
     {
         get => _isMinimized;
         set
         {
             _isMinimized = value;
+            WindowName = TitleFor(_configuration, value);
             _minimizeButton.Icon = value ? FontAwesomeIcon.ExpandAlt : FontAwesomeIcon.CompressAlt;
         }
     }
@@ -183,27 +190,11 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
                 return;
             }
 
-            using ImRaii.TabBarDisposable tabs = ImRaii.TabBar("QuestWindowTabs");
-            if (!tabs)
-                return;
-
-            using (ImRaii.TabItemDisposable now = ImRaii.TabItem(_L("Now") + "###Now"))
-            {
-                if (now)
-                {
-                    Genesis.Widgets.TabUnderline();
-                    DrawNow();
-                }
-            }
-
-            using ImRaii.TabItemDisposable upNext = ImRaii.TabItem(QueueLabel() + "###UpNext",
-                _selectQueue ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None);
-            _selectQueue = false;
-            if (upNext)
-            {
-                Genesis.Widgets.TabUnderline();
+            Genesis.Widgets.Segments("QuestWindowTabs", [_L("Now"), QueueLabel()], ref _page);
+            if (_page == QueuePage)
                 _queueComponent.Draw();
-            }
+            else
+                DrawNow();
         }
         catch (Exception e)
         {
@@ -240,7 +231,7 @@ internal sealed class QuestWindow : LWindow, IPersistableWindowConfig
     {
         IsOpenAndUncollapsed = true;
         IsMinimized = false;
-        _selectQueue = true;
+        _page = QueuePage;
     }
 
     private void OnReload(object? sender, EventArgs e) => Reload();

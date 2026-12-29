@@ -164,6 +164,7 @@ These parts depend on things that can only be checked in the game:
 - **Defending you while you're away:** noticing that nobody is at the controls, and fighting back while stopped.
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
 - **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
+- **The new look:** checked with pictures drawn outside the game.
 - **Kill quests:** noticing by the quest marker that a kind of enemy is done, when a route expects something else.
 - **Going on after a fight:** whether the next part of the quest starts by itself within a few seconds.
 - **Getting new jobs ready:** unlocking them, putting their first weapon on, making the gear set, and changing from the class to its job at level 30.

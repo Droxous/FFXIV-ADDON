@@ -1,5 +1,6 @@
-- Fix: In "My First Gladius", the run kept flying from one marmot to the next after enough of them were killed. It now sees by the quest marker which enemies are still wanted, and goes on to the next kind. This helps with the kill quests of every class.
-- New: After you stop a plan, the main window offers "Continue plan" where Start was. Start only finished the quest and then went back to the story on your old job. "Quests only" still does that.
-- Changed: Leveling plans stay on one combat job until it has reached your level, and only then start the next one. The job furthest along goes first. Crafters and gatherers come after that.
-- New: While a job levels, it does its own class and job quests as soon as they open up.
-- Changed: The ready-made leveling plans now level first and do the job quests that are left afterwards. Add the plan again to get the new order.
+- New: Tireless has its own look: night blue with the light of an aetheryte, in every window. Your Dalamud colors are still there as the second dot at the top of the settings.
+- New: The main window shows the way through a quest as a trail, with a stop for each step and the current one lit up. The quest, its trail and what is going on are together in one card.
+- New: The goals of a plan are numbered stops on a trail as well, so you can see at a glance which are done and which is running.
+- Changed: What goes on by itself, like a plan, has its own strip at the top of the main window, with a cross to end it.
+- Changed: The small main window leaves out the version, so that the status no longer runs into the buttons.
+- Fix: The buttons of a goal in the plan window were cut off at the right edge.
