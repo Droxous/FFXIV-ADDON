@@ -71,17 +71,18 @@ internal sealed class LevelGoal(JobLeveling leveling, JobStart starts, ClassJobU
     public GoalRound? CreateRound(PlanGoal goal)
     {
         List<Job> ready = goal.Jobs == EJobGroup.None ? [] : [.. ReadyJobs(goal)];
-        // The boat doesn't wait.
-        if (ready.FirstOrDefault() != Job.FSH && CreateStart(goal) is { } start)
+        // The boat doesn't wait, and a combat job goes on to its level before the next one starts.
+        bool goesOn = ready is [var next, ..] && (next == Job.FSH || !CombatController.CantFight(next));
+        if (!goesOn && CreateStart(goal) is { } start)
             return start;
 
         if (goal.Jobs == EJobGroup.None)
-            return CreateUpgrade(JobOf(goal)) ?? leveling.CreateRound(JobOf(goal));
+            return starts.CreateOwnQuest(JobOf(goal)) ?? CreateUpgrade(JobOf(goal)) ?? leveling.CreateRound(JobOf(goal));
 
         foreach (Job job in ready)
         {
-            if (CreateUpgrade(job) is { } upgrade)
-                return upgrade;
+            if ((starts.CreateOwnQuest(job) ?? CreateUpgrade(job)) is { } own)
+                return own;
             if (leveling.CreateRound(job) is { } round)
                 return round with
                 {
@@ -98,18 +99,19 @@ internal sealed class LevelGoal(JobLeveling leveling, JobStart starts, ClassJobU
         return null;
     }
 
-    // New jobs are the lowest ones of all.
+    // One job at a time: one that is unlocked already first.
     private GoalRound? CreateStart(PlanGoal goal)
     {
-        List<Job> missing = [.. MissingOf(goal).Where(x => CheckStart(x, goal.Level)?.State == GoalCheck.EState.Ready)];
-        if (missing.Count == 0)
-            return null;
-        if (starts.CreateQuest(missing) is { } quest)
-            return quest;
-
-        foreach (Job job in missing)
+        foreach (Job job in MissingOf(goal).OrderByDescending(x => JobLeveling.LevelOf(x) > 0).ThenBy(CombatController.CantFight))
+        {
+            if (CheckStart(job, goal.Level)?.State != GoalCheck.EState.Ready)
+                continue;
+            if (starts.CreateFirstQuest(job) is { } quest)
+                return quest;
             if (starts.CreateSet(job) is { } round)
                 return round with { Ended = ok => Note(job, ok, isStep: false, DateTime.Now) };
+        }
+
         return null;
     }
 

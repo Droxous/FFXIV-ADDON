@@ -178,7 +178,7 @@ internal static class WaitAtEnd
         public override string ToString() => $"Wait(QW: {string.Join(", ", Step.CompletionQuestVariablesFlags.Select(x => x?.ToString() ?? "-"))})";
     }
 
-    internal sealed class CompletionFlagsExecutor(IQuestGameState gameState)
+    internal sealed class CompletionFlagsExecutor(IQuestGameState gameState, CombatController combatController)
         : TaskExecutor<CompletionFlags>
     {
         protected override bool Start() => true;
@@ -187,7 +187,8 @@ internal static class WaitAtEnd
         {
             QuestProgressInfo? questWork = gameState.GetQuestProgressInfo(Task.Quest);
             return questWork != null &&
-                   QuestWorkUtils.Matches(Task.Step.CompletionQuestVariablesFlags, questWork)
+                   (QuestWorkUtils.Matches(Task.Step.CompletionQuestVariablesFlags, questWork) ||
+                    combatController.IsSettled(Task.Step.CompletionQuestVariablesFlags))
                 ? ETaskResult.TaskComplete
                 : ETaskResult.StillRunning;
         }

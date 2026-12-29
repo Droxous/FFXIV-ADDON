@@ -259,6 +259,13 @@ internal static class Combat
                 if (QuestWorkUtils.Matches(Task.CompletionFlags, questWork))
                     return ETaskResult.TaskComplete;
 
+                // On the last step the quest itself has to go on.
+                if (!Task.IsLastStep && combatController.IsSettled(Task.CompletionFlags))
+                {
+                    combatController.Stop("No enemies wanted");
+                    return ETaskResult.TaskComplete;
+                }
+
                 return CheckLoss();
             }
 

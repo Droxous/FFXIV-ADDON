@@ -122,6 +122,8 @@ internal sealed class Planner : IDisposable
         _framework.Update += Update;
     }
 
+    private bool _stoppedByPlayer;
+
     public bool IsRunning => _phase != EPhase.Idle;
     public PlanProgress? Progress { get; private set; }
     public IEnumerable<EGoal> Kinds => _runners.Keys.Order();
@@ -193,6 +195,11 @@ internal sealed class Planner : IDisposable
     // Whether the last plan of this character can go on where it stopped.
     public bool CanContinue => CanStart && _save.For(CharacterRun.CurrentId, DateTime.Now) != null;
 
+    // Stopping a plan to help it along shouldn't end it.
+    public bool OffersContinue => _stoppedByPlayer && CanContinue;
+
+    public void LeaveStopped() => _stoppedByPlayer = false;
+
     public bool Start() => Start(null);
 
     public bool Continue()
@@ -214,6 +221,7 @@ internal sealed class Planner : IDisposable
             return false;
         }
 
+        _stoppedByPlayer = false;
         _stopPolicy.CancelEnding();
         _runKeeper.Forget();
         _leveling.Begin(save == null ? null : (Job)save.StartJob);
@@ -247,6 +255,7 @@ internal sealed class Planner : IDisposable
             return;
 
         bool working = _phase is EPhase.Tasks or EPhase.Quests;
+        _stoppedByPlayer = true;
         End(_L("Plan stopped by you"), ERunEvent.Stopped);
         if (working)
             _questController.StopFromUi("Plan cancelled");
@@ -313,6 +322,7 @@ internal sealed class Planner : IDisposable
 
         if (e.ByPlayer)
         {
+            _stoppedByPlayer = true;
             End(_L("Plan stopped by you"), ERunEvent.Stopped);
             // Also ends a character list, which doesn't hear about it from a round's tasks.
             _stopPolicy.Apply(QuestStopPolicy.UiStopReason, wasAutomatic: true);

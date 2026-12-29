@@ -7,7 +7,7 @@ namespace Questionable.Controller.Planning;
 // The jobs that one goal can level together.
 internal static class JobGroups
 {
-    // Changing jobs takes a moment, so a job goes on until it is this far ahead of the lowest one.
+    // Changing jobs takes a moment, so a crafter or gatherer goes on until it is this far ahead of the lowest one.
     internal const int Band = 5;
 
     public static IReadOnlyList<EJobGroup> All { get; } = [.. Enum.GetValues<EJobGroup>().Where(x => x != EJobGroup.None)];
@@ -48,8 +48,10 @@ internal static class JobGroups
     // At the start of a line.
     public static string TitleOf(EJobGroup group) => NameOf(group) is { Length: > 0 } name ? char.ToUpper(name[0], CultureInfo.CurrentCulture) + name[1..] : string.Empty;
 
-    // Lowest first, so that they stay close together and can make and wear things for each other. The boat doesn't wait.
+    // Combat jobs one after the other, the furthest one first. Then crafters and gatherers, the lowest one first, so that they
+    // stay close together and can make things for each other. The boat doesn't wait.
     internal static IEnumerable<Job> Order(IEnumerable<(Job Job, int Level)> jobs, Job current) => jobs
-        .OrderByDescending(x => x.Job == Job.FSH).ThenBy(x => x.Level / Band).ThenByDescending(x => x.Job == current).ThenBy(x => x.Level)
+        .OrderByDescending(x => x.Job == Job.FSH).ThenBy(x => CombatController.CantFight(x.Job)).ThenByDescending(x => CombatController.CantFight(x.Job) ? 0 : x.Level)
+        .ThenBy(x => x.Level / Band).ThenByDescending(x => x.Job == current).ThenBy(x => x.Level)
         .Select(x => x.Job);
 }

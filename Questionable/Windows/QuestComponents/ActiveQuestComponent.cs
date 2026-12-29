@@ -788,7 +788,9 @@ internal sealed partial class ActiveQuestComponent
         if (questController.CanSkipStep())
         {
             bool done = currentStep is { InteractionType: EInteractionType.Instruction } && questController.IsWaitingOnPlayer;
-            ImGui.SameLine();
+            // Two buttons to start with take up the row.
+            if (IsActive || !planner.OffersContinue)
+                ImGui.SameLine();
             if (done ? Genesis.Widgets.PrimaryButton(_L("Done")) : ImGui.Button(_L("Skip step")))
                 questController.SkipStep();
             if (ImGui.IsItemHovered())
@@ -802,8 +804,21 @@ internal sealed partial class ActiveQuestComponent
     // The button swaps in place, so a late or double click on Stop would start the next run.
     private bool DrawStart()
     {
-        using (ImRaii.Disabled(Environment.TickCount64 - _lastActive < 500))
+        using ImRaii.DisabledDisposable disabled = ImRaii.Disabled(Environment.TickCount64 - _lastActive < 500);
+        if (!planner.OffersContinue)
             return Genesis.Widgets.PrimaryButton(_L("Start"));
+
+        if (Genesis.Widgets.PrimaryButton(_L("Continue plan")))
+            planner.Continue();
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(_L("Goes on with the plan you stopped."));
+        ImGui.SameLine();
+        bool quests = ImGui.Button(_L("Quests only"));
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(_L("Leaves the plan stopped and does the current quest and the story, like Start."));
+        if (quests)
+            planner.LeaveStopped();
+        return quests;
     }
 
     private void DrawStop()
