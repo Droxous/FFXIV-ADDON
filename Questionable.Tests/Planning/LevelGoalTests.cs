@@ -26,9 +26,16 @@ public sealed class LevelGoalTests
     }
 
     [Fact]
+    public void NothingReady_NamesEachReason()
+    {
+        GoalCheck[] checks = [GoalCheck.Blocked("a"), GoalCheck.Blocked("a"), GoalCheck.Blocked("b"), GoalCheck.Blocked("c"), GoalCheck.Blocked("d")];
+        Assert.Equal(GoalCheck.Blocked("a b c"), LevelGoal.Combine(checks, "done"));
+    }
+
+    [Fact]
     public void FailingJob_RestsAnHour()
     {
-        LevelGoal goal = new(null!, null!);
+        LevelGoal goal = new(null!, null!, null!);
         goal.Note(Job.CUL, ok: false, isStep: false, Now);
         Assert.Null(goal.RestsUntil(Job.CUL, Now));
         goal.Note(Job.CUL, ok: true, isStep: true, Now);

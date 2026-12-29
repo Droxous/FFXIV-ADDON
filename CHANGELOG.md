@@ -1,5 +1,5 @@
-- New: You choose up to which level jobs are leveled. The ready-made plans have a row of levels at the top of their menu, and suggest the next expansion's end above your highest job instead of 100. Your highest job's own level is there too, for when only the others should catch up.
-- New: The level shows on the card of each leveling goal and can be changed right there. Use one goal per job for jobs that should stop at different levels.
-- Fix: After a fight or a small solo duty, the run could stand still although the quest had already moved on, until you pressed Stop and Start. The remains of the last cast or of the walk to the last enemy could hold it up.
-- New: Should the run fall behind the quest for any other reason, it notices within about 8 seconds and goes on. The run log then says what held it up.
-- Fix: The quest window showed "In combat" while no fight was going on.
+- New: "Level all jobs and professions" really means all of them. Jobs you don't have yet are unlocked first, then they get their first weapon and a gear set. Before, only jobs with a gear set counted, so the plan could be done after a second.
+- New: From level 30 on, a class becomes its job before it levels on.
+- New: A leveling goal can also be set to a job without a gear set.
+- Fix: The first quest of every new class and job was never started, because it needs a gear set that only the quest itself makes. The goal then said that hundreds of quests need a higher level or the story.
+- Fix: When a job can't go on, the leveling goal says why instead of saying it's done.
