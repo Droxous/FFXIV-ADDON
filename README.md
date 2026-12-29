@@ -43,7 +43,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 
 - Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
 - **Ready-made plans** gives you lists to start from, sorted into sections: everything, story, combat jobs, professions, unlocks, side quests, daily and weekly, gil and scrips, and logs. Unlocks and side quests can also be done for a single expansion.
-- Each goal can have a limit: a number of times, minutes, or a level.
+- Each goal can have a limit: a number of times, minutes, or a level. Ready-made plans level up to the level you pick.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.
 - When the story needs a higher level, it levels up first and then goes back to the story.
 - Between rounds it equips better gear, repairs, eats food for the extra EXP, extracts materia and sends out your retainers.
@@ -164,6 +164,7 @@ These parts depend on things that can only be checked in the game:
 - **Defending you while you're away:** noticing that nobody is at the controls, and fighting back while stopped.
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
 - **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
+- **Going on after a fight:** whether the next part of the quest starts by itself within a few seconds.
 - **Leveling several jobs in one goal:** changing between them, and going on when one of them gets nowhere.
 - **Unlock plans for one expansion:** whether every duty quest on the list can be done.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.

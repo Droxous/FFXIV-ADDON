@@ -1,5 +1,5 @@
-- New: Tireless Navigation builds the maps of the next zones ahead for the goals of your plan too, not only for quests: aetherytes, hunts, hunting logs, levequests, FATEs, leveling, sightseeing, treasure maps and more. The running goal comes first, then the next ones.
-- New: Dungeon maps are built ahead as well, unless vnavmesh is loaded. AutoDuty walks with vnavmesh then and wouldn't use them.
-- Fix: While a goal of your plan was running, the maps were built for the quest that was tracked before, and between two rounds not at all.
-- Fix: Tireless tried to buy X-Potions, or other potions, from vendors in places you can't get to yet. When there is no way to the vendor, it now leaves that potion out for 6 hours and buys the next best one.
-- Fix: When the character got caught on a ledge right before its goal, Tireless took away the jumps, so it could no longer hop over it. It now keeps them for the first try there.
+- New: You choose up to which level jobs are leveled. The ready-made plans have a row of levels at the top of their menu, and suggest the next expansion's end above your highest job instead of 100. Your highest job's own level is there too, for when only the others should catch up.
+- New: The level shows on the card of each leveling goal and can be changed right there. Use one goal per job for jobs that should stop at different levels.
+- Fix: After a fight or a small solo duty, the run could stand still although the quest had already moved on, until you pressed Stop and Start. The remains of the last cast or of the walk to the last enemy could hold it up.
+- New: Should the run fall behind the quest for any other reason, it notices within about 8 seconds and goes on. The run log then says what held it up.
+- Fix: The quest window showed "In combat" while no fight was going on.

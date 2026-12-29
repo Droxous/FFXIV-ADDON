@@ -1,5 +1,6 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
+using Dalamud.Plugin.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Questionable.Controller;
@@ -7,6 +8,7 @@ using Questionable.Controller.Recovery;
 using Questionable.Controller.Steps;
 using Questionable.Controller.Steps.Common;
 using Questionable.Controller.Utils;
+using Questionable.Functions;
 using Questionable.Model.Questing;
 using Questionable.Tests.TestData;
 using Xunit;
@@ -21,6 +23,7 @@ public sealed class StepRecoveryTests : IDisposable
     private readonly HighlightObject _highlight;
     private readonly TaskQueue _queue = new(NullLogger.Instance);
     private readonly Configuration _configuration = new();
+    private readonly FakeQuestGameState _game = new() { Accepted = { 1234 }, Sequences = { [1234] = 1 } };
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2213:Disposable fields should be disposed",
         Justification = "Built without its constructor, so it holds no game subscriptions to release.")]
     private readonly QuestController _controller;
@@ -39,11 +42,42 @@ public sealed class StepRecoveryTests : IDisposable
         _controller = TestQuestController.Create(_queue, _operations, _highlight, tracker, _configuration);
         TestQuestController.Set(_controller, "_clientState", _operations.Client);
         TestQuestController.Set(_controller, "_automationType", EAutomationType.Automatic);
+        TestQuestController.Set(_controller, "_questFunctions", new QuestFunctions(new FakeQuestCatalog(), _game, new(), _configuration));
         _controller.KeepsGoing = x =>
         {
             _stops.Add(x);
             return _goesOn;
         };
+    }
+
+    [Fact]
+    public void QuestWentOn_RunIsBehind()
+    {
+        Assert.False(_controller.IsBehind);
+        _game.Sequences[1234] = 2;
+        Assert.True(_controller.IsBehind);
+        TestQuestController.Set(_controller, "_automationType", EAutomationType.Manual);
+        Assert.False(_controller.IsBehind);
+    }
+
+    [Fact]
+    public void QuestHandedIn_IsNotBehind()
+    {
+        _game.Accepted.Clear();
+        _game.Sequences[1234] = 0;
+        Assert.False(_controller.IsBehind);
+    }
+
+    [Fact]
+    public void CatchUp_TakesTheGamesSequence()
+    {
+        TestQuestController.Set(_controller, "_taskCreator", new TaskCreator(null!, null!, _operations.Client,
+            Substitute.For<IChatGui>(), _configuration, NullLogger<TaskCreator>.Instance));
+        _game.Sequences[1234] = 2;
+        _controller.CatchUp();
+        Assert.Single(_queue.RemainingTasks);
+        Assert.Equal((2, 0), (_controller.StartedQuest!.Sequence, _controller.StartedQuest.Step));
+        Assert.False(_controller.IsBehind);
     }
 
     [Fact]

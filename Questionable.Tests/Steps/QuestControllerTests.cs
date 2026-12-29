@@ -42,6 +42,14 @@ public sealed class QuestControllerTests
         Assert.Equal("Stuck", QuestController.StopKindName(EProblemKind.Stuck, finished: false, byCommand: true));
     }
 
+    [Theory]
+    [InlineData(75, 1f, 2.5f, 1.5f)]
+    [InlineData(75, 0f, 2.5f, 0f)]
+    [InlineData(75, 2.6f, 2.5f, 0f)]
+    [InlineData(0, 2.48f, 2.5f, 0f)]
+    public void CastTime_CountsOnlyWhileCasting(uint spell, float elapsed, float total, float expected) =>
+        Assert.Equal(expected, QuestController.CastTimeLeft(spell, elapsed, total), 0.001f);
+
     [Fact]
     public void AcceptStall_CountsFromTheAcceptWait()
     {
