@@ -60,6 +60,8 @@ internal sealed class CombatController : IDisposable
     private readonly FightWatch _fightWatch = new();
     private readonly ReachWatch _reachWatch = new();
     private readonly LossWatch _lossWatch = new();
+    private readonly KindWatch _kindWatch = new();
+    private IList<QuestWorkValue?>? _settled;
 
     public CombatController(
         IEnumerable<ICombatModule> combatModules,
@@ -101,6 +103,8 @@ internal sealed class CombatController : IDisposable
     public bool IsOutOfReach => _reachWatch.IsOut;
     // Only once the fight is over.
     public bool WasLost => _lossWatch.IsLost;
+    // The quest wants none of this step's enemies anymore, although its flags say otherwise.
+    internal bool IsSettled(IList<QuestWorkValue?> flags) => ReferenceEquals(_settled, flags);
     public bool HasEnemy => _targetManager.Target is IBattleNpc { IsDead: false };
 
     private static readonly Dictionary<ECombatModule, (string Name, string InternalName)> CombatPlugins = new()
@@ -183,6 +187,8 @@ internal sealed class CombatController : IDisposable
             _fightWatch.Begin();
             _reachWatch.Begin();
             _lossWatch.Begin();
+            _kindWatch.Begin();
+            _settled = null;
             ResetTracking();
             _pendingCleanup = null;
             return true;
@@ -223,6 +229,13 @@ internal sealed class CombatController : IDisposable
             return EStatus.Complete;
         CountKillOfLastTarget();
         NoteEnemies();
+        if (WantsNoMore(_currentFight))
+        {
+            _movementController.Stop();
+            _settled = _currentFight.Data.CompletionQuestVariablesFlags;
+            return EStatus.Complete;
+        }
+
         if (LookAround(_currentFight))
             return EStatus.Moving;
 
@@ -311,6 +324,52 @@ internal sealed class CombatController : IDisposable
         foreach (IBattleNpc enemy in _objectTable.OfType<IBattleNpc>())
             if (enemy.IsDead || _condition[ConditionFlag.InCombat] && GetRawKillPriority(enemy).Priority > 0)
                 _lossWatch.See(enemy.GameObjectId, enemy.IsDead);
+    }
+
+    private static IEnumerable<uint> KindsOf(CombatData data) => data.ComplexCombatDatas.Count > 0
+        ? Enumerable.Range(0, data.ComplexCombatDatas.Count).Select(x => (uint)x)
+        : data.KillEnemyDataIds;
+
+    // Otherwise it runs from one far away enemy to the next, and wants none of them once it's there (286).
+    private unsafe bool WantsNoMore(CurrentFight fight)
+    {
+        CombatData data = fight.Data;
+        if (data.SpawnType != EEnemySpawnType.OverworldEnemies || data.ElementId is not { } quest || _objectTable[0] is not { } player ||
+            !EzThrottler.Throttle("Combat.NoteKinds", 200))
+            return false;
+
+        foreach (IBattleNpc enemy in _objectTable.OfType<IBattleNpc>())
+        {
+            if (enemy.IsDead || !enemy.IsTargetable || Vector3.Distance(enemy.Position, player.Position) > KindWatch.Range ||
+                KindOf(data, enemy) is not { } kind)
+                continue;
+
+            if (_kindWatch.See(kind, enemy.GameObjectId, ((GameObject*)enemy.Address)->NamePlateIconId != 0, DateTime.Now))
+                _logger.LogInformation("{Enemy} has no quest marker anymore, so the quest needs no more of them", enemy.Name);
+        }
+
+        if (_condition[ConditionFlag.InCombat] || !QuestWorkUtils.HasCompletionFlags(data.CompletionQuestVariablesFlags) ||
+            !IsAllDone(KindsOf(data), x => _kindWatch.IsDone(x) || data.CompletedComplexDatas.Contains((int)x),
+                _questFunctions.GetQuestProgressInfo(quest) is { } progress && progress.Sequence == data.Sequence ? progress.Variables : null))
+            return false;
+
+        _logger.LogWarning("The quest wants none of this step's enemies anymore, but its flags don't match: {Variables}",
+            string.Join(" ", _questFunctions.GetQuestProgressInfo(quest)?.Variables ?? []));
+        return true;
+    }
+
+    // Before the first kill counted, a missing marker says nothing.
+    internal static bool IsAllDone(IEnumerable<uint> kinds, Func<uint, bool> isDone, IReadOnlyList<byte>? variables) =>
+        variables?.Any(x => x != 0) == true && kinds.ToList() is { Count: > 0 } all && all.All(isDone);
+
+    private static uint? KindOf(CombatData data, IBattleNpc enemy)
+    {
+        uint baseId = GameFunctions.GetBaseId(enemy);
+        if (data.ComplexCombatDatas.Count == 0)
+            return data.KillEnemyDataIds.Contains(baseId) ? baseId : null;
+
+        int index = data.ComplexCombatDatas.FindIndex(x => !x.IgnoreQuestMarker && x.DataId == baseId && (x.NameId == null || x.NameId == enemy.NameId));
+        return index < 0 ? null : (uint)index;
     }
 
     internal enum EKill
@@ -573,7 +632,7 @@ internal sealed class CombatController : IDisposable
                     if (_currentFight.Data.CompletedComplexDatas.Contains(i))
                         continue;
 
-                    if (expectQuestMarker &&
+                    if ((expectQuestMarker || _kindWatch.IsDone((uint)i)) &&
                         !complexCombatData[i].IgnoreQuestMarker &&
                         gameObjectStruct->NamePlateIconId == 0)
                         continue;
@@ -587,7 +646,7 @@ internal sealed class CombatController : IDisposable
             }
             else
             {
-                if ((!expectQuestMarker || gameObjectStruct->NamePlateIconId != 0 || _currentFight.Data.SpawnType == EEnemySpawnType.FateEnemies) &&
+                if ((!expectQuestMarker && !_kindWatch.IsDone(GameFunctions.GetBaseId(battleNpc)) || gameObjectStruct->NamePlateIconId != 0 || _currentFight.Data.SpawnType == EEnemySpawnType.FateEnemies) &&
                     _currentFight.Data.KillEnemyDataIds.Contains(GameFunctions.GetBaseId(battleNpc)))
                 {
                     if (_currentFight.Data.SpawnType == EEnemySpawnType.FateEnemies && !PlayerState.Instance()->IsLevelSynced && EzThrottler.Throttle("lsync", miliseconds: 1000))
