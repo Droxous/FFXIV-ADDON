@@ -44,10 +44,10 @@ internal static class PlanTemplates
             [
                 .. Daily(), .. Weekly(), new() { Kind = EGoal.Treasure }, new() { Kind = EGoal.Story },
                 Quests("DutyUnlocks"), Quests("JobUnlocks"), Quests("CustomDeliveries"), new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.HuntingLog },
-                .. JobQuests(), Level(EJobGroup.All), Quests(null), new() { Kind = EGoal.Sightseeing },
+                Level(EJobGroup.All), .. JobQuests(), Quests(null), new() { Kind = EGoal.Sightseeing },
             ]),
-        new(ESection.Everything, _L("Level everything"), _L("The quests of all jobs and professions, and all of them to the level you pick. New jobs are unlocked and get a gearset first, as far as the story allows."),
-            () => [.. JobQuests(), Level(EJobGroup.All)]),
+        new(ESection.Everything, _L("Level everything"), _L("All jobs and professions to the level you pick, each with its own quests on the way. Combat jobs one after the other, then crafters and gatherers. New jobs are unlocked and get a gearset first, as far as the story allows."),
+            () => [Level(EJobGroup.All), .. JobQuests()]),
 
         new(ESection.Story, _L("Story overnight"), _L("Quests all night, and levels in dungeons whenever the story needs it. After the story come the dungeon unlocks."),
             () => [new() { Kind = EGoal.Story }, new() { Kind = EGoal.SideQuests }]),
@@ -56,10 +56,10 @@ internal static class PlanTemplates
 
         new(ESection.CombatJobs, _L("Level up"), _L("Levels your current job in dungeons and FATEs."),
             () => [new() { Kind = EGoal.LevelJob }]),
-        new(ESection.CombatJobs, _L("All combat jobs"), _L("Their job quests, and all of them to the level you pick, the lowest one first. New jobs are unlocked and get a gearset first, as far as the story allows."),
-            () => [Quests(PriorityPresets.FighterQuestsKey), Level(EJobGroup.Fighters)]),
+        new(ESection.CombatJobs, _L("All combat jobs"), _L("One after the other to the level you pick, with their job quests on the way, the furthest one first. New jobs are unlocked and get a gearset first, as far as the story allows."),
+            () => [Level(EJobGroup.Fighters), Quests(PriorityPresets.FighterQuestsKey)]),
         .. new[] { EJobGroup.Tanks, EJobGroup.Healers, EJobGroup.Melee, EJobGroup.Ranged, EJobGroup.Casters }.Select(x => new Template(ESection.CombatJobs, JobGroups.TitleOf(x),
-            _L("All of them to the level you pick, the lowest one first. New jobs are unlocked and get a gearset first, as far as the story allows."), () => [Level(x)])),
+            _L("One after the other to the level you pick, the furthest one first. New jobs are unlocked and get a gearset first, as far as the story allows."), () => [Level(x)])),
 
         new(ESection.Professions, _L("All professions"), _L("The quests of all crafters and gatherers, and all of them to the level you pick, the lowest one first. New ones are unlocked and get a gearset first, as far as the story allows."),
             () => [Quests(PriorityPresets.CrafterQuestsKey), Quests(PriorityPresets.GathererQuestsKey), Level(EJobGroup.Professions)]),

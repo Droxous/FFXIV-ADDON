@@ -1,5 +1,5 @@
-- New: "Level all jobs and professions" really means all of them. Jobs you don't have yet are unlocked first, then they get their first weapon and a gear set. Before, only jobs with a gear set counted, so the plan could be done after a second.
-- New: From level 30 on, a class becomes its job before it levels on.
-- New: A leveling goal can also be set to a job without a gear set.
-- Fix: The first quest of every new class and job was never started, because it needs a gear set that only the quest itself makes. The goal then said that hundreds of quests need a higher level or the story.
-- Fix: When a job can't go on, the leveling goal says why instead of saying it's done.
+- Fix: In "My First Gladius", the run kept flying from one marmot to the next after enough of them were killed. It now sees by the quest marker which enemies are still wanted, and goes on to the next kind. This helps with the kill quests of every class.
+- New: After you stop a plan, the main window offers "Continue plan" where Start was. Start only finished the quest and then went back to the story on your old job. "Quests only" still does that.
+- Changed: Leveling plans stay on one combat job until it has reached your level, and only then start the next one. The job furthest along goes first. Crafters and gatherers come after that.
+- New: While a job levels, it does its own class and job quests as soon as they open up.
+- Changed: The ready-made leveling plans now level first and do the job quests that are left afterwards. Add the plan again to get the new order.

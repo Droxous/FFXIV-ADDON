@@ -24,14 +24,25 @@ public sealed class JobGroupsTests
     }
 
     [Fact]
-    public void LowestJob_GoesFirst() =>
-        Assert.Equal([Job.WHM, Job.DRG, Job.PLD], JobGroups.Order([(Job.PLD, 60), (Job.DRG, 51), (Job.WHM, 12)], Job.PLD));
+    public void FurthestFighter_GoesFirst()
+    {
+        Assert.Equal([Job.PLD, Job.DRG, Job.WHM], JobGroups.Order([(Job.WHM, 12), (Job.DRG, 51), (Job.PLD, 60)], Job.WHM));
+        Assert.Equal(Job.DRG, JobGroups.Order([(Job.WHM, 50), (Job.DRG, 50)], Job.DRG).First());
+    }
 
     [Fact]
-    public void CurrentJob_StaysForAWhile()
+    public void Professions_ComeAfterFighters() =>
+        Assert.Equal([Job.GLA, Job.CRP], JobGroups.Order([(Job.CRP, 1), (Job.GLA, 1)], Job.CRP));
+
+    [Fact]
+    public void LowestProfession_GoesFirst() =>
+        Assert.Equal([Job.WVR, Job.BSM, Job.CRP], JobGroups.Order([(Job.CRP, 60), (Job.BSM, 51), (Job.WVR, 12)], Job.CRP));
+
+    [Fact]
+    public void CurrentProfession_StaysForAWhile()
     {
-        Assert.Equal(Job.DRG, JobGroups.Order([(Job.WHM, 50), (Job.DRG, 54)], Job.DRG).First());
-        Assert.Equal(Job.WHM, JobGroups.Order([(Job.WHM, 50), (Job.DRG, 55)], Job.DRG).First());
+        Assert.Equal(Job.CRP, JobGroups.Order([(Job.WVR, 50), (Job.CRP, 54)], Job.CRP).First());
+        Assert.Equal(Job.WVR, JobGroups.Order([(Job.WVR, 50), (Job.CRP, 55)], Job.CRP).First());
     }
 
     [Fact]

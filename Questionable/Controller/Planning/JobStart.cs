@@ -14,6 +14,7 @@ internal sealed class JobStart(
     JobLeveling leveling,
     SideQuestGoal quests,
     QuestFunctions questFunctions,
+    QuestRegistry questRegistry,
     IDataManager dataManager,
     Configuration configuration)
 {
@@ -70,8 +71,16 @@ internal sealed class JobStart(
                 : _LF("{0} can't be unlocked yet. It needs the main story, a higher level or an aetheryte first.", job));
     }
 
-    // Quests first, as they bring the weapon and experience.
-    public GoalRound? CreateQuest(IEnumerable<Job> jobs) => quests.RoundFor([.. jobs.Select(x => new QuestId(FirstQuests[x]))]);
+    // Brings the weapon and experience.
+    public GoalRound? CreateFirstQuest(Job job) => CreateQuest([new QuestId(FirstQuests[job])]);
+
+    // The quests of the job itself give its skills and gear. Fishing needs more than a quest route for them.
+    public GoalRound? CreateOwnQuest(Job job) => job == Job.FSH
+        ? null
+        : CreateQuest([.. questRegistry.GetKnownClassJobQuests(job, includeRoleQuests: false).Select(x => x.QuestId)]);
+
+    // One that fails gets another try later and doesn't hold up the leveling.
+    private GoalRound? CreateQuest(List<ElementId> wanted) => quests.RoundFor(wanted) is { } round ? round with { IsTrial = true } : null;
 
     public GoalRound? CreateSet(Job job) => JobLeveling.LevelOf(job) == 0 || FindWeapon(job) is not { } weapon
         ? null
@@ -104,7 +113,7 @@ internal sealed class JobStart(
                 IsStep = true,
                 Proof = GoalRound.Need(() => JobLeveling.CurrentJob == next, _L("the job didn't change")),
             }
-            : quests.RoundFor([new QuestId(quest)]);
+            : CreateQuest([new QuestId(quest)]);
     }
 
     private int StartLevelOf(Job job) => dataManager.GetExcelSheet<ClassJob>().GetRowOrDefault((uint)job)?.StartingLevel ?? 1;

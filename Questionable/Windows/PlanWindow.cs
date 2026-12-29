@@ -197,7 +197,7 @@ internal sealed class PlanWindow : LWindow
             case EGoal.LevelJob:
                 DrawJob(goal, x => !CombatController.CantFight(x) || JobLeveling.IsGatherer(x) || x.IsCrafter() || x == Job.FSH,
                     _L("Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh.") + " " +
-                    _L("A group levels its lowest job first. Jobs without a gearset are unlocked and get one, as far as the story allows."), groups: true);
+                    _L("A group levels one combat job after the other, the furthest one first, then crafters and gatherers, the lowest one first. Jobs without a gearset are unlocked and get one, as far as the story allows."), groups: true);
                 break;
 
             case EGoal.Dungeon:
