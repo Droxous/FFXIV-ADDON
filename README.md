@@ -81,8 +81,10 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud turned on. **Tu
 
 1. Type `/xlsettings` in the game chat and open the **Experimental** tab.
 2. Under **Custom Plugin Repositories**, add this address, click **+**, then save:
-   `https://github.com/Droxous/FFXIV-ADDON/releases/latest/download/repo.json`
+   `https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json`
 3. Type `/xlplugins`, search for **Tireless** and install it.
+
+This is the link of [Aethervault](https://github.com/Droxous/Aethervault), which has all of my plugins. If you added Tireless's own link before, take it out, or Tireless shows up twice. If it no longer gets updates after that, uninstall it and install it again from the new link. Your settings stay, unless you choose to delete the plugin's data.
 
 ### From the zip file
 
