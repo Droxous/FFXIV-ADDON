@@ -17,7 +17,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Goal | What it does |
 |---|---|
 | Quests | Your priority quests, then the story, like the Start button |
-| Level a job | One job, or all of a role, all crafters, all gatherers or everything together, the lowest one first. Runs the best dungeon a job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. |
+| Level a job | One job, or all of a role, all crafters, all gatherers or everything together, the lowest one first. Unlocks jobs you don't have yet and makes their gear sets, as far as the story allows. Runs the best dungeon a job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. |
 | Dungeon | One dungeon with Duty Support, as often as you like, or until an item you want has dropped |
 | Weekly tomestones | The best dungeon at the highest level, until you have the week's limited tomestones |
 | FATEs | Travels between the zones for your level and joins FATEs |
@@ -165,6 +165,7 @@ These parts depend on things that can only be checked in the game:
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
 - **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
 - **Going on after a fight:** whether the next part of the quest starts by itself within a few seconds.
+- **Getting new jobs ready:** unlocking them, putting their first weapon on, making the gear set, and changing from the class to its job at level 30.
 - **Leveling several jobs in one goal:** changing between them, and going on when one of them gets nowhere.
 - **Unlock plans for one expansion:** whether every duty quest on the list can be done.
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.

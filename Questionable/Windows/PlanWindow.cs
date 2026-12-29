@@ -196,8 +196,8 @@ internal sealed class PlanWindow : LWindow
         {
             case EGoal.LevelJob:
                 DrawJob(goal, x => !CombatController.CantFight(x) || JobLeveling.IsGatherer(x) || x.IsCrafter() || x == Job.FSH,
-                    _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh.") + " " +
-                    _L("A group levels its lowest job first and leaves out jobs without a gearset."), groups: true);
+                    _L("Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh.") + " " +
+                    _L("A group levels its lowest job first. Jobs without a gearset are unlocked and get one, as far as the story allows."), groups: true);
                 break;
 
             case EGoal.Dungeon:
@@ -294,6 +294,12 @@ internal sealed class PlanWindow : LWindow
             foreach ((Job job, short level, short itemLevel) in _classJobUtils.GetJobGearSets(combatOnly: false)
                          .Where(x => fits(x.ClassJob)).DistinctBy(x => x.ClassJob))
                 if (ImGui.Selectable($"{job} ({_LF("level {0}", level)}, i{itemLevel})", goal.JobId == (uint)job))
+                    Set(() => (goal.JobId, goal.Jobs) = ((uint)job, EJobGroup.None));
+
+            if (!groups)
+                return;
+            foreach (Job job in JobStart.Missing(EJobGroup.All, _classJobUtils.GetJobGearSets(combatOnly: false).Select(x => x.ClassJob)))
+                if (ImGui.Selectable($"{job} ({_L("no gearset yet")})", goal.JobId == (uint)job))
                     Set(() => (goal.JobId, goal.Jobs) = ((uint)job, EJobGroup.None));
         }, help);
     }

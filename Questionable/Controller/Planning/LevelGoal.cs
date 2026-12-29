@@ -6,44 +6,82 @@ using PlanGoal = Questionable.Configuration.PlanGoal;
 namespace Questionable.Controller.Planning;
 
 [RegisterSingleton<IGoalRunner, LevelGoal>(Duplicate = DuplicateStrategy.Append)]
-internal sealed class LevelGoal(JobLeveling leveling, ClassJobUtils classJobUtils) : IGoalRunner
+internal sealed class LevelGoal(JobLeveling leveling, JobStart starts, ClassJobUtils classJobUtils) : IGoalRunner
 {
     private const int MaxTries = 2;
+    private const int MaxReasons = 3;
     private static readonly TimeSpan RestFor = TimeSpan.FromHours(1);
 
     // Jobs of a group that get nowhere, so that the others go on.
     private readonly Dictionary<Job, (int Fails, DateTime At)> _failed = [];
+    // Classes that couldn't become their job.
+    private readonly HashSet<Job> _noUpgrade = [];
 
     public EGoal Kind => EGoal.LevelJob;
 
-    public void Begin() => _failed.Clear();
+    public void Begin()
+    {
+        _failed.Clear();
+        _noUpgrade.Clear();
+    }
 
     public GoalCheck Check(PlanGoal goal)
     {
         if (goal.Jobs == EJobGroup.None)
-            return leveling.Check((Job)goal.JobId, goal.Level);
+        {
+            Job job = JobOf(goal);
+            return (HasSet(job) ? null : CheckStart(JobStart.BaseOf(job), goal.Level)) ?? leveling.Check(job, goal.Level);
+        }
 
         List<Job> jobs = [.. JobsOf(goal.Jobs)];
-        return jobs.Count == 0
-            ? GoalCheck.Blocked(_LF("No gearset found for {0}", JobGroups.NameOf(goal.Jobs)))
-            : Combine(jobs.Select(x => CheckJob(x, goal.Level)), _LF("{0}: level {1}. Jobs without a gearset are left out.", JobGroups.TitleOf(goal.Jobs), goal.Level));
+        return Combine(jobs.Select(x => CheckJob(x, goal.Level)).Concat(MissingOf(goal).Select(x => CheckStart(x, goal.Level)).OfType<GoalCheck>()),
+            _LF("{0} are at level {1}", JobGroups.TitleOf(goal.Jobs), goal.Level));
+    }
+
+    private List<Job> MissingOf(PlanGoal goal) => goal.Jobs == EJobGroup.None
+        ? JobOf(goal) is var job && HasSet(job) ? [] : [JobStart.BaseOf(job)]
+        : JobStart.Missing(goal.Jobs, JobsOf(goal.Jobs));
+
+    private bool HasSet(Job job) => job == JobLeveling.CurrentJob || classJobUtils.GetJobGearSets(combatOnly: false).Any(x => x.ClassJob == job);
+
+    // A class that got its job since the goal was made goes on as that job.
+    private Job JobOf(PlanGoal goal)
+    {
+        Job job = leveling.JobFor((Job)goal.JobId);
+        return HasSet(job) ? job : classJobUtils.GetJobGearSets(combatOnly: false).Select(x => x.ClassJob).Prepend(JobLeveling.CurrentJob)
+            .Where(x => JobStart.BaseOf(x) == JobStart.BaseOf(job)).DefaultIfEmpty(job).First();
+    }
+
+    private GoalCheck? CheckStart(Job job, int target)
+    {
+        GoalCheck? check = starts.Check(job, target);
+        return check?.State == GoalCheck.EState.Ready && RestsUntil(job) is { } until
+            ? GoalCheck.Blocked(_LF("Getting {0} ready failed, it gets another try later.", job), until)
+            : check;
     }
 
     public bool CannotWait(PlanGoal goal) => OceanBoat.IsDue(DateTime.UtcNow) && (goal.Jobs == EJobGroup.None
-        ? leveling.JobFor((Job)goal.JobId) == Job.FSH
+        ? JobOf(goal) == Job.FSH && HasSet(Job.FSH)
         : JobsOf(goal.Jobs).Contains(Job.FSH) && CheckJob(Job.FSH, goal.Level).State == GoalCheck.EState.Ready);
 
     public IEnumerable<uint> NextZones(PlanGoal goal) => goal.Jobs == EJobGroup.None
-        ? leveling.NextZones((Job)goal.JobId)
+        ? leveling.NextZones(JobOf(goal))
         : ReadyJobs(goal).Take(1).SelectMany(leveling.NextZones);
 
     public GoalRound? CreateRound(PlanGoal goal)
     {
-        if (goal.Jobs == EJobGroup.None)
-            return leveling.CreateRound((Job)goal.JobId);
+        List<Job> ready = goal.Jobs == EJobGroup.None ? [] : [.. ReadyJobs(goal)];
+        // The boat doesn't wait.
+        if (ready.FirstOrDefault() != Job.FSH && CreateStart(goal) is { } start)
+            return start;
 
-        foreach (Job job in ReadyJobs(goal).ToList())
+        if (goal.Jobs == EJobGroup.None)
+            return CreateUpgrade(JobOf(goal)) ?? leveling.CreateRound(JobOf(goal));
+
+        foreach (Job job in ready)
         {
+            if (CreateUpgrade(job) is { } upgrade)
+                return upgrade;
             if (leveling.CreateRound(job) is { } round)
                 return round with
                 {
@@ -59,6 +97,32 @@ internal sealed class LevelGoal(JobLeveling leveling, ClassJobUtils classJobUtil
 
         return null;
     }
+
+    // New jobs are the lowest ones of all.
+    private GoalRound? CreateStart(PlanGoal goal)
+    {
+        List<Job> missing = [.. MissingOf(goal).Where(x => CheckStart(x, goal.Level)?.State == GoalCheck.EState.Ready)];
+        if (missing.Count == 0)
+            return null;
+        if (starts.CreateQuest(missing) is { } quest)
+            return quest;
+
+        foreach (Job job in missing)
+            if (starts.CreateSet(job) is { } round)
+                return round with { Ended = ok => Note(job, ok, isStep: false, DateTime.Now) };
+        return null;
+    }
+
+    // It levels as the class when that doesn't work.
+    private GoalRound? CreateUpgrade(Job job) => _noUpgrade.Contains(job) || starts.CreateUpgrade(job) is not { } round ? null : round with
+    {
+        Ended = ok =>
+        {
+            round.Ended?.Invoke(ok);
+            if (!ok)
+                _noUpgrade.Add(job);
+        },
+    };
 
     private IEnumerable<Job> ReadyJobs(PlanGoal goal) => JobGroups.Order(
         JobsOf(goal.Jobs).Where(x => CheckJob(x, goal.Level).State == GoalCheck.EState.Ready).Select(x => (x, JobLeveling.LevelOf(x))), JobLeveling.CurrentJob);
@@ -83,7 +147,12 @@ internal sealed class LevelGoal(JobLeveling leveling, ClassJobUtils classJobUtil
                 all.Add(check);
         }
 
-        return all.Count == 0 ? GoalCheck.Done(done) : all.OrderByDescending(x => x.IsWait).ThenBy(x => x.Until ?? DateTime.MaxValue).First();
+        if (all.Count == 0)
+            return GoalCheck.Done(done);
+
+        GoalCheck first = all.OrderByDescending(x => x.IsWait).ThenBy(x => x.Until ?? DateTime.MaxValue).First();
+        // Each job can have a reason of its own.
+        return first.Until != null ? first : first with { Note = string.Join(" ", all.Select(x => x.Note).Distinct().Take(MaxReasons)) };
     }
 
     // Changing to the job proves nothing about leveling it.

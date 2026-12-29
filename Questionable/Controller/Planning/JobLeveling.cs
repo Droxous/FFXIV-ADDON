@@ -93,9 +93,9 @@ internal sealed class JobLeveling(
 
     public Job JobFor(Job wanted) => wanted == Job.ADV ? StartJob ?? CurrentJob : wanted;
 
-    public GoalCheck Check(Job wanted, int target)
+    // What it can't be leveled without, whether it's unlocked or not.
+    public GoalCheck? Lacks(Job job)
     {
-        Job job = JobFor(wanted);
         bool gathers = IsGatherer(job);
         bool crafts = job.IsCrafter();
         bool fishes = job == Job.FSH;
@@ -107,14 +107,22 @@ internal sealed class JobLeveling(
             return GoalCheck.Blocked(_L("Gathering needs the Gather & Chill plugin."));
         if (gathers && Inventory.FreeSlots() < GatherGoal.KeepFree)
             return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+        return null;
+    }
+
+    public GoalCheck Check(Job wanted, int target)
+    {
+        Job job = JobFor(wanted);
+        if (Lacks(job) is { } lacks)
+            return lacks;
 
         int level = LevelOf(job);
         if (level == 0)
             return GoalCheck.Blocked(_LF("{0} isn't unlocked yet.", job));
         if (level >= Math.Min(target, MaxLevel))
             return GoalCheck.Done(_LF("{0} is level {1}", job, level));
-        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: !gathers && !crafts && !fishes).Any(x => x.ClassJob == job)
-            ? (fishes ? boat.Check() : null) ?? GoalCheck.Ready
+        return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: false).Any(x => x.ClassJob == job)
+            ? (job == Job.FSH ? boat.Check() : null) ?? GoalCheck.Ready
             : GoalCheck.Blocked(_LF("No gearset found for {0}", job));
     }
 
