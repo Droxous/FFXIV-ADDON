@@ -17,7 +17,7 @@ internal static class QstTheme
     public static Vector4 TextMuted => Theme.Colors.Muted;
     public static Vector4 InputBg => Theme.Colors.Track;
     public static Vector4 Edge => Theme.Colors.PanelBorder;
-    public static Vector4 CardHovered => Theme.Choice == ThemeChoice.Punish ? Puni.PanelHover : WithAlpha(Text, 0.1f);
+    public static Vector4 CardHovered => WithAlpha(Text, 0.08f);
 
     public static Vector4 PanelDark => Theme.Colors.Track;
 
@@ -35,7 +35,7 @@ internal static class QstTheme
         {
             Theme.Push();
             bool ownLook = !Theme.UseDalamudTheme;
-            _styles = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(10, 9), ownLook)
+            _styles = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(12, 10), ownLook)
                 .Push(ImGuiStyleVar.ItemInnerSpacing, new Vector2(6, 4), ownLook)
                 .Push(ImGuiStyleVar.CellPadding, new Vector2(4, 4), ownLook);
         }

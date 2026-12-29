@@ -141,82 +141,51 @@ internal sealed partial class ActiveQuestComponent
 
     private void DrawCharacterRun()
     {
-        if (planner.Status is { } plan)
+        if (planner.Status is { } plan &&
+            QstWidgets.StatusStrip("Plan", plan, QstTheme.Accent, _L("Stop the plan and what it is doing.")))
+            planner.Cancel();
+
+        if (runKeeper.Status is { } waiting &&
+            QstWidgets.StatusStrip("Waiting", waiting, QstTheme.Amber, _L("Don't carry on by itself. The run stays stopped.")))
+            runKeeper.Cancel();
+
+        if (stopPolicy.EndingStatus is { } ending &&
+            QstWidgets.StatusStrip("Ending", ending, QstTheme.Amber,
+                _L("Cancel what is left after the run: travel, commands, logging out or the next character.")))
         {
-            if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
-                planner.Cancel();
-            if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(_L("Stop the plan and what it is doing."));
-            DrawStatusText(plan, QstTheme.Accent);
-        }
-
-        if (runKeeper.Status is { } waiting)
-        {
-            if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
-                runKeeper.Cancel();
-            if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(_L("Don't carry on by itself. The run stays stopped."));
-            DrawStatusText(waiting, QstTheme.Amber);
-        }
-
-        if (stopPolicy.EndingStatus is { } ending)
-        {
-            if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
-            {
-                stopPolicy.CancelEnding();
-                characterRun.Cancel();
-            }
-
-            if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(_L("Cancel what is left after the run: travel, commands, logging out or the next character."));
-            DrawStatusText(ending, QstTheme.Amber);
-        }
-
-        if (retainerPass.Status is { } pass)
-        {
-            if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
-                retainerPass.Cancel();
-            if (ImGui.IsItemHovered())
-                QstWidgets.Tooltip(_L("Don't log back in to this character or resume questing after AutoRetainer's pass. The pass itself keeps going."));
-            DrawStatusText(pass, QstTheme.Accent);
-        }
-
-        if (characterRun.Status is not { } status)
-            return;
-
-        if (ImGuiComponentsLocal.IconButton(FontAwesomeIcon.Times))
+            stopPolicy.CancelEnding();
             characterRun.Cancel();
-        if (ImGui.IsItemHovered())
-            QstWidgets.Tooltip(_L("Cancel the character list. Questing on the current character keeps going."));
-        DrawStatusText(status, QstTheme.Accent);
-    }
+        }
 
-    private static void DrawStatusText(string text, Vector4 color)
-    {
-        ImGui.SameLine();
-        using ImRaii.TextWrapDisposable wrap = ImRaii.TextWrapPos(0);
-        ImGui.TextColored(color, text);
+        if (retainerPass.Status is { } pass &&
+            QstWidgets.StatusStrip("Retainers", pass, QstTheme.Accent,
+                _L("Don't log back in to this character or resume questing after AutoRetainer's pass. The pass itself keeps going.")))
+            retainerPass.Cancel();
+
+        if (characterRun.Status is { } status &&
+            QstWidgets.StatusStrip("Characters", status, QstTheme.Accent,
+                _L("Cancel the character list. Questing on the current character keeps going.")))
+            characterRun.Cancel();
     }
 
     private void DrawCurrentQuest(QuestController.QuestProgress currentQuest, QuestController.ECurrentQuestType? currentQuestType, bool isMinimized)
     {
-        DrawQuestNames(currentQuest, currentQuestType, isMinimized);
         QuestProgressInfo? questWork = questFunctions.GetQuestProgressInfo(currentQuest.Quest.Id);
 
         try
         {
             QuestStep? currentStep = currentQuest.FindSequence()?.FindStep(currentQuest.Step);
+            using (QstWidgets.Card(highlighted: questController.IsWaitingOnPlayer))
+            {
+                DrawQuestNames(currentQuest, currentQuestType, isMinimized);
+                DrawStep(currentQuest, currentStep, isMinimized);
+            }
+
             DrawRunRow(currentQuest, currentStep, questWork);
             if (!isMinimized)
             {
                 DrawDebugButtons(currentQuest);
                 questStepsComponent.Draw(currentQuest);
-                ImGui.Spacing();
-            }
-
-            DrawStep(currentQuest, currentStep, isMinimized);
-            if (!isMinimized)
-            {
                 DrawDebugInfo(currentQuest, questWork);
                 DrawStopRows();
             }
@@ -235,19 +204,17 @@ internal sealed partial class ActiveQuestComponent
         bool needsPlayer = questController.IsWaitingOnPlayer;
         string comment = currentStep?.Comment ?? currentQuest.FindSequence()?.Comment ?? currentQuest.Quest.Root.Comment ?? string.Empty;
         (string state, bool busy) = StepState(currentStep);
-        if (isMinimized && !needsPlayer)
-        {
-            Genesis.Widgets.TextWrapped(state, busy ? QstTheme.Accent : QstTheme.TextMuted);
-            return;
-        }
-
-        using Genesis.Widgets.CardScope card = QstWidgets.Card(highlighted: needsPlayer);
+        QuestStepsComponent.DrawTrail(currentQuest, busy && !needsPlayer);
         if (needsPlayer)
             ImGui.TextColored(QstTheme.Accent, _L("Questionable needs you here"));
+        else
+            Genesis.Widgets.TextWrapped(state, busy ? QstTheme.Accent : QstTheme.TextMuted);
+        if (isMinimized && !needsPlayer)
+            return;
 
         string journal = questStepsComponent.JournalText(currentQuest);
         if (journal.Length > 0 && !(needsPlayer && comment.Length > 0))
-            ImGui.TextUnformatted(journal);
+            Genesis.Widgets.TextWrapped(journal, QstTheme.TextMuted);
         if (!string.IsNullOrWhiteSpace(comment))
             DrawComment(comment, needsPlayer ? QstTheme.Text : QstTheme.TextMuted);
 
@@ -257,8 +224,6 @@ internal sealed partial class ActiveQuestComponent
                 ? _L("Press Done when you've finished it.")
                 : _L("Questionable goes on by itself once it's done."));
         }
-        else
-            ImGui.TextColored(busy ? QstTheme.Accent : QstTheme.TextMuted, busy ? _LF("Now: {0}", state) : state);
     }
 
     private static void DrawComment(string comment, Vector4 textColor)
@@ -333,17 +298,19 @@ internal sealed partial class ActiveQuestComponent
 
     private void DrawNoQuest(bool isMinimized)
     {
-        float marksAt = ImGui.GetCursorPosX() + Genesis.Widgets.Available - ImGui.CalcTextSize(SeIconChar.Hydaelyn.ToIconString()).X;
-        Genesis.Widgets.Title(_L("Nothing to do"), Genesis.Theme.Colors.Accent.Heading);
-        ImGui.SameLine();
-        ImGui.SetCursorPosX(marksAt);
-        DrawPriorityCrystal(sameLine: false);
-
-        bool canStart = storyCatchUp.Enabled && questFunctions.LevelLockedMainScenario() != null;
-        if (IsActive || canStart)
+        using (QstWidgets.Card())
         {
+            float marksAt = ImGui.GetCursorPosX() + Genesis.Widgets.Available - ImGui.CalcTextSize(SeIconChar.Hydaelyn.ToIconString()).X;
+            Genesis.Widgets.Title(_L("Nothing to do"), Genesis.Theme.Colors.Accent.Heading);
+            ImGui.SameLine();
+            ImGui.SetCursorPosX(marksAt);
+            DrawPriorityCrystal(sameLine: false);
             DrawNoQuestReason(Genesis.Widgets.Available);
-            ImGui.Spacing();
+        }
+
+        bool hasButtons = IsActive || planner.OffersContinue || storyCatchUp.Enabled && questFunctions.LevelLockedMainScenario() != null;
+        if (hasButtons)
+        {
             if (IsActive)
             {
                 _lastActive = Environment.TickCount64;
@@ -354,9 +321,8 @@ internal sealed partial class ActiveQuestComponent
         }
         else
         {
-            float buttons = StuckWidth() + (quickAccessComponent.ShowsValidation ? ImGui.GetFrameHeight() : 0f) + ImGui.GetStyle().ItemSpacing.X * 2f;
             ImGui.AlignTextToFramePadding();
-            DrawNoQuestReason(Genesis.Widgets.Available - buttons);
+            DrawQuestCount();
         }
 
         DrawStuckButton(currentQuest: null);
@@ -366,6 +332,12 @@ internal sealed partial class ActiveQuestComponent
 
         DrawDebugButtons(currentQuest: null);
         DrawTrackedQuests(GetTrackedQuests());
+        if (hasButtons)
+            DrawQuestCount();
+    }
+
+    private void DrawQuestCount()
+    {
         ImGui.TextColored(questRegistry.Count < 500 ? QstTheme.Danger : QstTheme.TextMuted, _LF("{0} quests loaded", questRegistry.Count));
         if (ImGui.IsItemClicked())
         {

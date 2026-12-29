@@ -125,17 +125,24 @@ internal sealed class PlanWindow : LWindow
             PlanGoal goal = goals[i];
             int index = i;
             using var id = ImRaii.PushId(i);
-            using (QstWidgets.Card(highlighted: _planner.Current?.Goal == goal))
+            bool current = _planner.Current?.Goal == goal;
+            Vector2 stop = ImGui.GetCursorScreenPos();
+            float top = ImGui.GetCursorPosY();
+            ImGui.Indent(QstWidgets.StopGutter);
+            using (QstWidgets.Card(highlighted: current))
             {
                 bool enabled = goal.Enabled;
+                float buttons = ImGui.GetFrameHeight() * 4 + ImGui.GetStyle().ItemSpacing.X * 3;
+                float buttonsAt = ImGui.GetCursorPosX() + Genesis.Widgets.Available - buttons;
                 if (Genesis.Widgets.Check(GoalNames.Of(goal), ref enabled))
                 {
                     goal.Enabled = enabled;
                     Save();
                 }
 
-                float buttons = ImGui.GetFrameHeight() * 4 + ImGui.GetStyle().ItemSpacing.X * 3;
-                ImGui.SameLine(Math.Max(ImGui.GetCursorPosX(), ImGui.GetCursorPosX() + Genesis.Widgets.Available - buttons));
+                // SameLine(x) would add the card's own offset once more and push them out of it.
+                ImGui.SameLine();
+                ImGui.SetCursorPosX(buttonsAt);
                 if (QstWidgets.RailButton(FontAwesomeIcon.Cog, _L("Options"), enabled: HasOptions(goal.Kind)))
                     _open = _open == goal ? null : goal;
                 ImGui.SameLine();
@@ -156,6 +163,10 @@ internal sealed class PlanWindow : LWindow
                 if (_open == goal)
                     DrawGoalOptions(goal);
             }
+
+            ImGui.Unindent(QstWidgets.StopGutter);
+            bool done = _planner.Progress?.Entries.Any(x => x.Goal == goal && x.Finished) == true;
+            QstWidgets.DrawStop(stop, ImGui.GetCursorPosY() - top, i + 1, current, done, last: i == goals.Count - 1);
         }
 
         if (change == null)

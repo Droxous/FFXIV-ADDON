@@ -8,8 +8,8 @@ namespace Genesis;
 // Text, borders and controls are mixed from those, so nothing else gets picked by hand. See STYLE.md.
 public sealed record Trio(Vector4 Base, Vector4 Surface, Vector4 Accent)
 {
-    // The one palette for every plugin: kage means shadow, so two near-blacks and violet as the only light.
-    public static readonly Trio Kage = new(Rgb(0x0A, 0x0A, 0x0C), Rgb(0x1B, 0x1B, 0x1F), Rgb(0x9E, 0x73, 0xDF));
+    // Tireless runs through the night, so night blue, with the blue of an aetheryte as the only light.
+    public static readonly Trio Tireless = new(Rgb(0x0D, 0x13, 0x1D), Rgb(0x18, 0x21, 0x2F), Rgb(0x5B, 0xC4, 0xE8));
 
     public Look Look => Make();
 

@@ -1,24 +1,18 @@
 # Style
 
-**Kage** is the one palette for every plugin. The word means shadow: two near-black colors, and violet as the only light. A plugin gets it without any code, and does not call `Theme.SetLook` or `Theme.SetAccent`.
+Tireless runs through the night: a night blue, and the blue of an aetheryte as the only light. It started from Kage, the look of Questionable's plugins, and has its own colors and shapes.
 
-## The three themes
+What makes it Tireless:
 
-Every plugin lets the user choose: **Kage** (the default) or **Dalamud** (the user's Dalamud colors). A plugin can offer a third look, or leave it out.
+- **The trail.** Work is a way with stops: the steps of a quest (`QstWidgets.Trail`) and the goals of a plan (`QstWidgets.DrawStop`). Behind you is soft accent, the current stop is lit up, ahead is grey.
+- **The horizon.** A thin line of light under every title bar (`QstWidgets.Horizon`). It is the only gradient.
+- **Soft corners**, the same everywhere: `Theme.Corner`.
 
-```csharp
-Theme.Choice = config.Theme;      // when the plugin starts; config.Theme is a ThemeChoice
+## The two themes
 
-if (Widgets.ThemeDotsRight())     // at the top of the main window
-{
-    config.Theme = Theme.Choice;
-    config.Save();
-}
-```
+The user chooses between **Tireless** (the default) and **Dalamud** (the user's Dalamud colors), with the dots at the top of the settings. Saved choices of the older looks Kage and Punish show Tireless.
 
-The choice is a row of dots at the right edge, so the settings need no theme option. Whatever shares that line must leave `Widgets.ThemeDotsWidth` free. `Widgets.ThemeDots()` draws the same dots at the cursor.
-
-**Dalamud is plain ImGui.** Kage and a plugin's own look share the shapes below. The Dalamud theme pushes nothing: the user's own colors, spacing and corners, and ImGui's own headers, tick boxes, list rows and buttons. Only a highlighted card keeps its box. The widgets switch by themselves. A plugin that pushes its own spacing or row heights leaves that out when `Theme.UseDalamudTheme` is on.
+**Dalamud is plain ImGui.** It pushes nothing: the user's own colors, spacing and corners, and ImGui's own headers, tick boxes, list rows and buttons. Only a highlighted card keeps its box. The widgets switch by themselves. Code that pushes its own spacing or row heights leaves that out when `Theme.UseDalamudTheme` is on.
 
 Always take colors from `Theme.Colors`, never from a palette directly, or they won't follow the choice.
 
@@ -26,23 +20,21 @@ Always take colors from `Theme.Colors`, never from a palette directly, or they w
 
 | Share | Color | Hex | Where |
 |---|---|---|---|
-| about 60% | Base | `#0A0A0C` | window, title bar |
-| about 30% | Surface | `#1B1B1F` | cards, popups, table headers |
-| about 10% or less | Accent | `#9E73DF` | what is on, selected, or the one main action |
+| about 60% | Base | `#0D131D` | window, title bar |
+| about 30% | Surface | `#18212F` | cards, popups, table headers |
+| about 10% or less | Accent | `#5BC4E8` | what is on, selected, or the one main action |
 
 Text, borders, buttons and hovers are mixed from Surface and near-white in `Trio.cs`. Don't add a grey by hand: use `Theme.Colors`, or `Trio.Mix`.
 The shares are about visual weight, not measured pixels.
 
-## Every plugin its own center
-
-What makes a plugin feel finished is not the colors but a main view that no other plugin could have.
+## The main window
 
 1. **Start with the one thing only this plugin does**, and make that the window. Not a grid of cards with an icon, a title and a switch: that is what makes a window look generated.
 2. **State before settings.** Show what is going on now, then what can be changed.
 3. **Click a thing, get its details below.** One main button there.
-4. **Misty grey with a tick is done, the accent is now, dark is not yet.** Use `done: true` on `Widgets.Block`. `Theme.Warning` and `Theme.Danger` are the same in every plugin, and only for those two things. Warning turns yellow in a look with an orange accent.
+4. **`Theme.Warning` and `Theme.Danger`** are only for those two things.
 
-Text follows one rule, in every plugin:
+Text follows one rule:
 
 | Text | For |
 |---|---|
@@ -74,20 +66,19 @@ An on/off setting is one of two:
 
 ## Why these colors
 
-- **The mains are almost neutral.** That is what makes it a shadow, and it lets game icons keep their own colors.
-- **Violet is the only light.** It is easy to tell from warning and danger, also for color-blind users. It is kept deep: a pale, glowing purple on black is the usual generated look.
-- **No green for done.** It clashes with the violet. A grid full of misty grey blocks stays quiet, so the current one stands out.
-- **A plugin is recognised by its center, not by its color.** The colors say who made it.
+- **The mains are quiet.** Game icons keep their own colors on them.
+- **Aetheryte blue is the only light.** It is easy to tell from warning (orange) and danger (red), also for color-blind users.
+- **Green is only for running and verified.**
 
 ## Rules
 
 1. **The accent means something.** On, selected, progress, or the main button. Not titles, borders, idle icons or decoration.
 2. **One `PrimaryButton` per screen.** Everything else is a normal button.
-3. **Depth is a lighter shade**, not a shadow or a glow. No gradients.
-4. **A card is only for the details of what was clicked, or for a warning.** Settings, lists and numbers get a `Widgets.Section`: a title with a line. What is rarely needed goes in a `Widgets.FoldSection`, not under a `CollapsingHeader`. Never a card in a card, and not several under each other: one card with sections in it.
+3. **Depth is a lighter shade**, not a shadow. No gradients but the horizon.
+4. **A card is for the one thing that is going on, a goal, or a warning.** Settings, lists and numbers get a `Widgets.Section`: a title with a bar in the accent. What is rarely needed goes in a `Widgets.FoldSection`, not under a `CollapsingHeader`. Never a card in a card.
 5. **Hierarchy comes from `Text` and `Muted`** first. Explanations are muted, values are not.
 6. **Red is only for danger**, and never the only sign: the label says what happens.
-7. **One shape: the block.** Corners are 2 everywhere. Only the switch and the theme dots are round. No pills around text, no icon in a tile. `Widgets.Chip` is for a status on its own; in a row of a list the status is plain text. A theme only changes colors, except Dalamud.
+7. **One corner** for windows, cards, buttons and fields. Round are only stops, dots, the switch and the pill of a `Widgets.Chip`, which is for a status on its own; in a row of a list the status is plain text.
 8. **Spacing in steps of 4**, more between groups than inside them.
 9. **One icon set** (FontAwesome), only where it does a job: a menu that folds to icons, a tile, an icon button. Not in front of every row. No emoji.
 10. **Write what it does.** "Skip cutscenes", not "Enhance your experience". Sentence case.
@@ -96,5 +87,5 @@ An on/off setting is one of two:
 
 - Hue is the color itself, chroma how strong it is, lightness how bright. Keep both mains almost neutral, so only the accent is colorful.
 - Mixing happens in OKLab, where equal steps look equal. Plain RGB mixes turn muddy.
-- Check with `Trio.Contrast`: at least 4.5 for text, 3 for icons and controls. `Kage` passes everywhere. The violet is close to the limit as text on a card, so don't make it darker.
+- Check with `Trio.Contrast`: at least 4.5 for text, 3 for icons and controls. `TrioTests` does that for Tireless.
 - Hues here are OKLCH hues: red about 25, yellow 85, green 150, blue 250, purple 290.

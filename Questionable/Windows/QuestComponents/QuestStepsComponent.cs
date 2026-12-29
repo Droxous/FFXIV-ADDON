@@ -60,6 +60,13 @@ internal sealed class QuestStepsComponent(QuestGameData gameData, IDataManager d
             _showAll = !_showAll;
     }
 
+    public static void DrawTrail(QuestController.QuestProgress progress, bool busy)
+    {
+        (List<QuestStep> steps, int current) = Flatten(progress.Quest.Root.QuestSequence, progress.Sequence, progress.Step);
+        if (steps.Count > 0)
+            QstWidgets.Trail(steps.Count, current, busy);
+    }
+
     public static string Count(QuestController.QuestProgress progress)
     {
         (List<QuestStep> steps, int current) = Flatten(progress.Quest.Root.QuestSequence, progress.Sequence, progress.Step);

@@ -160,6 +160,8 @@ public abstract class LWindow(string windowName, ImGuiWindowFlags flags = ImGuiW
         using ImRaii.ColorDisposable text = ImRaii.PushColor(ImGuiCol.Text, QstTheme.Text);
 
         DrawContent();
+        if (!Flags.HasFlag(ImGuiWindowFlags.NoTitleBar))
+            QstWidgets.Horizon();
         DrawCredits();
     }
 

@@ -253,7 +253,7 @@ public sealed class QuestionablePlugin(
         _runtimeConfiguration = configuration;
         Configuration.InitializeRuntime(configuration);
         Genesis.Theme.Choice = configuration.General.SelectedTheme
-            ?? (configuration.General.UseDalamudTheme ? Genesis.ThemeChoice.Dalamud : Genesis.ThemeChoice.Punish);
+            ?? (configuration.General.UseDalamudTheme ? Genesis.ThemeChoice.Dalamud : Genesis.ThemeChoice.Kage);
         Genesis.Theme.LoadTitleFont(pluginInterface.UiBuilder);
         LocalizeShortcut.Initialize(configuration, dataManager, clientState);
 
