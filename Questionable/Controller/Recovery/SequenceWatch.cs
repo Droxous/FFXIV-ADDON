@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Recovery;
 
 // How long a quest has been at the same part, without the time it had good reasons to be.

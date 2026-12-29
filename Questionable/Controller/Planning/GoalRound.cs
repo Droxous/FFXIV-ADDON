@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Planning;
 
 // One piece of work for a goal: either tasks to queue, or a run to start.

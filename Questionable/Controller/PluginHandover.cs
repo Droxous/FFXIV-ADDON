@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller;
 
 // Turns one plugin off and then another on that answers the same calls.

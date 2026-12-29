@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Recovery;
 
 // Notices a fight in which the character just stands there, or hits something that can't be hurt.

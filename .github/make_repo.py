@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# Authored with LLM assistance, changes must be reviewed and owned by a human.
-# Initial version reviewed and owned by @Droxous
 """Turns the built plugin manifest into the custom repository file that Dalamud reads."""
 import json
 import sys

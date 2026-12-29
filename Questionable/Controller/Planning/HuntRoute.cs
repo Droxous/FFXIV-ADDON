@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Planning;
 
 // The places to look for one mark. It outlives the task, which starts anew after every fight.

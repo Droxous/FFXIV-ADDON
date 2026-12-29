@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Data;
 
 // Quests that unlock a levemete ask for one levequest of their own, which is in no list.

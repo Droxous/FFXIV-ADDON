@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Data;
 
 // The best move on a Mini Cactpot ticket: nine fields hold the numbers 1 to 9, four get opened, then one line pays by its sum.

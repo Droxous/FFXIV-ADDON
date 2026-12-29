@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 using Questionable.Controller.Planning;
 using Questionable.Model;
 using Questionable.Model.Questing;

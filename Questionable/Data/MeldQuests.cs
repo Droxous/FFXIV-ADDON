@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Data;
 
 // Class quests of crafters that want a crafted piece with materia in it. Their routes only say so in words.

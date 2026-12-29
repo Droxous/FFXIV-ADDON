@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Steps.Shared;
 
 // Items that only vendors in places the character can't get to yet sell. The game's data doesn't say where they are.

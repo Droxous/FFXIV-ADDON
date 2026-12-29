@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Planning;
 
 // Whether a goal can run now. Until: when a finished or waiting goal has something to do again.

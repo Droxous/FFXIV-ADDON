@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Recovery;
 
 // Notices a fighter who stays too far away. The combat plugin should walk, and only has weak attacks left when it doesn't.
