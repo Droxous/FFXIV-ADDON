@@ -8,7 +8,7 @@ using PlanGoal = Questionable.Configuration.PlanGoal;
 namespace Questionable.Controller.Planning;
 
 // Side quests one by one: a preset with everything needed before its quests, or whatever the player's level allows.
-[RegisterSingleton<IGoalRunner, SideQuestGoal>(Duplicate = DuplicateStrategy.Append)]
+[RegisterSingleton(Registration = RegistrationStrategy.SelfWithProxyFactory, Duplicate = DuplicateStrategy.Append)]
 internal sealed class SideQuestGoal(
     PriorityPresets presets,
     QuestData questData,
@@ -59,9 +59,18 @@ internal sealed class SideQuestGoal(
             : GoalCheck.Blocked(_LF("The other {0} quests need a higher level, the main story or you.", wanted.Count));
     }
 
-    public GoalRound? CreateRound(PlanGoal goal)
+    // The same for quests that another goal needs.
+    internal bool HasWork(List<ElementId> wanted) => Candidates(Open(wanted)).Any();
+
+    internal DateTime? RetryAt(List<ElementId> wanted) => NextRetry(Open(wanted).SelectMany(WithEarlier), DateTime.Now);
+
+    private List<ElementId> Open(List<ElementId> wanted) => [.. wanted.Where(x => !questFunctions.IsQuestComplete(x))];
+
+    public GoalRound? CreateRound(PlanGoal goal) => RoundFor(Wanted(goal));
+
+    internal GoalRound? RoundFor(List<ElementId> wanted)
     {
-        if (Pick(Candidates(Wanted(goal)), clientState.TerritoryType) is not { } pick || !questRegistry.TryGetQuest(pick.Id, out Quest? quest))
+        if (Pick(Candidates(Open(wanted)), clientState.TerritoryType) is not { } pick || !questRegistry.TryGetQuest(pick.Id, out Quest? quest))
             return null;
 
         Job current = JobLeveling.CurrentJob;
@@ -101,10 +110,27 @@ internal sealed class SideQuestGoal(
         !quest.IsMainScenarioQuest && !quest.IsRepeatable && !quest.IsSeasonalEvent && quest.AlliedSociety == EAlliedSociety.None;
 
     // The game offers a quest only to the jobs it is for, and most have fights.
-    private Job? JobFor(Quest quest) => questFunctions.IsQuestAccepted(quest.Id)
-        ? null
-        : PickJob(quest.Info.ClassJobs, quest.Info.Level, JobLeveling.CurrentJob, JobLeveling.LevelOf(JobLeveling.CurrentJob),
-            [.. classJobUtils.GetJobGearSets(combatOnly: false).Select(x => (x.ClassJob, (int)x.Level))]);
+    private Job? JobFor(Quest quest)
+    {
+        if (questFunctions.IsQuestAccepted(quest.Id))
+            return null;
+
+        Job current = JobLeveling.CurrentJob;
+        int level = JobLeveling.LevelOf(current);
+        List<(Job, int)> gearsets = [.. classJobUtils.GetJobGearSets(combatOnly: false).Select(x => (x.ClassJob, (int)x.Level))];
+        if (PickJob(quest.Info.ClassJobs, quest.Info.Level, current, level, gearsets) is { } job)
+            return job;
+
+        // Its route changes to the new job, so any other one will do for the way there.
+        return StartsJob(quest.FindSequence(0)?.Steps, x => Inventory.Count(x) > 0) && quest.Info.ClassJobs.Any(x => JobLeveling.LevelOf(x) >= quest.Info.Level)
+            ? PickJob([], quest.Info.Level, current, level, gearsets)
+            : null;
+    }
+
+    // The first quest of a class or job makes its gearset, so there can't be one yet.
+    internal static bool StartsJob(IReadOnlyList<QuestStep>? steps, Func<uint, bool> has) =>
+        steps?.Any(x => x.InteractionType is EInteractionType.CreateGearset or EInteractionType.UpdateGearset) == true &&
+        steps.Any(x => x is { InteractionType: EInteractionType.EquipItem, ItemId: { } weapon } && has(weapon));
 
     // Null: none of the player's jobs can take it.
     internal static Job? PickJob(IReadOnlyList<Job> questJobs, int level, Job current, int currentLevel, IReadOnlyList<(Job Job, int Level)> gearsets)

@@ -55,6 +55,21 @@ public sealed class SideQuestGoalTests
     }
 
     [Fact]
+    public void FirstJobQuest_NeedsItsWeapon()
+    {
+        QuestStep[] steps =
+        [
+            new() { InteractionType = EInteractionType.EquipItem, ItemId = 1601 },
+            new() { InteractionType = EInteractionType.CreateGearset },
+            new() { InteractionType = EInteractionType.AcceptQuest },
+        ];
+        Assert.True(SideQuestGoal.StartsJob(steps, x => x == 1601));
+        Assert.False(SideQuestGoal.StartsJob(steps, _ => false));
+        Assert.False(SideQuestGoal.StartsJob(steps[2..], _ => true));
+        Assert.False(SideQuestGoal.StartsJob(null, _ => true));
+    }
+
+    [Fact]
     public void Job_FitsQuestAndPrefersFighter()
     {
         (Job, int)[] gearsets = [(Job.CRP, 100), (Job.PLD, 60), (Job.WHM, 90)];
