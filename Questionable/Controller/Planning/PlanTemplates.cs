@@ -39,14 +39,14 @@ internal static class PlanTemplates
 
     public static IReadOnlyList<Template> All { get; } =
     [
-        new(ESection.Everything, _L("Everything in the game"), _L("The day's and week's duties first, then the story, all unlocks, job quests, every job and profession to 100, all side quests and the logs. It takes weeks. Turn on 'Start over when everything is done' in the options below, so that the daily goals come back each day."),
+        new(ESection.Everything, _L("Everything in the game"), _L("The day's and week's duties first, then the story, all unlocks, job quests, every job and profession to the level you pick, all side quests and the logs. It takes weeks. Turn on 'Start over when everything is done' in the options below, so that the daily goals come back each day."),
             () =>
             [
                 .. Daily(), .. Weekly(), new() { Kind = EGoal.Treasure }, new() { Kind = EGoal.Story },
                 Quests("DutyUnlocks"), Quests("JobUnlocks"), Quests("CustomDeliveries"), new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.HuntingLog },
                 .. JobQuests(), Level(EJobGroup.All), Quests(null), new() { Kind = EGoal.Sightseeing },
             ]),
-        new(ESection.Everything, _L("Level everything"), _L("The quests of all jobs and professions, and all of them to 100. Jobs without a gearset are left out."),
+        new(ESection.Everything, _L("Level everything"), _L("The quests of all jobs and professions, and all of them to the level you pick. Jobs without a gearset are left out."),
             () => [.. JobQuests(), Level(EJobGroup.All)]),
 
         new(ESection.Story, _L("Story overnight"), _L("Quests all night, and levels in dungeons whenever the story needs it. After the story come the dungeon unlocks."),
@@ -54,18 +54,18 @@ internal static class PlanTemplates
         new(ESection.Story, _L("Story and unlocks"), _L("The story, then whatever it opened up: dungeons, trials and raids, jobs and aetherytes."),
             () => [new() { Kind = EGoal.Story }, Quests("DutyUnlocks"), Quests("JobUnlocks"), new() { Kind = EGoal.Aetherytes }]),
 
-        new(ESection.CombatJobs, _L("Level up"), _L("Levels your current job to 100 in dungeons and FATEs."),
+        new(ESection.CombatJobs, _L("Level up"), _L("Levels your current job in dungeons and FATEs."),
             () => [new() { Kind = EGoal.LevelJob }]),
-        new(ESection.CombatJobs, _L("All combat jobs"), _L("Their job quests, and all of them to 100, the lowest one first. Jobs without a gearset are left out."),
+        new(ESection.CombatJobs, _L("All combat jobs"), _L("Their job quests, and all of them to the level you pick, the lowest one first. Jobs without a gearset are left out."),
             () => [Quests(PriorityPresets.FighterQuestsKey), Level(EJobGroup.Fighters)]),
         .. new[] { EJobGroup.Tanks, EJobGroup.Healers, EJobGroup.Melee, EJobGroup.Ranged, EJobGroup.Casters }.Select(x => new Template(ESection.CombatJobs, JobGroups.TitleOf(x),
-            _L("All of them to 100, the lowest one first. Jobs without a gearset are left out."), () => [Level(x)])),
+            _L("All of them to the level you pick, the lowest one first. Jobs without a gearset are left out."), () => [Level(x)])),
 
-        new(ESection.Professions, _L("All professions"), _L("The quests of all crafters and gatherers, and all of them to 100, the lowest one first. Those without a gearset are left out."),
+        new(ESection.Professions, _L("All professions"), _L("The quests of all crafters and gatherers, and all of them to the level you pick, the lowest one first. Those without a gearset are left out."),
             () => [Quests(PriorityPresets.CrafterQuestsKey), Quests(PriorityPresets.GathererQuestsKey), Level(EJobGroup.Professions)]),
-        new(ESection.Professions, _L("All crafters"), _L("Their quests, and all of them to 100 by crafting. Buys and gathers the materials."),
+        new(ESection.Professions, _L("All crafters"), _L("Their quests, and all of them to the level you pick by crafting. Buys and gathers the materials."),
             () => [Quests(PriorityPresets.CrafterQuestsKey), Level(EJobGroup.Crafters)]),
-        new(ESection.Professions, _L("All gatherers"), _L("Their quests, and all of them to 100. Miner and Botanist gather, and Fisher takes the ocean fishing boat every two hours."),
+        new(ESection.Professions, _L("All gatherers"), _L("Their quests, and all of them to the level you pick. Miner and Botanist gather, and Fisher takes the ocean fishing boat every two hours."),
             () => [Quests(PriorityPresets.GathererQuestsKey), Level(EJobGroup.Gatherers)]),
 
         new(ESection.Unlock, _L("Unlock everything"), _L("One expansion after the other: dungeons, trials and raids, aether currents for flying, aetherytes, jobs and Custom Deliveries. Then Grand Company ranks with their hunting logs."),

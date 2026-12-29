@@ -26,6 +26,8 @@ internal sealed class PlanWindow : LWindow
     private readonly PluginConfigComponent _plugins;
     private PlanGoal? _open;
     private string _search = string.Empty;
+    private int _ownHighest;
+    private int _levelTo;
     private List<uint> _food = [];
     private List<(uint ItemId, string Name)>? _crafts;
     private List<(uint ItemId, string Name)>? _drops;
@@ -146,6 +148,8 @@ internal sealed class PlanWindow : LWindow
                 if (QstWidgets.RailButton(FontAwesomeIcon.Trash, _L("Remove")))
                     change = () => goals.RemoveAt(index);
 
+                if (goal.Kind == EGoal.LevelJob)
+                    DrawLevel(goal);
                 DrawState(goal);
                 if (goal.Enabled)
                     _plugins.DrawMissing(goal);
@@ -194,9 +198,6 @@ internal sealed class PlanWindow : LWindow
                 DrawJob(goal, x => !CombatController.CantFight(x) || JobLeveling.IsGatherer(x) || x.IsCrafter() || x == Job.FSH,
                     _L("Jobs are listed when they have a gearset. Crafters need Artisan, Miner and Botanist need Gather & Chill, and Fisher needs Feesh.") + " " +
                     _L("A group levels its lowest job first and leaves out jobs without a gearset."), groups: true);
-                int level = goal.Level;
-                if (Genesis.Widgets.NumberRow(_L("Up to level"), ref level, 2, 100))
-                    (goal.Level, changed) = (level, true);
                 break;
 
             case EGoal.Dungeon:
@@ -268,6 +269,13 @@ internal sealed class PlanWindow : LWindow
             (goal.Minutes, changed) = (minutes, true);
         if (changed)
             Save();
+    }
+
+    private void DrawLevel(PlanGoal goal)
+    {
+        int level = goal.Level;
+        if (Genesis.Widgets.NumberRow(_L("Up to level"), ref level, 2, 100, help: _L("Jobs that are there already are left alone. Add more goals of this kind for jobs that should stop at another level.")))
+            Set(() => goal.Level = level);
     }
 
     private void DrawFighter(PlanGoal goal) => DrawJob(goal, x => !CombatController.CantFight(x), _L("Jobs are listed when they have a gearset."));
@@ -527,7 +535,11 @@ internal sealed class PlanWindow : LWindow
             ImGui.OpenPopup("AddGoal");
         ImGui.SameLine();
         if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Magic, _L("Ready-made plans")))
+        {
+            FindOwnHighest();
             ImGui.OpenPopup("PlanTemplates");
+        }
+
         DrawTemplates();
 
         using ImRaii.PopupDisposable popup = ImRaii.Popup("AddGoal");
@@ -539,7 +551,8 @@ internal sealed class PlanWindow : LWindow
             if (ImGui.Selectable(GoalNames.Of(kind)))
                 Set(() =>
                 {
-                    PlanGoal goal = new() { Kind = kind, Count = kind is EGoal.Dungeon or EGoal.Command or EGoal.OceanFishing ? 1 : 0 };
+                    FindOwnHighest();
+                    PlanGoal goal = new() { Kind = kind, Level = _levelTo, Count = kind is EGoal.Dungeon or EGoal.Command or EGoal.OceanFishing ? 1 : 0 };
                     _configuration.Plan.Goals.Add(goal);
                     if (HasOptions(kind))
                         _open = goal;
@@ -549,12 +562,38 @@ internal sealed class PlanWindow : LWindow
         }
     }
 
+    private void FindOwnHighest()
+    {
+        int highest = _classJobUtils.GetJobGearSets(combatOnly: false).Select(x => (int)x.Level).DefaultIfEmpty().Max();
+        // What was picked before stays, until there's a new highest level.
+        if (_levelTo == 0 || highest != _ownHighest)
+            _levelTo = LevelTargets.Suggest(highest);
+        _ownHighest = highest;
+    }
+
+    private void DrawLevelChoice()
+    {
+        ImGui.TextDisabled(_L("Plans that level jobs go up to level"));
+        foreach (int level in LevelTargets.Choices(_ownHighest))
+        {
+            if (Genesis.Widgets.ChoiceButton(level.ToString(CultureInfo.CurrentCulture), level == _levelTo, QstTheme.Text))
+                _levelTo = level;
+            if (level == _ownHighest && ImGui.IsItemHovered())
+                QstWidgets.Tooltip(_L("Your highest job. The others catch up with it."));
+            ImGui.SameLine();
+        }
+
+        ImGui.NewLine();
+        ImGui.Separator();
+    }
+
     private void DrawTemplates()
     {
         using ImRaii.PopupDisposable popup = ImRaii.Popup("PlanTemplates");
         if (!popup)
             return;
 
+        DrawLevelChoice();
         ImGui.TextDisabled(_L("Added below your goals"));
         foreach (PlanTemplates.ESection section in Enum.GetValues<PlanTemplates.ESection>())
         {
@@ -591,6 +630,7 @@ internal sealed class PlanWindow : LWindow
     // Collectables and levequests are done on one job, so the best one of the group is picked.
     private List<PlanGoal> FillJobs(List<PlanGoal> goals)
     {
+        LevelTargets.Apply(goals, _levelTo);
         foreach (PlanGoal goal in goals.Where(x => x.Kind != EGoal.LevelJob && x.Jobs != EJobGroup.None))
         {
             goal.JobId = _classJobUtils.GetJobGearSets(combatOnly: false).Where(x => JobGroups.Includes(goal.Jobs, x.ClassJob))
