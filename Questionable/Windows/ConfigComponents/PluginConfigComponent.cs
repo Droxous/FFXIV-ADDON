@@ -67,12 +67,13 @@ internal sealed class PluginConfigComponent
 
     private static readonly IReadOnlyList<PluginInfo> RequiredPlugins =
     [
-        new("MappingTheRealm",
-            "MappingTheRealm",
+        new(Brand.Navigation,
+            Brand.NavigationPlugin,
             _L("Moving to quest objectives, in any zone"),
-            new("https://github.com/PunishXIV/MappingTheRealm"),
-            new(PunishRepositoryUrl),
-            MirrorUrls: PunishMirrors),
+            new("https://github.com/Droxous/FFXIV-NAV"),
+            new("https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json"),
+            Brand.NavigationCommand,
+            MirrorUrls: ["https://github.com/Droxous/FFXIV-NAV/releases/latest/download/repo.json"]),
         new("TextAdvance",
             "TextAdvance",
             _L("Accepting and turning in quests, skipping dialogue"),
@@ -411,10 +412,11 @@ internal sealed class PluginConfigComponent
     private bool HasMissingRequiredPlugins()
         => RequiredWithCombat().Any(plugin => !IsThere(plugin));
 
-    // A fork of MappingTheRealm has another name, but answers the same calls.
+    // While it fishes, the original stands in for Tireless Navigation.
     private bool IsThere(PluginInfo plugin) =>
         FindInstalledPlugin(plugin, requireLoaded: true) != null ||
-        plugin.InternalName == PluginAdvice.Navigation && mappingTheRealm.IsReady();
+        plugin.InternalName == Brand.NavigationPlugin && NavigationSwap.HasNavigation(_pluginInterface.InstalledPlugins, _configuration) &&
+        mappingTheRealm.IsReady();
 
     private bool IsCombatPluginReady()
     {
@@ -651,7 +653,7 @@ internal sealed class PluginConfigComponent
         IExposedPlugin? installedPlugin = null;
         foreach (IExposedPlugin plugin in installedPlugins)
         {
-            if (!IsSamePlugin(plugin.InternalName, internalName))
+            if (!string.Equals(plugin.InternalName, internalName, StringComparison.OrdinalIgnoreCase))
                 continue;
 
             if (plugin.IsLoaded)
@@ -663,16 +665,9 @@ internal sealed class PluginConfigComponent
         return requireLoaded ? null : installedPlugin;
     }
 
-    // Tireless Navigation is a fork of MappingTheRealm that answers the same calls.
-    internal const string NavigationFork = "TirelessNavigation";
-
-    private static bool IsSamePlugin(string installed, string wanted)
-        => string.Equals(installed, wanted, StringComparison.OrdinalIgnoreCase) ||
-           wanted == "MappingTheRealm" && string.Equals(installed, NavigationFork, StringComparison.OrdinalIgnoreCase);
-
     private bool IsPluginPresent(string internalName)
     {
-        if (_pluginInterface.InstalledPlugins.Any(plugin => IsSamePlugin(plugin.InternalName, internalName)))
+        if (_pluginInterface.InstalledPlugins.Any(plugin => string.Equals(plugin.InternalName, internalName, StringComparison.OrdinalIgnoreCase)))
             return true;
 
         try

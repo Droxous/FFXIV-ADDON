@@ -15,22 +15,20 @@ public sealed class PluginAdviceTests
     [Fact]
     public void OldNavigation_SaysUpdate()
     {
-        Assert.Single(PluginAdvice.ForNavigation(new(2, 0, 0, 4), settings: null));
-        Assert.Empty(PluginAdvice.ForNavigation(new(2, 1, 0, 0), settings: null));
+        Assert.Single(PluginAdvice.ForNavigation(new(2, 1, 0, 0), settings: null));
+        Assert.Empty(PluginAdvice.ForNavigation(new(2, 2, 0, 0), settings: null));
     }
 
     [Fact]
-    public void Fork_IsNamedAndChecked()
+    public void Advice_NamesNavigation()
     {
         const string off = """{"Payload":{"StopOnStuck":true,"RetryOnStuck":false}}""";
-        Assert.Empty(PluginAdvice.ForNavigation(new(2, 2, 0, 0), settings: null, fork: true));
-        Assert.Single(PluginAdvice.ForNavigation(new(2, 1, 0, 0), settings: null, fork: true));
-        string advice = Assert.Single(PluginAdvice.ForNavigation(new(2, 2, 0, 0), off, fork: true));
+        string advice = Assert.Single(PluginAdvice.ForNavigation(new(2, 2, 0, 0), off));
         Assert.StartsWith("Tireless Navigation", advice, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void LoadedFork_ReadsItsOwnFile()
+    public void Navigation_ReadsItsOwnFile()
     {
         DirectoryInfo folder = Directory.CreateTempSubdirectory();
         try
@@ -41,7 +39,7 @@ public sealed class PluginAdviceTests
             IExposedPlugin fork = Substitute.For<IExposedPlugin>();
             fork.InternalName.Returns("TirelessNavigation");
             fork.IsLoaded.Returns(true);
-            fork.Version.Returns(PluginAdvice.GoodFork);
+            fork.Version.Returns(PluginAdvice.GoodNavigation);
             IDalamudPluginInterface plugins = Substitute.For<IDalamudPluginInterface>();
             plugins.InstalledPlugins.Returns([fork]);
             plugins.ConfigFile.Returns(new FileInfo(Path.Combine(folder.FullName, "Tireless.json")));

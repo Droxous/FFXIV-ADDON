@@ -127,7 +127,7 @@ internal static class TroubleshootingReport
 
     internal static string TravelSettings(string json)
     {
-        StringBuilder text = new("MappingTheRealm travel settings\n");
+        StringBuilder text = new("Tireless Navigation travel settings\n");
         JObject settings = JObject.Parse(json);
         foreach (string row in TravelRows)
         {

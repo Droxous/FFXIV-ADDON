@@ -247,7 +247,7 @@ internal static class Travel
                 logger.LogInformation("Walking behind {Leader}", Task.Leader);
 
             if (!mappingTheRealm.IsReady())
-                throw NeedsPlayerException.PluginMissing("MappingTheRealm", _LE("travel between zones"));
+                throw NeedsPlayerException.PluginMissing(Brand.Navigation, _LE("travel between zones"));
 
             // A route from a stopped run can still be moving.
             mappingTheRealm.Stop();
@@ -674,7 +674,7 @@ internal static class Travel
                     _walkFails = 0;
                 if (++_walkFails >= 3)
                     throw new TaskException(_LE("MappingTheRealm couldn't walk behind the NPC: {0}", reason));
-                logger.LogWarning("MappingTheRealm couldn't walk behind {Leader}, trying again: {Reason}", Task.Leader, reason);
+                logger.LogWarning("Tireless Navigation couldn't walk behind {Leader}, trying again: {Reason}", Task.Leader, reason);
             }
 
             (float Min, float Max) range = FollowRange(resting, Task.KeepBehind);
@@ -881,7 +881,7 @@ internal static class Travel
             if (_route is { IsFaulted: true } byId && UseId && Task.Position != null &&
                 MappingTheRealmIpc.FailureCode(byId.Exception) == MappingTheRealmIpc.UnknownLocation)
             {
-                logger.LogInformation("MappingTheRealm couldn't route to {DataId} ({Reason}), trying the step's position",
+                logger.LogInformation("Tireless Navigation couldn't route to {DataId} ({Reason}), trying the step's position",
                     Task.DataId, byId.Exception!.GetBaseException().Message);
                 _byPosition = true;
                 Restart(TimeSpan.Zero);
@@ -1028,7 +1028,7 @@ internal static class Travel
             float across = Vector2.Distance(new(here.X, here.Z), new(goal.X, goal.Z));
             float height = MathF.Abs(here.Y - goal.Y);
             if (height > 5 || across > 10)
-                logger.LogWarning("MappingTheRealm finished {Across:F1} y across and {Height:F1} y above/below the target", across, height);
+                logger.LogWarning("Tireless Navigation finished {Across:F1} y across and {Height:F1} y above/below the target", across, height);
         }
 
         public string? GetDebugState() =>

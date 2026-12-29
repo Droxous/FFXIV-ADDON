@@ -97,13 +97,13 @@ internal sealed class QuickAccessComponent
             Reload?.Invoke(this, EventArgs.Empty);
 
         bool ctrl = ImGui.IsKeyDown(ImGuiKey.ModCtrl);
-        bool isNavmeshAvailable = commandManager.Commands.ContainsKey("/mtr");
+        bool isNavmeshAvailable = commandManager.Commands.ContainsKey(Brand.NavigationCommand);
         if (DrawMenuItem(_L("Rebuild navmesh (hold Ctrl)"),
                 isNavmeshAvailable
                     ? _L("Hold CTRL to enable this button. Rebuilding the navmesh will take some time.")
                     : _L("MappingTheRealm is not available. Please install it first."),
                 isNavmeshAvailable && ctrl))
-            commandManager.ProcessCommand("/mtr rebuild");
+            commandManager.ProcessCommand($"{Brand.NavigationCommand} rebuild");
 
         bool isBossModAvailable = commandManager.Commands.ContainsKey("/vbm");
         if (DrawMenuItem(_L("Clear Boss Mod maps (hold Ctrl)"),
@@ -253,9 +253,9 @@ internal sealed class QuickAccessComponent
             AddText(zip, "dalamud-questionable.log", TroubleshootingReport.LogText(entries, privateTexts));
             AddText(zip, "questionable-recent.log", TroubleshootingReport.LogText(recentLog.GetLines(), privateTexts));
             if (travel != null)
-                AddText(zip, "mappingtherealm-settings.txt", travel);
+                AddText(zip, "navigation-settings.txt", travel);
             if (FailedRoutes(privateTexts) is { } routes)
-                AddText(zip, "mappingtherealm-failed-routes.txt", routes);
+                AddText(zip, "navigation-failed-routes.txt", routes);
         }
 
         return (folder, file);
@@ -269,7 +269,7 @@ internal sealed class QuickAccessComponent
         }
         catch (Exception e)
         {
-            Svc.Log.Warning(e, "Couldn't read MappingTheRealm's settings for the troubleshooting zip");
+            Svc.Log.Warning(e, "Couldn't read Tireless Navigation's settings for the troubleshooting zip");
             return null;
         }
     }
@@ -278,9 +278,7 @@ internal sealed class QuickAccessComponent
     {
         try
         {
-            string navigation = PluginConfigComponent.FindInstalledPlugin(pluginInterface.InstalledPlugins, "MappingTheRealm",
-                requireLoaded: false)?.InternalName ?? "MappingTheRealm";
-            DirectoryInfo folder = new(Path.Combine(pluginInterface.ConfigDirectory.Parent?.FullName ?? "", navigation, "failures"));
+            DirectoryInfo folder = new(Path.Combine(pluginInterface.ConfigDirectory.Parent?.FullName ?? "", Brand.NavigationPlugin, "failures"));
             return folder.Exists
                 ? TroubleshootingReport.FailedRoutes(folder.GetFiles("route-*.txt").OrderByDescending(x => x.Name, StringComparer.Ordinal)
                     .Select(x => ReadShared(x.FullName)), privateTexts)
@@ -288,7 +286,7 @@ internal sealed class QuickAccessComponent
         }
         catch (Exception e)
         {
-            Svc.Log.Warning(e, "Couldn't read MappingTheRealm's failed routes for the troubleshooting zip");
+            Svc.Log.Warning(e, "Couldn't read Tireless Navigation's failed routes for the troubleshooting zip");
             return null;
         }
     }
@@ -326,11 +324,11 @@ internal sealed class QuickAccessComponent
             $"State: {questController.AutomationType}, {(questController.IsRunning ? "running" : "idle")} | task: {questController.ToStatString()} | status: {questController.DebugState ?? "-"} | executor: {questController.CurrentTaskState ?? "-"}{(questController.HasExternalOperation ? " | plugin operation active" : "")}",
             player == null ? "Character: not logged in" : string.Create(CultureInfo.InvariantCulture, $"Character: {player.ClassJob.Value.Abbreviation} {player.Level} | {TerritoryData.GetNameAndId(clientState.TerritoryType)} | {player.Position.ToInternalString()} | target {targetManager.Target?.BaseId.ToString(CultureInfo.InvariantCulture) ?? "none"} | flags: {DescribeConditions()}"),
             DescribePlugins(),
-            $"MappingTheRealm: {mappingTheRealm.GetStatus() ?? "-"}{(mappingTheRealm.WaitsForOthers() ? $" (another caller's route: {mappingTheRealm.WaitingText()})" : "")}",
+            $"Tireless Navigation: {mappingTheRealm.GetStatus() ?? "-"}{(mappingTheRealm.WaitsForOthers() ? $" (another caller's route: {mappingTheRealm.WaitingText()})" : "")}",
             TroubleshootingReport.DescribeFailure(movementController.LastFailure, DateTimeOffset.UtcNow,
                 progress?.Quest.Id.ToString()),
             mappingTheRealm.GetLastFailure() is { Code.Length: > 0 } failure
-                ? $"MappingTheRealm's last failure: {failure.Code} | {failure.Message}"
+                ? $"Tireless Navigation's last failure: {failure.Code} | {failure.Message}"
                 : null,
         ];
 

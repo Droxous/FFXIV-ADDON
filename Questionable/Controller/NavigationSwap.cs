@@ -3,7 +3,6 @@
 using Questionable.Controller.Recovery;
 using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Shared;
-using Questionable.Windows.ConfigComponents;
 
 namespace Questionable.Controller;
 
@@ -12,7 +11,7 @@ namespace Questionable.Controller;
 internal sealed class NavigationSwap : IDisposable
 {
     internal const string Original = "MappingTheRealm";
-    internal const string Fork = PluginConfigComponent.NavigationFork;
+    internal const string Fork = Brand.NavigationPlugin;
     private const string WahTools = "WahTools";
     private static readonly TimeSpan GiveBackAfter = TimeSpan.FromSeconds(30);
     // Whoever asked may be gone by the time it's switched back.
@@ -53,13 +52,19 @@ internal sealed class NavigationSwap : IDisposable
     }
 
     // Turned on and off for this game session only, so a reload still owes the switch back.
-    private bool IsSwapped => _configuration.NavigationSwappedIn == Environment.ProcessId;
+    private bool IsSwapped => IsSwappedIn(_configuration);
+
+    private static bool IsSwappedIn(Configuration configuration) => configuration.NavigationSwappedIn == Environment.ProcessId;
+
+    // The original only counts while it fishes.
+    internal static bool HasNavigation(IEnumerable<IExposedPlugin> plugins, Configuration configuration) =>
+        IsSwappedIn(configuration) || plugins.Any(x => x.InternalName == Fork && x.IsLoaded);
 
     // Feesh can't walk, and nothing can be done about it from here.
     public bool LacksOriginal => IsLoaded(WahTools) && IsLoaded(Fork) && !IsInstalled(Original);
 
     internal static LocalText LacksOriginalText =>
-        _LE("WahTools doesn't walk with Tireless Navigation. Install MappingTheRealm too and turn it off in the plugin installer; Questionable switches to it while fishing.");
+        _LE("WahTools doesn't walk with Tireless Navigation. Install the original MappingTheRealm too and turn it off in the plugin installer; Questionable switches to it while fishing.");
 
     // Asked again until it says yes.
     public bool IsReadyToFish()
@@ -70,12 +75,12 @@ internal sealed class NavigationSwap : IDisposable
         DateTime? failedAt = _failedAt;
         _failedAt = null;
         if (DateTime.Now - failedAt < FailureKept)
-            throw new TaskException(_LE("Couldn't switch to MappingTheRealm for fishing. Check that both navigation plugins load, and that neither is in several collections."));
+            throw new TaskException(_LE("Couldn't switch to the original MappingTheRealm for fishing. Check that both navigation plugins load, and that neither is in several collections."));
 
         if (!NeedsOriginal(IsLoaded(WahTools), IsLoaded(Fork), IsInstalled(Original), IsLoaded(Original)))
             return true;
 
-        _chatGui.Print(_L("Switching to MappingTheRealm while fishing, because WahTools doesn't walk with Tireless Navigation. It's switched back afterwards."),
+        _chatGui.Print(_L("Switching to the original MappingTheRealm while fishing, because WahTools doesn't walk with Tireless Navigation. It's switched back afterwards."),
             CommandHandler.MessageTag, CommandHandler.TagColor);
         Remember(Environment.ProcessId);
         Begin(Fork, Original);

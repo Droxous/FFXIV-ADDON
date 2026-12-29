@@ -34,9 +34,17 @@ internal sealed class QuestStarter(
 
     public bool CanStartQuest(string label)
     {
+        if (!NavigationSwap.HasNavigation(pluginInterface.InstalledPlugins, configuration))
+        {
+            logger.LogWarning("Quest start {Label} blocked: Tireless Navigation isn't loaded", label);
+            chatGui.PrintError(NeedsPlayerException.PluginMissingText(Brand.Navigation, _LE("travel between zones")).Shown,
+                CommandHandler.MessageTag, CommandHandler.TagColor);
+            return false;
+        }
+
         if (mappingTheRealm.IsOutdated())
         {
-            logger.LogWarning("Quest start {Label} blocked: MappingTheRealm is too old", label);
+            logger.LogWarning("Quest start {Label} blocked: Tireless Navigation is too old", label);
             chatGui.PrintError(_L("Your MappingTheRealm is too old. Update it to 2.0 or newer in the plugin installer, then start Questionable again."),
                 CommandHandler.MessageTag, CommandHandler.TagColor);
             return false;
@@ -83,7 +91,7 @@ internal sealed class QuestStarter(
         bool off = mappingTheRealm.AreJumpsOff();
         if (off && !_warnedJumpsOff)
         {
-            logger.LogWarning("MappingTheRealm's jumps and drops are off");
+            logger.LogWarning("Tireless Navigation's jumps and drops are off");
             chatGui.PrintError(_L("'Jumps and drops' is off in MappingTheRealm, so some quests can't reach their target. Turn it on in its settings, or type /mtr groundjumps on."),
                 CommandHandler.MessageTag, CommandHandler.TagColor);
         }

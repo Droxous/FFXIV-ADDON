@@ -1,7 +1,6 @@
 // Authored with LLM assistance, changes must be reviewed and owned by a human.
 // Initial version reviewed and owned by @Droxous
 using System.Text.Json;
-using Questionable.Windows.ConfigComponents;
 
 namespace Questionable.External;
 
@@ -11,12 +10,10 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
 {
     internal sealed record Advice(string Plugin, string Text);
 
-    internal const string Navigation = "MappingTheRealm";
+    internal const string Navigation = Brand.NavigationPlugin;
     internal const string Shopper = "Knightshopper";
-    // Keeps farther away from corners and tries a second way around when it's caught on one.
-    internal static readonly Version GoodNavigation = new(2, 0, 0, 5);
-    // Also frees itself in the air and under water.
-    internal static readonly Version GoodFork = new(2, 2, 0, 0);
+    // Frees itself on the ground, in the air and under water.
+    internal static readonly Version GoodNavigation = new(2, 2, 0, 0);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
 
     private DateTime _nextCheck;
@@ -33,12 +30,8 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
 
         _nextCheck = now + CheckEvery;
         List<Advice> found = [];
-        foreach (string navigation in (string[])[Navigation, PluginConfigComponent.NavigationFork])
-        {
-            if (VersionOf(navigation) is { } version)
-                found.AddRange(ForNavigation(version, Read(Path.Combine(navigation, "Navigation", "config.json")),
-                    navigation != Navigation).Select(x => new Advice(Navigation, x)));
-        }
+        if (VersionOf(Navigation) is { } version)
+            found.AddRange(ForNavigation(version, Read(Path.Combine(Navigation, "Navigation", "config.json"))).Select(x => new Advice(Navigation, x)));
 
         if (VersionOf(Shopper) != null && (ShopperRefused || !MayAsk(Read($"{Shopper}.json"))))
             found.Add(new(Shopper, ShopperRefused ? ShopperText.Shown : _LF("Knightshopper may not let Questionable buy anything yet: {0} isn't on its list of allowed plugins. Add it there, and turn on both switches that allow purchases by other plugins (IPC).", Brand.Name)));
@@ -48,13 +41,12 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
     internal static LocalText ShopperText =>
         _LE("Knightshopper doesn't let Questionable buy anything. In Knightshopper's settings, turn on both switches that allow purchases by other plugins (IPC), and add {0} to its list of allowed plugins.", Brand.Name);
 
-    internal static List<string> ForNavigation(Version version, string? settings, bool fork = false)
+    internal static List<string> ForNavigation(Version version, string? settings)
     {
-        string name = fork ? "Tireless Navigation" : "MappingTheRealm";
-        Version good = fork ? GoodFork : GoodNavigation;
+        const string name = Brand.Navigation;
         List<string> found = [];
-        if (version < good)
-            found.Add(_LF("{0} {1} gets stuck more often. Update it to {2} or newer in the plugin installer.", name, version, good));
+        if (version < GoodNavigation)
+            found.Add(_LF("{0} {1} gets stuck more often. Update it to {2} or newer in the plugin installer.", name, version, GoodNavigation));
 
         JsonElement payload = default;
         try

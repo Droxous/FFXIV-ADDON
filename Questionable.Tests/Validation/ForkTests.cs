@@ -14,6 +14,12 @@ public sealed class ForkTests : IDisposable
     [InlineData("Before Questionable's next step", "Before Tireless's next step")]
     [InlineData("https://github.com/PunishXIV/Questionable/issues", "https://github.com/PunishXIV/Questionable/issues")]
     [InlineData("#questionable-issues", "#questionable-issues")]
+    [InlineData("MappingTheRealm's setting", "Tireless Navigation's setting")]
+    [InlineData("MappingTheRealmの設定", "Tireless Navigationの設定")]
+    [InlineData("Turn it on in MappingTheRealm. Or type /mtr groundjumps on.", "Turn it on in Tireless Navigation. Or type /tln groundjumps on.")]
+    [InlineData("Install the original MappingTheRealm too", "Install the original MappingTheRealm too")]
+    [InlineData("https://github.com/PunishXIV/MappingTheRealm", "https://github.com/PunishXIV/MappingTheRealm")]
+    [InlineData("MappingTheRealm.UI", "MappingTheRealm.UI")]
     [InlineData("Nothing here", "Nothing here")]
     public void Apply_RenamesOnlyThePlugin(string text, string expected) => Assert.Equal(expected, Brand.Apply(text));
 

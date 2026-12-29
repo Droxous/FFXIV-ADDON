@@ -4,18 +4,31 @@ using System.Text.RegularExpressions;
 
 namespace Questionable;
 
-// The texts and their translations still say Questionable, the plugin this is a fork of.
+// The texts and their translations still say Questionable and MappingTheRealm, the plugins that Tireless and Tireless Navigation are based on.
 internal static partial class Brand
 {
     internal const string Name = "Tireless";
     internal const string Command = "/tireless";
     internal const string Authors = "Droxous. Built on Questionable by alydev, Kagekazu and contributors";
+    internal const string Navigation = "Tireless Navigation";
+    internal const string NavigationPlugin = "TirelessNavigation";
+    internal const string NavigationCommand = "/tln";
     internal const string Repository = "https://github.com/Droxous/FFXIV-ADDON";
 
     // Not in links and channel names.
     [GeneratedRegex(@"(?<![/#\w])Questionable(?![/\w])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex OldNameRegex { get; }
 
-    internal static string Apply(string text) =>
-        text.Contains("Questionable", StringComparison.Ordinal) ? OldNameRegex.Replace(text, Name) : text;
+    // Not in links and names of calls, and not where a text means the original. No \w, because Japanese has no space after the name.
+    [GeneratedRegex("(?<!original |[/A-Za-z0-9_])MappingTheRealm(?!\\.?[A-Za-z0-9_])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex OldNavigationRegex { get; }
+
+    internal static string Apply(string text) => ApplyNavigation(
+        text.Contains("Questionable", StringComparison.Ordinal) ? OldNameRegex.Replace(text, Name) : text);
+
+    // Also in the English texts of logs and reports.
+    internal static string ApplyNavigation(string text) =>
+        text.Contains("MappingTheRealm", StringComparison.Ordinal)
+            ? OldNavigationRegex.Replace(text, Navigation).Replace("/mtr ", NavigationCommand + " ", StringComparison.Ordinal)
+            : text;
 }

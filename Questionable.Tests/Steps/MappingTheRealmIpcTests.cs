@@ -27,10 +27,10 @@ public sealed class MappingTheRealmIpcTests
         Assert.Equal(expected, MappingTheRealmIpc.StatusText(status));
 
     [Theory]
-    [InlineData(null, "Waiting for another MappingTheRealm route to finish")]
-    [InlineData("", "Waiting for another MappingTheRealm route to finish")]
-    [InlineData("MappingTheRealm.UI", "Waiting for the route you started in MappingTheRealm to finish")]
-    [InlineData("GatherBuddy", "Waiting for GatherBuddy to finish its MappingTheRealm route")]
+    [InlineData(null, "Waiting for another Tireless Navigation route to finish")]
+    [InlineData("", "Waiting for another Tireless Navigation route to finish")]
+    [InlineData("MappingTheRealm.UI", "Waiting for the route you started in Tireless Navigation to finish")]
+    [InlineData("GatherBuddy", "Waiting for GatherBuddy to finish its Tireless Navigation route")]
     public void WaitText_NamesTheBlocker(string? blocker, string expected) =>
         Assert.Equal(expected, MappingTheRealmIpc.WaitText(blocker));
 

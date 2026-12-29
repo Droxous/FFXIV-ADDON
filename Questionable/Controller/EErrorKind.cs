@@ -19,7 +19,7 @@ internal static class ErrorKinds
     // A message starting with a plugin's name counts as that plugin's failure.
     private static readonly (string Prefix, EErrorKind Kind)[] Plugins =
     [
-        ("MappingTheRealm", EErrorKind.MappingTheRealm),
+        (Brand.Navigation, EErrorKind.MappingTheRealm),
         ("Artisan", EErrorKind.Artisan),
         ("AutoDuty", EErrorKind.AutoDuty),
         ("Feesh", EErrorKind.Feesh),

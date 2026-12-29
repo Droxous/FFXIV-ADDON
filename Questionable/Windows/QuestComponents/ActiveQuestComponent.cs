@@ -129,7 +129,7 @@ internal sealed partial class ActiveQuestComponent
 
     private void DrawMapBuild()
     {
-        if (!commandManager.Commands.ContainsKey("/mtr") || mappingTheRealm.GetMeshBuild() is not var (groundReady, progress))
+        if (!commandManager.Commands.ContainsKey(Brand.NavigationCommand) || mappingTheRealm.GetMeshBuild() is not var (groundReady, progress))
             return;
 
         string text = groundReady ? _L("Finishing the zone map in the background") : _L("Building the zone map");

@@ -83,7 +83,7 @@ internal sealed class MovementController
         if (_route.IsFaulted || _route.IsCanceled)
         {
             var failure = CreateFailure(_route.IsCanceled ? PathfindingFailureReason.Cancelled : PathfindingFailureReason.ProviderFault,
-                "MappingTheRealm could not finish the route", _route.Exception?.GetBaseException());
+                "Tireless Navigation could not finish the route", _route.Exception?.GetBaseException());
             ClearLocalState();
             GiveUp(failure);
             return;
@@ -163,7 +163,7 @@ internal sealed class MovementController
 
         if (!mappingTheRealm.IsReady())
         {
-            var failure = CreateFailure(PathfindingFailureReason.Unavailable, "MappingTheRealm is not available");
+            var failure = CreateFailure(PathfindingFailureReason.Unavailable, "Tireless Navigation is not available");
             ClearLocalState();
             throw failure;
         }

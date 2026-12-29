@@ -67,7 +67,7 @@ export const DASHBOARD = `<!doctype html>
         <input id="zip-code" type="search" placeholder="Report code" aria-label="Report code">
         <select id="zip-kind" aria-label="Problem">
           <option value="">Any problem</option>
-          <option value="mtr">MTR</option>
+          <option value="mtr">Tireless Navigation</option>
           <option value="path">Path</option>
           <option value="death">Death</option>
           <option value="step">Failed step</option>
@@ -230,7 +230,7 @@ function remember(value) {
   document.getElementById("admin-body").hidden = !value;
 }
 
-const KIND_LABELS = { path: "Path", mtr: "MTR", death: "Death", step: "Failed step", other: "Other", artisan: "Artisan", autoduty: "AutoDuty", feesh: "Feesh", gatherchill: "Gather & Chill", knightshopper: "Knightshopper", vnavmesh: "vnavmesh" };
+const KIND_LABELS = { path: "Path", mtr: "Tireless Navigation", death: "Death", step: "Failed step", other: "Other", artisan: "Artisan", autoduty: "AutoDuty", feesh: "Feesh", gatherchill: "Gather & Chill", knightshopper: "Knightshopper", vnavmesh: "vnavmesh" };
 
 function renderZips() {
   const list = document.getElementById("zip-list");

@@ -121,7 +121,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     internal static bool IsFork(IEnumerable<IExposedPlugin> plugins)
     {
         string[] loaded = [.. plugins.Where(x => x.IsLoaded).Select(x => x.InternalName)];
-        return loaded.Contains(PluginConfigComponent.NavigationFork) && !loaded.Contains("MappingTheRealm");
+        return loaded.Contains(Brand.NavigationPlugin) && !loaded.Contains("MappingTheRealm");
     }
 
     // A cancelled route right after this was cancelled from here, not by the player.
@@ -156,7 +156,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
 
     public Task BuildJumps()
     {
-        _logger.LogInformation("Asking MappingTheRealm to build this zone's jumps");
+        _logger.LogInformation("Asking Tireless Navigation to build this zone's jumps");
         return Track(() => _buildJumps());
     }
 
@@ -169,7 +169,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
             return null;
 
         _builtZones.Add(territoryId);
-        _logger.LogInformation("Asking MappingTheRealm to build T{TerritoryId} before getting there", territoryId);
+        _logger.LogInformation("Asking Tireless Navigation to build T{TerritoryId} before getting there", territoryId);
         Track(() => building);
         return building;
     }
@@ -209,7 +209,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
             (_, { } id) => ("PathToInteractableById", () => _pathToInteractableById(territoryId, id, range, options)),
             _ => ("PathToTerritory", () => _pathToTerritory(territoryId, options)),
         });
-        _logger.LogDebug("Asking MappingTheRealm ({Call}) for a route to T{TerritoryId}, position {Position}, object {DataId}, range {Range}{Options}",
+        _logger.LogDebug("Asking Tireless Navigation ({Call}) for a route to T{TerritoryId}, position {Position}, object {DataId}, range {Range}{Options}",
             LastCall, territoryId, position?.ToString("G5", CultureInfo.InvariantCulture) ?? "-", dataId?.ToString(CultureInfo.InvariantCulture) ?? "-", range,
             $", {options}");
         return Track(start);
@@ -218,7 +218,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     public Task TravelNear(uint territoryId, Vector3 center, float radius, bool withHeight, MovementOptions? options = null,
         bool keepMount = false)
     {
-        _logger.LogDebug("Asking MappingTheRealm for ground within {Radius} of {Center} in T{TerritoryId}", radius,
+        _logger.LogDebug("Asking Tireless Navigation for ground within {Radius} of {Center} in T{TerritoryId}", radius,
             center.ToString("G5", CultureInfo.InvariantCulture), territoryId);
         options = Options(options, keepMount);
         LastCall = "PathToArea";
@@ -229,7 +229,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     {
         _beside = new();
         CancellationToken token = _beside.Token;
-        _logger.LogDebug("Asking MappingTheRealm for a spot near {Npc} in T{TerritoryId}", npc.ToString("G5", CultureInfo.InvariantCulture), territoryId);
+        _logger.LogDebug("Asking Tireless Navigation for a spot near {Npc} in T{TerritoryId}", npc.ToString("G5", CultureInfo.InvariantCulture), territoryId);
         MovementOptions route = Options(options);
         LastCall = "PathToInteractable";
         return Track(() => Svc.Framework.Run(() => StandingSpot.Walk(
@@ -273,7 +273,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
 
     public Task TravelToNearest(uint[] dataIds)
     {
-        _logger.LogDebug("Asking MappingTheRealm for a route to the nearest of {Count} targets", dataIds.Length);
+        _logger.LogDebug("Asking Tireless Navigation for a route to the nearest of {Count} targets", dataIds.Length);
         MovementOptions options = Options(null);
         LastCall = "PathToNearestInteractable";
         return Track(() => _pathToNearestInteractable(dataIds, options));
@@ -354,7 +354,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     {
         _stoppedAt = DateTime.Now;
         _beside.Cancel();
-        IpcInvoke.SafeAction(() => _stop(), _logger, "Could not stop MappingTheRealm");
+        IpcInvoke.SafeAction(() => _stop(), _logger, "Could not stop Tireless Navigation");
     }
 
     public void Dispose()

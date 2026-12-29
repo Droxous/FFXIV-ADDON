@@ -1,6 +1,3 @@
-- New: Tireless has its own look: night blue with the light of an aetheryte, in every window. Your Dalamud colors are still there as the second dot at the top of the settings.
-- New: The main window shows the way through a quest as a trail, with a stop for each step and the current one lit up. The quest, its trail and what is going on are together in one card.
-- New: The goals of a plan are numbered stops on a trail as well, so you can see at a glance which are done and which is running.
-- Changed: What goes on by itself, like a plan, has its own strip at the top of the main window, with a cross to end it.
-- Changed: The small main window leaves out the version, so that the status no longer runs into the buttons.
-- Fix: The buttons of a goal in the plan window were cut off at the right edge.
+- Changed: Tireless now needs Tireless Navigation and no longer runs with MappingTheRealm. If you only have MappingTheRealm, install Tireless Navigation with the button on the Plugins page of the settings, and turn MappingTheRealm off.
+- Changed: Every text says Tireless Navigation, and its command is now /tln instead of /mtr. "Rebuild navmesh" and the progress of a zone's map need Tireless Navigation 2.7.0.0 or newer.
+- Unchanged: While fishing, Tireless still switches to the original MappingTheRealm if you have it, because WahTools only walks with that one.

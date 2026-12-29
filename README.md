@@ -102,7 +102,7 @@ This is the link of [Aethervault](https://github.com/Droxous/Aethervault), which
 
 Tireless decides what to do. Other plugins do the walking, fighting and crafting.
 
-**Required:** [MappingTheRealm](https://github.com/PunishXIV/MappingTheRealm) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) for combat.
+**Required:** [Tireless Navigation](https://github.com/Droxous/FFXIV-NAV) (2.7 or newer) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) for combat.
 
 Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn is loaded.
 
@@ -111,7 +111,7 @@ Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn i
 | [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
-| [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
+| [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
 | [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items, craft materials and the items of the Buy items goal. Allow Tireless in its IPC settings. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
@@ -176,7 +176,7 @@ These parts depend on things that can only be checked in the game:
 - **Side quests:** picking quests from a preset one at a time, and 444 routes that are made from the game's own data. Their quests show a comment that says so.
 - **Looking around** for enemies when none are in sight.
 - **Ocean fishing:** catching the boat in time, and other goals making way for it.
-- **Catching fish** as a goal of the plan, and switching between Tireless Navigation and MappingTheRealm for it.
+- **Catching fish** as a goal of the plan, and switching between Tireless Navigation and the original MappingTheRealm for it.
 - **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
 - **Levequests for fighters:** the fights, picking things up, patrols, leading someone with /beckon and calming enemies with /soothe. Where to go comes from the marks on the map. The 16 quests that unlock levemetes ("Leves of Hawthorne" and so on) do their own levequest the same way.
 - **Cactpot tickets:** buying, playing and collecting them. How they are bought follows [Saucy](https://github.com/PunishXIV/Saucy).

@@ -25,6 +25,9 @@ public sealed class NeedsPlayerException : TaskException
     internal bool ByPlayer { get; init; }
 
     internal static NeedsPlayerException PluginMissing(string plugin, LocalText purpose, Exception? innerException = null) =>
-        new(_LE("Questionable needs {0} for {1}, and it isn't answering. Install, enable or update it from the Plugins page in Questionable's settings, then restart Questionable.",
-            plugin, purpose), innerException);
+        new(PluginMissingText(plugin, purpose), innerException);
+
+    internal static LocalText PluginMissingText(string plugin, LocalText purpose) =>
+        _LE("Questionable needs {0} for {1}, and it isn't answering. Install, enable or update it from the Plugins page in Questionable's settings, then restart Questionable.",
+            plugin, purpose);
 }

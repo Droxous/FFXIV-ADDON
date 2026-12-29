@@ -36,7 +36,7 @@ internal static class LocalizeShortcut
     }
 
     internal static LocalText _LE(string input, params object[] args) =>
-        new(string.Format(CultureInfo.InvariantCulture, input, args.Select(x => x is LocalText t ? t.English : x).ToArray()),
+        new(Brand.ApplyNavigation(string.Format(CultureInfo.InvariantCulture, input, args.Select(x => x is LocalText t ? t.English : x).ToArray())),
             _LF(input, args.Select(x => x is LocalText t ? t.Shown : x).ToArray()));
 
     private static readonly Dictionary<(Type, uint), string> _translatedStrings = [];

@@ -1,5 +1,6 @@
 using Dalamud.Plugin;
 using NSubstitute;
+using Questionable.Controller;
 using Questionable.Windows.ConfigComponents;
 using Xunit;
 
@@ -35,13 +36,18 @@ public sealed class PluginSelectionTests
     }
 
     [Fact]
-    public void NavigationFork_CountsAsMappingTheRealm()
+    public void Navigation_IsTirelessNavigation()
     {
-        var original = CreatePlugin("MappingTheRealm", isLoaded: false);
-        var fork = CreatePlugin("TirelessNavigation", isLoaded: true);
+        var original = CreatePlugin("MappingTheRealm", isLoaded: true);
+        var navigation = CreatePlugin("TirelessNavigation", isLoaded: true);
+        Configuration configuration = new();
 
-        Assert.Same(fork, PluginConfigComponent.FindInstalledPlugin([original, fork], "MappingTheRealm"));
-        Assert.Null(PluginConfigComponent.FindInstalledPlugin([fork], "BossMod"));
+        Assert.True(NavigationSwap.HasNavigation([original, navigation], configuration));
+        Assert.False(NavigationSwap.HasNavigation([original], configuration));
+        Assert.False(NavigationSwap.HasNavigation([CreatePlugin("TirelessNavigation", isLoaded: false)], configuration));
+        // It fishes with the original and gives back afterwards.
+        configuration.NavigationSwappedIn = Environment.ProcessId;
+        Assert.True(NavigationSwap.HasNavigation([original], configuration));
     }
 
     [Fact]
