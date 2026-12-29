@@ -61,6 +61,56 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void RunningGoal_NamesItsZonesFirst()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Leves });
+        Assert.Equal([2u, 12u, 1u, 11u, 3u, 13u], ZonesOf(plan, plan.Entries[1]));
+        Assert.Equal([1u, 11u, 2u, 12u, 3u, 13u], ZonesOf(plan, running: null));
+    }
+
+    [Fact]
+    public void GoalsNotDue_NameNoZones()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Leves },
+            new() { Kind = EGoal.Dungeon, Count = 1 }, new() { Kind = EGoal.Fates, Enabled = false }, new() { Kind = EGoal.Treasure });
+        PlanProgress.Finish(plan.Entries[0], null);
+        PlanProgress.FinishUntil(plan.Entries[1], Now.AddHours(5), "tomorrow");
+        PlanProgress.Block(plan.Entries[2], Now.AddMinutes(20), "blocked");
+        plan.Succeeded(plan.Entries[3], 1);
+        Assert.Equal([EGoal.Treasure], plan.ComingUp(running: null, Now).Select(x => x.Goal.Kind));
+        // The running one was due when it began.
+        Assert.Equal([EGoal.Leves, EGoal.Treasure], plan.ComingUp(plan.Entries[2], Now).Select(x => x.Goal.Kind));
+        Assert.Equal([EGoal.Treasure], plan.ComingUp(plan.Entries[0], Now).Select(x => x.Goal.Kind));
+    }
+
+    [Fact]
+    public void UnreadyGoal_NamesNoZones()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.Hunts });
+        Assert.Equal([2u], PlanProgress.Zones(plan.Entries, x => x.Kind == EGoal.Hunts ? [2] : [1], x => x.Kind == EGoal.Hunts));
+    }
+
+    [Fact]
+    public void EnoughZones_AskNoMoreGoals()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Aetherytes }, new() { Kind = EGoal.Hunts });
+        List<EGoal> asked = [];
+        Assert.Equal([1u, 2u, 3u], PlanProgress.Zones(plan.Entries, x =>
+        {
+            asked.Add(x.Kind);
+            return [1, 2, 3, 4];
+        }, _ => true).Take(3));
+        Assert.Equal([EGoal.Aetherytes], asked);
+    }
+
+    // Two for each goal: 1 and 11 for the first, 2 and 12 for the second.
+    private static IEnumerable<uint> ZonesOf(PlanProgress plan, PlanProgress.Entry? running)
+    {
+        List<PlanGoal> goals = [.. plan.Entries.Select(x => x.Goal)];
+        return PlanProgress.Zones(plan.ComingUp(running, Now), x => [(uint)goals.IndexOf(x) + 1, (uint)goals.IndexOf(x) + 11], _ => true);
+    }
+
+    [Fact]
     public void RepeatedHolds_GetLonger()
     {
         PlanProgress plan = Create(new PlanGoal());

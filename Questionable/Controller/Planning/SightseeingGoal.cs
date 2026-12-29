@@ -56,9 +56,13 @@ internal sealed class SightseeingGoal(
 
     public bool HasWorkHere(PlanGoal goal) => Next()?.TerritoryId == clientState.TerritoryType;
 
-    private SightseeingLog.Vista? Next() =>
+    public IEnumerable<uint> NextZones(PlanGoal goal) => Upcoming().Select(x => x.TerritoryId).Distinct();
+
+    private SightseeingLog.Vista? Next() => Upcoming().FirstOrDefault();
+
+    private IEnumerable<SightseeingLog.Vista> Upcoming() =>
         Order([.. log.All.Where(x => !SightseeingLog.IsDone(x) && CanDo(x) && IsReady(x))], clientState.TerritoryType,
-            objectTable[0]?.Position ?? Vector3.Zero).FirstOrDefault();
+            objectTable[0]?.Position ?? Vector3.Zero);
 
     public GoalRound? CreateRound(PlanGoal goal)
     {

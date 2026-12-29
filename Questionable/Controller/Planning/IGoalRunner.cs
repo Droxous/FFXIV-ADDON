@@ -17,6 +17,8 @@ internal interface IGoalRunner
     bool HasWorkHere(PlanGoal goal) => false;
     // Whether what it has to do now is gone soon, so goals further down make way.
     bool CannotWait(PlanGoal goal) => false;
+    // Where it goes next, in that order, to have the maps ready. Only what it knows without starting a search, and only what the character can enter.
+    IEnumerable<uint> NextZones(PlanGoal goal) => [];
     // Null: nothing could be found to do.
     GoalRound? CreateRound(PlanGoal goal);
 }

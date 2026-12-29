@@ -46,6 +46,9 @@ internal sealed class WallWatch(
     // Tireless Navigation has walked back just before, so it doesn't stand still as long.
     internal static readonly TimeSpan GivenUpBySelf = TimeSpan.FromSeconds(1.5);
 
+    // Closer than this, what blocks the way is more often a ledge that only a hop gets over.
+    internal const float GoalRadius = 8;
+
     // Walking a few yalms back.
     internal static readonly TimeSpan BackLimit = TimeSpan.FromSeconds(6);
 
@@ -53,6 +56,7 @@ internal sealed class WallWatch(
     private readonly IdleWatch _pinned = new(radius: PinnedRadius);
     private readonly IdleWatch _circling = new(radius: CirclingRadius);
     private readonly List<WallMemory.Wall> _found = [];
+    private (uint TerritoryId, Vector3 Position)? _goal;
     private int _hits;
     private DateTime? _movedAt;
     private bool _jumpsNeeded;
@@ -65,9 +69,10 @@ internal sealed class WallWatch(
     public bool SkipsJumps { get; private set; }
 
     // A new destination.
-    public void Begin()
+    public void Begin(uint territoryId, Vector3? goal)
     {
         End(arrived: false);
+        _goal = goal is { } position ? (territoryId, position) : null;
         _hits = 0;
         _movedAt = null;
         SkipsJumps = false;
@@ -168,6 +173,9 @@ internal sealed class WallWatch(
         _back = null;
     }
 
+    // MappingTheRealm doesn't hop over a ledge either when it may not jump, so right before the goal every other try keeps the jumps.
+    internal static bool LeavesOutJumps(int hits, bool nearGoal) => !nearGoal || hits % 2 == 0;
+
     internal static bool IsUnderway(DateTime? movedAt, DateTime now) => now - movedAt < PlanningPause;
 
     // MappingTheRealm couldn't finish the route. True: it was stuck, and a new route goes around that.
@@ -214,7 +222,8 @@ internal sealed class WallWatch(
             return EResult.Enough;
 
         _hits++;
-        SkipsJumps = !_jumpsNeeded;
+        SkipsJumps = !_jumpsNeeded && LeavesOutJumps(_hits, _goal is { } goal && goal.TerritoryId == territoryId &&
+            Vector3.Distance(goal.Position, player.Position) <= GoalRadius);
         WallMemory.Wall wall = WallMemory.Ahead(territoryId, player.Position, player.Rotation, condition[ConditionFlag.InFlight], level);
         logger.LogWarning("Walking into something at {Position} ({Kind}), walking back {Points} points and going around {Wall}", player.Position, kind, _wayBack.Length, wall);
         // The old route first, or MappingTheRealm would still follow it.

@@ -43,6 +43,8 @@ internal sealed class SupplyGoal(
             : _LF("Can't be done today: {0}", string.Join(", ", left)), GameResets.SupplyLocal);
     }
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) => CompanyRanks.OwnOfficer is { } officer ? [officer.TerritoryId] : [];
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         if (CompanyRanks.OwnOfficer is not { } officer)

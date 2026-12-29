@@ -152,7 +152,26 @@ internal sealed class Planner : IDisposable
         }
     }
 
-    private bool IsQuestRun => _phase == EPhase.Quests && _entry != null;
+    public bool IsQuestRun => _phase == EPhase.Quests && _entry != null;
+
+    public IEnumerable<uint> ZonesAhead() => !IsRunning || Progress == null
+        ? []
+        : PlanProgress.Zones(Progress.ComingUp(_phase == EPhase.Choosing ? null : _entry, DateTime.Now), NextZones,
+            x => Check(x).State == GoalCheck.EState.Ready);
+
+    private List<uint> NextZones(Configuration.PlanGoal goal)
+    {
+        try
+        {
+            IEnumerable<uint> zones = _runners.TryGetValue(goal.Kind, out IGoalRunner? runner) ? runner.NextZones(goal) : [];
+            return [.. _levelingForStory && goal == _entry?.Goal ? _leveling.NextZones(StoryJob).Concat(zones) : zones];
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Couldn't tell the next zones of {Goal}", goal.Kind);
+            return [];
+        }
+    }
 
     public string? Status
     {

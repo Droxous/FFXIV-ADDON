@@ -19,7 +19,6 @@ internal sealed class FateHunt(
     private static readonly TimeSpan AvoidFor = TimeSpan.FromMinutes(30);
 
     private readonly Dictionary<ushort, DateTime> _avoid = [];
-    private int _zone;
     private DateTime? _quietSince;
     private uint _quietIn;
 
@@ -31,8 +30,16 @@ internal sealed class FateHunt(
 
     public bool CanRun(int level, uint territoryId) => ZonesFor(level, territoryId).Count > 0;
 
-    private List<uint> ZonesFor(int level, uint territoryId) =>
-        [.. (territoryId != 0 ? [territoryId] : FateZones.For(level)).Where(zoneEntry.CanEnter)];
+    private List<uint> ZonesFor(int level, uint territoryId) => ZonesFor(level, territoryId, zoneEntry.CanEnter);
+
+    internal static List<uint> ZonesFor(int level, uint territoryId, Func<uint, bool> canEnter) =>
+        [.. (territoryId != 0 ? [territoryId] : FateZones.For(level)).Where(canEnter)];
+
+    // The first one from anywhere else, and one after the other from there.
+    internal static uint After(List<uint> zones, uint here) => zones[(zones.IndexOf(here) + 1) % zones.Count];
+
+    public IEnumerable<uint> NextZones(int level, uint territoryId) =>
+        ZonesFor(level, territoryId) is { Count: > 0 } zones ? [After(zones, clientState.TerritoryType)] : [];
 
     public GoalRound? CreateRound(int level, uint territoryId)
     {
@@ -70,9 +77,7 @@ internal sealed class FateHunt(
                 return new(_L("Waiting for a FATE")) { Tasks = [new FateStep.Wait(TimeSpan.FromSeconds(10))], CanYield = true };
         }
 
-        _zone = zones.IndexOf(here) is >= 0 and var index ? index + 1 : 0;
-        uint next = zones[_zone % zones.Count];
-        return zoneEntry.RoundTo(next);
+        return zoneEntry.RoundTo(After(zones, here));
     }
 
     internal bool ShouldAvoid(ushort fateId) => _avoid.TryGetValue(fateId, out DateTime until) && DateTime.Now < until;

@@ -13,6 +13,9 @@ internal static class Purchase
     // Set when Knightshopper hung, so that shopping that can wait does.
     internal static readonly BetweenQuests.Backoff Trouble = new();
 
+    // Items whose vendors the character couldn't get to.
+    internal static readonly OutOfReach NoWay = new();
+
     public static int? GetCurrency(QuestStep step, ShopData shopData, TomestoneShopData tomestoneShopData)
     {
         if (step is not { InteractionType: EInteractionType.PurchaseItem, ItemId: { } itemId })
@@ -280,6 +283,8 @@ internal static class Purchase
                 case ExternalOperationStatus.Cancelled:
                     string message = _state.Message;
                     _state.TryClearFinished(_operationId);
+                    if (LacksRoute(message))
+                        NoWay.Add(Task.ItemId, DateTime.Now);
                     if (message.Contains("MogVault is unavailable", StringComparison.Ordinal))
                         throw new NeedsPlayerException(_LE("Knightshopper needs the MogVault plugin to buy {0}. Install or update MogVault, then restart Questionable.", ItemName()));
                     throw new TaskException(_LE("Knightshopper didn't buy {0}x {1} ({2}): {3}", Task.ItemCount, Task.ItemId, status, message));
@@ -343,6 +348,8 @@ internal static class Purchase
             return Inventory.Count(task.ItemId, task.Quality, equipped: true);
         }
     }
+
+    internal static bool LacksRoute(string? result) => result?.Contains("route was found", StringComparison.Ordinal) == true;
 
     // Teleporting to the vendor can spend the gil the price check counted on (3852).
     internal static LocalText? OutOfGil(string? result, string item) =>

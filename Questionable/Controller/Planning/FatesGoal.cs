@@ -18,6 +18,9 @@ internal sealed class FatesGoal(FateHunt fates) : IGoalRunner
             : GoalCheck.Blocked(_L("No zone with FATEs for your level has an aetheryte you're attuned to."));
     }
 
+    public IEnumerable<uint> NextZones(PlanGoal goal) =>
+        fates.NextZones(JobLeveling.LevelOf(JobLeveling.CurrentJob), goal.TerritoryId);
+
     public GoalRound? CreateRound(PlanGoal goal) =>
         fates.CreateRound(JobLeveling.LevelOf(JobLeveling.CurrentJob), goal.TerritoryId);
 }

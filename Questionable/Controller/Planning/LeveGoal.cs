@@ -86,6 +86,23 @@ internal sealed class LeveGoal(
             : GoalCheck.Blocked(_LF("No levemete you can get to has levequests for {0} that work. Each one asks for a short quest first, like \"Leves of Bentbranch\" in Gridania.", job));
     }
 
+    // Without one in the journal, most likely the best levemete. What is offered there is only looked at when it goes there.
+    public IEnumerable<uint> NextZones(PlanGoal goal)
+    {
+        Job job = JobOf(goal);
+        int level = JobLeveling.LevelOf(job);
+        List<Leve> open = [.. Open(job, level)];
+        return open.Count > 0 ? Zones(open, WorkZone, CanReach) : Offers(job, level).Take(1).Select(x => x.Levemete.TerritoryId);
+    }
+
+    private uint? WorkZone(Leve leve) => LeveFunctions.IsDone(leve.Id) ? null
+        : leve.Fight?.TerritoryId ?? (JobLeveling.IsGatherer(leve.Job) ? book.RouteOf(leve.Id)?.TerritoryId : null);
+
+    // Those for one client are done together, and handed in at the end.
+    internal static IEnumerable<uint> Zones(IReadOnlyList<Leve> open, Func<Leve, uint?> workZone, Func<uint, bool> canReach) =>
+        open.Where(x => x.Client.DataId == open[0].Client.DataId).Select(workZone).OfType<uint>()
+            .Append(open[0].Client.TerritoryId).Where(canReach).Distinct();
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         Job job = JobOf(goal);

@@ -22,8 +22,18 @@ public sealed class MapsAheadTests
     [Fact]
     public void Coming_NamesOtherZonesInOrder()
     {
-        Assert.Equal([140u, 141u], MapsAhead.Coming([Step(130), Step(130, 140), Step(140), Step(141), Step(130)], 130));
-        Assert.Equal(MapsAhead.MostZones, MapsAhead.Coming([Step(1), Step(2), Step(3), Step(4), Step(5)], 9).Count);
-        Assert.Empty(MapsAhead.Coming([Step(130), Step(0)], 130));
+        Assert.Equal([140u, 141u], MapsAhead.Coming(MapsAhead.ZonesOf([Step(130), Step(130, 140), Step(140), Step(141), Step(130)]), 130));
+        Assert.Equal(MapsAhead.MostZones, MapsAhead.Coming(MapsAhead.ZonesOf([Step(1), Step(2), Step(3), Step(4), Step(5)]), 9).Count);
+        Assert.Empty(MapsAhead.Coming(MapsAhead.ZonesOf([Step(130), Step(0)]), 130));
     }
+
+    [Fact]
+    public void QuestZones_GoBeforeGoalZones() =>
+        Assert.Equal([140u, 141u, 145u], MapsAhead.Coming(MapsAhead.ZonesOf([Step(130, 140), Step(141)]).Concat([141u, 145u, 146u]), 130));
+
+    [Theory]
+    [InlineData(true, new uint[] { 140, 141 })]
+    [InlineData(false, new uint[] { 140, 1036, 141 })]
+    public void Dungeons_NeedThisNavigation(bool hasVnavmesh, uint[] expected) =>
+        Assert.Equal(expected, MapsAhead.Usable([140, 1036, 141], x => x == 1036, hasVnavmesh));
 }

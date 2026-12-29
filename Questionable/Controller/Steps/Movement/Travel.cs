@@ -253,7 +253,7 @@ internal static class Travel
             mappingTheRealm.Stop();
             if (Task is { DataId: { } id, Position: not null })
                 _spots = mappingTheRealm.GetLocations(id);
-            walls.Begin();
+            walls.Begin(Task.TerritoryId, Task.Position);
             Restart(TimeSpan.Zero);
             return true;
         }
