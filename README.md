@@ -8,7 +8,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 > Automation breaks the FINAL FANTASY XIV user agreement. Your account can be suspended or banned for using this. Use it at your own risk.
 
 > [!NOTE]
-> The new parts were written with AI assistance (Claude Code) and checked with automated tests, but **not yet in the game**. Watch your first runs, and see [what hasn't been tried](#not-tried-in-the-game-yet).
+> The new parts were checked with automated tests, but **not yet in the game**. Watch your first runs, and see [what hasn't been tried](#not-tried-in-the-game-yet).
 
 ## What it adds to Questionable
 
