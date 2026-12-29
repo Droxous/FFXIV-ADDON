@@ -14,6 +14,7 @@ internal sealed class RunKeeper : IDisposable
 {
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan FightLimit = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan BehindLimit = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan[] SingleWaits = [TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(3)];
     private static readonly TimeSpan ConfirmAfter = TimeSpan.FromSeconds(90);
     private static readonly TimeSpan BattleWait = TimeSpan.FromSeconds(2);
@@ -51,6 +52,7 @@ internal sealed class RunKeeper : IDisposable
     private readonly ILogger<RunKeeper> _logger;
     private readonly KeepPolicy _policy = new();
     private readonly IdleWatch _idle = new();
+    private readonly IdleWatch _behind = new();
 
     private DateTime? _resumeAt;
     private bool _releaseSkipped;
@@ -418,6 +420,7 @@ internal sealed class RunKeeper : IDisposable
             if (_questController.CurrentQuest is { } quest && _questController.SimulatedQuest == null)
                 _policy.Observe(quest.Quest.Id, quest.Sequence);
             WatchManualStep();
+            WatchBehind();
             WatchIdle();
             return;
         }
@@ -425,7 +428,11 @@ internal sealed class RunKeeper : IDisposable
         if (_questController.AutomationType != EAutomationType.Manual)
         {
             if (_questStarter.IsOwnRun)
+            {
+                WatchBehind();
                 WatchIdle();
+            }
+
             return;
         }
 
@@ -592,6 +599,18 @@ internal sealed class RunKeeper : IDisposable
         _manualSince = null;
         _questController.StopHelpless(_LF("this step needs you, and nobody did it in {0} min: {1}",
             settings.ManualStepMinutes, quest.FindStep()?.Comment ?? _L("do the step by hand")));
+    }
+
+    // After a fight the next part of the quest should start within a few seconds.
+    private void WatchBehind()
+    {
+        bool busy = !_questController.IsBehind || !IsQuiet() || _condition[ConditionFlag.InCombat] || _objectTable[0] == null;
+        if (!_behind.Update(_questController.StartedQuest, _objectTable[0]?.Position ?? Vector3.Zero, busy, BehindLimit))
+            return;
+
+        string at = _questController.DebugState is { Length: > 0 } state ? state : _questController.CurrentTaskName ?? "?";
+        _runLog.Add(ERunEvent.Retry, _LF("The quest went on, but the run was still at the part before ({0}). Going on now.", at));
+        _questController.CatchUp();
     }
 
     private void WatchIdle()

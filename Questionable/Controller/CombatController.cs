@@ -96,6 +96,8 @@ internal sealed class CombatController : IDisposable
     }
 
     public bool IsRunning => _currentFight != null;
+    // Walking to the enemies and waiting afterwards aren't part of it.
+    public bool IsFighting => IsRunning && _condition[ConditionFlag.InCombat];
     public bool IsOutOfReach => _reachWatch.IsOut;
     // Only once the fight is over.
     public bool WasLost => _lossWatch.IsLost;

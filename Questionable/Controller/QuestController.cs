@@ -542,9 +542,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             if (actionManager != null)
             {
                 float animationLock = Math.Max(actionManager->AnimationLock,
-                    actionManager->CastTimeElapsed > 0
-                        ? actionManager->CastTimeTotal - actionManager->CastTimeElapsed
-                        : 0);
+                    CastTimeLeft(actionManager->CastSpellId, actionManager->CastTimeElapsed, actionManager->CastTimeTotal));
                 if (animationLock > 0)
                     _safeAnimationEnd = DateTime.Now.AddSeconds(AnimationLockGraceSeconds + animationLock);
             }
@@ -626,6 +624,10 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                 throw;
         }
     }
+
+    // The times of the last cast stay behind when it's over, and would look like one that never ends.
+    internal static float CastTimeLeft(uint spellId, float elapsed, float total) =>
+        spellId != 0 && elapsed > 0 ? Math.Max(0, total - elapsed) : 0;
 
     internal bool UpdateStopAndDeath() => _recovery.Update(this);
 
@@ -809,6 +811,11 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                 StopWithNoQuest();
                 return;
             }
+
+            // The enemy it still walks to doesn't matter any more.
+            if (questToRun.Sequence != choice.Sequence && _movementController.IsPathRunning &&
+                _combatController is { IsRunning: true, IsFighting: false })
+                _movementController.Stop();
 
             if (IsWaitingToRun())
                 return;
@@ -1600,6 +1607,25 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (reason != null)
             DebugState = reason;
         return ready;
+    }
+
+    // The game went on with the quest, and this run hasn't.
+    internal bool IsBehind =>
+        !HasExternalOperation && _dailies == null && SimulatedQuest == null && AutomationType != EAutomationType.Manual &&
+        StartedQuest is { Quest.Id: QuestId id } started && CurrentQuest == started && _questFunctions.IsQuestAccepted(id) &&
+        _questFunctions.GetQuestSequence(id) != started.Sequence;
+
+    internal void CatchUp()
+    {
+        lock (_progressLock)
+        {
+            if (!IsBehind || StartedQuest is not { } started)
+                return;
+
+            _movementController.Stop();
+            started.SetSequence(_questFunctions.GetQuestSequence(started.Quest.Id));
+            CheckNextTasks("Behind the game");
+        }
     }
 
     // Only on a player start: after the last step the game is still moving the quest on.

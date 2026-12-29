@@ -286,7 +286,7 @@ internal sealed partial class ActiveQuestComponent
         // While another plugin works for this run, its route is part of that work.
         if (movementController.IsPathRunning && mappingTheRealm.WaitsForOthers() && !questController.HasExternalOperation)
             return (mappingTheRealm.WaitingText(), true);
-        if (combatController.IsRunning)
+        if (combatController.IsFighting)
             return (_L("In combat"), true);
         if (questController.CurrentTaskState is { Length: > 0 } taskState)
             return (taskState, true);
@@ -958,7 +958,7 @@ internal sealed partial class ActiveQuestComponent
 
         if (operations.GetTitleBarPill() is { } pill)
             (text, color) = (pill.Text, pill.Warning ? QstTheme.Amber : QstTheme.Accent);
-        else if (combatController.IsRunning)
+        else if (combatController.IsFighting)
             (text, color) = (_L("Combat"), QstTheme.Accent);
         else if (questController.IsRunning
                  && (questController.StopAfterCurrentQuest
