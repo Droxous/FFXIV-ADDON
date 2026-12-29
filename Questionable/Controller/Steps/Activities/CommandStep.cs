@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Steps.Activities;
 
 // Runs chat commands, then leaves the character alone for a while so another plugin can work.

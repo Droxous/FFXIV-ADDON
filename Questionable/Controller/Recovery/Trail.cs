@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Recovery;
 
 // Where the character just walked, which is the one way out of a corner that surely works, and where it got caught.

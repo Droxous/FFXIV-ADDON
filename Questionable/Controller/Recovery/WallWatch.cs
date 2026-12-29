@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller.Recovery;
 
 // Notices within seconds that a route leads into something invisible, and has MappingTheRealm plan around it.

@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 namespace Questionable.Controller;
 
 // The game marks the enemies a quest still wants. Without the marker up close, that kind is done, whatever the route expects.

@@ -1,5 +1,3 @@
-<!-- Authored with LLM assistance, changes must be reviewed and owned by a human. -->
-<!-- Initial version reviewed and owned by @Droxous -->
 # Third-party notices
 
 `Questionable/Data/MobSpots.json` holds places of enemies taken from these projects, both under the MIT License:

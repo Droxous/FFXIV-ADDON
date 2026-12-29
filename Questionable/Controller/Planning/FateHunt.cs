@@ -1,5 +1,3 @@
-// Authored with LLM assistance, changes must be reviewed and owned by a human.
-// Initial version reviewed and owned by @Droxous
 using Dalamud.Game.ClientState.Fates;
 using Questionable.Controller.Steps.Activities;
 using Questionable.Controller.Steps.Interactions;
