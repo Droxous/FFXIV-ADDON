@@ -27,4 +27,5 @@ internal enum EGoal
     Collectables = 21,
     Sightseeing = 22,
     OceanFishing = 23,
+    Gear = 24,
 }

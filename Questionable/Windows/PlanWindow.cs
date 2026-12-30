@@ -244,6 +244,13 @@ internal sealed class PlanWindow : LWindow
                 DrawBuy(goal);
                 break;
 
+            case EGoal.Gear:
+                DrawFighter(goal);
+                int itemLevel = goal.ItemLevel;
+                if (Genesis.Widgets.NumberRow(_L("Up to item level"), ref itemLevel, 0, 999, step: 5, help: _L("0 means as high as it can get. It ends when nothing it can do brings better gear.")))
+                    (goal.ItemLevel, changed) = (itemLevel, true);
+                break;
+
             case EGoal.Tomestones:
             case EGoal.HuntingLog:
                 DrawFighter(goal);
@@ -268,7 +275,7 @@ internal sealed class PlanWindow : LWindow
                 return;
         }
 
-        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish or EGoal.Buy or EGoal.HuntingLog))
+        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish or EGoal.Buy or EGoal.HuntingLog or EGoal.Gear))
         {
             int count = goal.Count;
             if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
@@ -716,13 +723,6 @@ internal sealed class PlanWindow : LWindow
                 help: _L("Takes dungeon gear to your Grand Company for seals. Needs AutoRetainer, which decides what is handed in: check its list of protected items first. From rank Sergeant Second Class. Quest runs without a plan do this too, before picking up the next quest. 0 means never.")))
             Set(() => plan.DeliverGearBelow = below);
 
-        Genesis.Widgets.ComboRow(_L("Food"), plan.FoodId == 0 ? _L("Don't eat") : Svc.Data.ItemName(plan.FoodId), () =>
-        {
-            if (ImGui.IsWindowAppearing())
-                _food = Food.InBags(Svc.Data);
-            if (ImGui.Selectable(_L("Don't eat"), plan.FoodId == 0))
-                Set(() => plan.FoodId = 0);
-            foreach (uint food in _food)
         int sellBelow = plan.SellJunkBelow;
         if (Genesis.Widgets.NumberRow(_L("Sell junk below free bag slots"), ref sellBelow, 0, 100,
                 help: _L("Goes to a vendor and lets JunkAway sell by the rules you set there. Turn off JunkAway's practice mode and its question before selling first, and sell once by hand to see what it takes. Also between quests. 0: never.")))
@@ -730,6 +730,13 @@ internal sealed class PlanWindow : LWindow
         if (plan.SellJunkBelow > 0 && !_junkAway.SellsAlone)
             Genesis.Widgets.TextWrapped(_L("JunkAway can't sell by itself yet: it isn't loaded, still practices, or asks before selling."), QstTheme.Amber);
 
+        Genesis.Widgets.ComboRow(_L("Food"), plan.FoodId == 0 ? _L("Don't eat") : Svc.Data.ItemName(plan.FoodId), () =>
+        {
+            if (ImGui.IsWindowAppearing())
+                _food = Food.InBags(Svc.Data);
+            if (ImGui.Selectable(_L("Don't eat"), plan.FoodId == 0))
+                Set(() => plan.FoodId = 0);
+            foreach (uint food in _food)
                 if (ImGui.Selectable($"{Svc.Data.ItemName(food)}##{food}", plan.FoodId == food))
                     Set(() => plan.FoodId = food);
         }, _L("Eaten between dungeons, FATEs, hunts and gathering, for the extra EXP. Lists the food in your bags."));

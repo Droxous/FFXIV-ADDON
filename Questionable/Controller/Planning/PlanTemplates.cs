@@ -59,6 +59,9 @@ internal static class PlanTemplates
         .. new[] { EJobGroup.Tanks, EJobGroup.Healers, EJobGroup.Melee, EJobGroup.Ranged, EJobGroup.Casters }.Select(x => new Template(ESection.CombatJobs, JobGroups.TitleOf(x),
             _L("One after the other to the level you pick, the furthest one first. New jobs are unlocked and get a gearset first, as far as the story allows."), () => [Level(x)])),
 
+        new(ESection.CombatJobs, _L("Best gear"), _L("The best gear your current job can get by itself: job quests, vendors, seals, tomestones, crafting and dungeons."),
+            () => [new() { Kind = EGoal.Gear }]),
+
         new(ESection.Professions, _L("All professions"), _L("The quests of all crafters and gatherers, and all of them to the level you pick, the lowest one first. New ones are unlocked and get a gearset first, as far as the story allows."),
             () => [Quests(PriorityPresets.CrafterQuestsKey), Quests(PriorityPresets.GathererQuestsKey), Level(EJobGroup.Professions)]),
         new(ESection.Professions, _L("All crafters"), _L("Their quests, and all of them to the level you pick by crafting. Buys and gathers the materials."),

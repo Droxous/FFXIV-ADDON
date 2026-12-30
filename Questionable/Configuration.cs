@@ -482,6 +482,8 @@ internal sealed class Configuration : IPluginConfiguration
         // Levels all of them instead of one job.
         public Controller.Planning.EJobGroup Jobs { get; set; }
         public int Level { get; set; } = 100;
+        // 0: as high as it can get.
+        public int ItemLevel { get; set; }
         public uint DutyId { get; set; }
         public uint TerritoryId { get; set; }
         public uint ItemId { get; set; }

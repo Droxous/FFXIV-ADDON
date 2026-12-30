@@ -55,57 +55,100 @@ internal sealed class GearShop(
         : urgent ? Buys(urgent, share: 1, Purchase.CompanySeals)
         : [];
 
-    private unsafe List<ITask> Buys(bool urgent, float share, int currency)
+    // Pieces that also cost something else, such as most weapons, aren't among the offers.
+    public List<ITask> TomestoneBuys()
     {
-        bool forGil = currency == Purchase.Gil;
+        foreach (uint currency in itemOffers.Currencies)
+            if (Inventory.Count(currency, EItemQuality.NQ) > 0 && itemOffers.For(currency).Any(x => x.Knightshopper == Purchase.Tomestone) &&
+                Buys(urgent: true, share: 1, Purchase.Tomestone, currency) is { Count: > 0 } buys)
+                return buys;
+        return [];
+    }
+
+    private List<ITask> Buys(bool urgent, float share, int currency, uint tomestone = 0)
+    {
+        if (Purchase.Trouble.Waiting || !configuration.General.BuyGear || !knightshopper.IsReady())
+            return [];
+
+        (IEnumerable<(Item, uint)> from, long held) = currency switch
+        {
+            Purchase.Gil => (GilOffers(), Gil),
+            Purchase.CompanySeals => (SealOffers(Company, CompanyRanks.Rank), CompanyRanks.Seals),
+            _ => (TomestoneOffers(tomestone), Inventory.Count(tomestone, EItemQuality.NQ)),
+        };
+        (List<Offer> offers, Dictionary<int, int> levels) = Compare(from, urgent ? UrgentAgain : TryAgain);
+        List<Offer> picks = Pick(offers, x => levels[x], (long)(held * share), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
+        if (picks.Count == 0)
+            return [];
+
+        foreach (Offer pick in picks)
+            Expect(pick.ItemId);
+
+        string names = string.Join(", ", picks.Select(x => dataManager.ItemName(x.ItemId)));
+        long price = picks.Sum(x => x.Price);
+        logger.LogInformation("Buying better gear for {Price} of currency {Currency}: {Items}", price, currency, names);
+        runLog.Add(ERunEvent.Done, currency switch
+        {
+            Purchase.Gil => _LF("Buying better gear for {0:N0} gil: {1}", price, names),
+            Purchase.CompanySeals => _LF("Buying better gear for {0:N0} company seals: {1}", price, names),
+            _ => _LF("Buying better gear for {0:N0} tomestones: {1}", price, names),
+        });
+        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Currency: currency, Optional: true)), new EquipRecommended.EquipTask()];
+    }
+
+    // Something will be in the bags soon that should be worn.
+    public void Expect(uint itemId)
+    {
+        _triedAt[(CharacterRun.CurrentId ?? 0, itemId)] = DateTime.Now;
+        bagGear.Expect(itemId);
+    }
+
+    // What of this is better than what the current job wears, the biggest gain first.
+    public IEnumerable<Offer> Upgrades(IEnumerable<Item> from)
+    {
+        (List<Offer> offers, Dictionary<int, int> levels) = Compare(from.Select(x => (x, 0u)), TryAgain);
+        return offers.Where(x => IsWorthIt(x.ItemLevel, levels[x.Slot], urgent: true)).OrderByDescending(x => x.ItemLevel - levels[x.Slot]);
+    }
+
+    // The pieces the current job can wear, and the item level it has for each of their slots.
+    private unsafe (List<Offer> Offers, Dictionary<int, int> Levels) Compare(IEnumerable<(Item Item, uint Price)> from, TimeSpan again)
+    {
         PlayerState* player = PlayerState.Instance();
         InventoryManager* inventory = InventoryManager.Instance();
-        // Without the other setting nothing would put it on.
-        if (Purchase.Trouble.Waiting || !configuration.General.BuyGear || !configuration.General.EquipNewGear || player == null || inventory == null || !player->IsLoaded || !knightshopper.IsReady() ||
+        // Without the setting nothing would put it on.
+        if (!configuration.General.EquipNewGear || player == null || inventory == null || !player->IsLoaded ||
             CombatController.CantFight((Job)player->CurrentClassJobId))
-            return [];
+            return ([], []);
 
         InventoryContainer* worn = inventory->GetInventoryContainer(InventoryType.EquippedItems);
         if (worn == null || worn->Items == null)
-            return [];
+            return ([], []);
 
         var items = dataManager.GetExcelSheet<Item>();
         Item? At(int slot) => worn->Items[slot].ItemId is var id and not 0 ? items.GetRowOrDefault(id) : null;
         // Without a weapon there is no telling what kind it has to be.
         if (At(MainHand) is not { } weapon)
-            return [];
+            return ([], []);
 
-        ulong character = player->ContentId;
+        ulong character = CharacterRun.CurrentId ?? 0;
         DateTime now = DateTime.Now;
-        TimeSpan again = urgent ? UrgentAgain : TryAgain;
-        List<Offer> offers = [.. (forGil ? GilOffers() : SealOffers((byte)player->GrandCompany, CompanyRanks.Rank))
-            .Where(x => Suits(x.Item, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId))
+        Job job = (Job)player->CurrentClassJobId;
+        int level = player->CurrentLevel;
+        uint kind = weapon.EquipSlotCategory.RowId;
+        List<Offer> offers = [.. from.Where(x => Suits(x.Item, job, level, kind))
             .Select(x => new Offer(x.Item.RowId, EquipmentSlots.For(x.Item)![0], (int)x.Item.LevelItem.RowId, x.Price))
             .Where(x => !_triedAt.TryGetValue((character, x.ItemId), out DateTime triedAt) || now - triedAt > again)];
         Dictionary<int, int> levels = offers.Select(x => x.Slot).Distinct().ToDictionary(x => x, x => BestLevel(x,
             [
                 .. (x == RingSlot ? [x, x + 1] : (int[])[x]).Select(y => (int)(At(y)?.LevelItem.RowId ?? 0)),
-                .. InChest(inventory, x, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId),
+                .. InChest(inventory, x, job, level, kind),
             ]));
-        List<Offer> picks = Pick(offers, x => levels[x],
-            (long)((forGil ? inventory->GetGil() : CompanyRanks.Seals) * share), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
-        if (picks.Count == 0)
-            return [];
-
-        foreach (Offer pick in picks)
-        {
-            _triedAt[(character, pick.ItemId)] = now;
-            bagGear.Expect(pick.ItemId);
-        }
-
-        string names = string.Join(", ", picks.Select(x => dataManager.ItemName(x.ItemId)));
-        long price = picks.Sum(x => x.Price);
-        logger.LogInformation("Buying better gear for {Price} of currency {Currency}: {Items}", price, currency, names);
-        runLog.Add(ERunEvent.Done, forGil
-            ? _LF("Buying better gear for {0:N0} gil: {1}", price, names)
-            : _LF("Buying better gear for {0:N0} company seals: {1}", price, names));
-        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Currency: currency, Optional: true)), new EquipRecommended.EquipTask()];
+        return (offers, levels);
     }
+
+    private static unsafe long Gil => InventoryManager.Instance()->GetGil();
+
+    private static unsafe byte Company => (byte)PlayerState.Instance()->GrandCompany;
 
     // The weapon comes first, then what gains the most.
     internal static List<Offer> Pick(IEnumerable<Offer> offers, Func<int, int> wornLevel, long gil, bool urgent, int most)
@@ -174,6 +217,13 @@ internal sealed class GearShop(
     {
         foreach (ItemOffers.Offer offer in itemOffers.For(ItemOffers.Seals))
             if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(offer.ItemId) is { } item && IsForRank(company, rank, item.GrandCompany.RowId, offer.Rank))
+                yield return (item, offer.Price);
+    }
+
+    private IEnumerable<(Item Item, uint Price)> TomestoneOffers(uint currency)
+    {
+        foreach (ItemOffers.Offer offer in itemOffers.For(currency))
+            if (offer.Yield == 1 && dataManager.GetExcelSheet<Item>().GetRowOrDefault(offer.ItemId) is { } item)
                 yield return (item, offer.Price);
     }
 

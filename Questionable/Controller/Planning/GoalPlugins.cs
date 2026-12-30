@@ -30,6 +30,7 @@ internal static class GoalPlugins
             EGoal.Craft => [Artisan, GatherChill, Knightshopper],
             EGoal.Fish or EGoal.OceanFishing => [WahTools],
             EGoal.Buy => [Knightshopper],
+            EGoal.Gear => [AutoDuty, Knightshopper],
             EGoal.Supply => [Artisan, GatherChill, WahTools, Knightshopper],
             _ => [],
         };
@@ -40,9 +41,9 @@ internal static class GoalPlugins
         HashSet<string> needed = [.. configuration.Plan.Goals.Where(x => x.Enabled).SelectMany(x => For(x, currentJob))];
         if (configuration.Plan.DeliverGearBelow > 0)
             needed.Add(AutoRetainer);
-        if (configuration.Recovery.LogBackIn)
         if (configuration.Plan.SellJunkBelow > 0)
             needed.Add(JunkAwayAccess.PluginName);
+        if (configuration.Recovery.LogBackIn)
             needed.Add(Lifestream);
         return needed;
     }
