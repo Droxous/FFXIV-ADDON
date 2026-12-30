@@ -181,7 +181,8 @@ internal static class Duty
         GameFunctions gameFunctions,
         ICondition condition,
         IChatGui? chatGui = null,
-        GroupDuty? groupDuty = null) : TaskExecutor<StartAutoDutyTask>, IStoppable
+        GroupDuty? groupDuty = null,
+        FailedDuties? failedDuties = null) : TaskExecutor<StartAutoDutyTask>, IStoppable
     {
         // Something short, such as a walk that is just ending.
         private static readonly TimeSpan RefusalLimit = TimeSpan.FromSeconds(30);
@@ -209,8 +210,12 @@ internal static class Duty
             bool entered = operation.EnteredDuty;
             LocalText message = operation.Text;
             operation.TryClearFinished(_operationId);
+            if (Task.Mode == Mode.Support && completed)
+                failedDuties?.Worked(Task.CfcId);
             if (!completed)
             {
+                if (Task.Mode == Mode.Support && entered)
+                    LeaveOut();
                 if (Task.Mode == Mode.Players && entered)
                     groupDuty?.Failed(Task.CfcId);
                 else if (Task.Mode == Mode.Players)
@@ -219,6 +224,14 @@ internal static class Duty
             }
 
             return ETaskResult.TaskComplete;
+        }
+
+        private void LeaveOut()
+        {
+            if (failedDuties?.Failed(Task.CfcId, DateTime.Now) is { } rest)
+                chatGui?.Print(_LF("'{0}' didn't work, so it isn't picked for leveling for the next {1} hours.",
+                    territoryData.GetCfc(Task.CfcId)?.Name ?? Task.CfcId.ToString(CultureInfo.InvariantCulture), (int)rest.TotalHours),
+                    CommandHandler.MessageTag, CommandHandler.TagColor);
         }
 
         public void StopNow()

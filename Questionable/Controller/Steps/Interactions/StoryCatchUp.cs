@@ -20,6 +20,7 @@ internal sealed class StoryCatchUp(
     IQuestCatalog questCatalog,
     QuestPriorityManager priorityManager,
     RunLog runLog,
+    FailedDuties failedDuties,
     Configuration configuration,
     IDataManager dataManager,
     IChatGui chatGui,
@@ -79,7 +80,7 @@ internal sealed class StoryCatchUp(
 
     internal TerritoryData.CfcData? FindDungeon(int playerLevel, Func<uint, bool>? avoid = null) =>
         PickDungeon(territoryData.AllCfcs, playerLevel,
-            x => territoryData.HasDutySupport(x) && IsUnlocked(x) && avoid?.Invoke(x) != true, autoDuty.HasPath, ItemLevel());
+            x => territoryData.HasDutySupport(x) && IsUnlocked(x) && !failedDuties.Rests(x, DateTime.Now) && avoid?.Invoke(x) != true, autoDuty.HasPath, ItemLevel());
 
     // From the newest to the oldest.
     internal static IEnumerable<TerritoryData.CfcData> AtLevel(IEnumerable<TerritoryData.CfcData> duties, int level, int? itemLevel) =>
@@ -88,7 +89,7 @@ internal sealed class StoryCatchUp(
 
     internal TerritoryData.CfcData? FindNewest(int level, Func<uint, bool> avoid) =>
         AtLevel(territoryData.AllCfcs, level, ItemLevel())
-            .FirstOrDefault(x => territoryData.HasDutySupport(x.Id) && !avoid(x.Id) && IsUnlocked(x.Id) && autoDuty.HasPath(x.Id));
+            .FirstOrDefault(x => territoryData.HasDutySupport(x.Id) && !failedDuties.Rests(x.Id, DateTime.Now) && !avoid(x.Id) && IsUnlocked(x.Id) && autoDuty.HasPath(x.Id));
 
     // AutoDuty keeps clicking forever on a duty that Duty Support doesn't list yet.
     internal bool IsUnlocked(uint cfcId) =>

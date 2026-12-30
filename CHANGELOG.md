@@ -1,4 +1,2 @@
-- Fix: Gathering no longer stands still without a word. Gather & Chill only walks while the plugin vnavmesh is on, so Tireless turns vnavmesh on while gathering and off again afterwards. Without vnavmesh installed, it says so after 90 seconds.
-- Improvement: While vnavmesh makes its first map of a zone, Tireless shows how far it is and waits. Before, it stopped after 5 minutes.
-- Setup: vnavmesh is in the list of plugins for the plan's activities.
+- Fix: A dungeon that didn't work is no longer run over and over for leveling. It's left out for 2 hours, and twice as long after every further failure, up to 16 hours. Until then another dungeon is picked. This counts for story levels, jobs, gear and tomestones alike. Before, only the leveling of jobs in a plan remembered it.
 - Not tested in the game yet.
