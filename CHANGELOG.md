@@ -1,3 +1,1 @@
-- Changed: Tireless now needs Tireless Navigation and no longer runs with MappingTheRealm. If you only have MappingTheRealm, install Tireless Navigation with the button on the Plugins page of the settings, and turn MappingTheRealm off.
-- Changed: Every text says Tireless Navigation, and its command is now /tln instead of /mtr. "Rebuild navmesh" and the progress of a zone's map need Tireless Navigation 2.7.0.0 or newer.
-- Unchanged: While fishing, Tireless still switches to the original MappingTheRealm if you have it, because WahTools only walks with that one.
+- New: Cutscenes and dialogue are skipped in every dungeon, trial and raid, also when you play them yourself and Tireless isn't running. Turn it off under Settings > General, "Skip them in every dungeon and trial". The story's solo battles are left alone when you play them yourself, and "Don't skip cutscenes or dialogue" still turns off all skipping.

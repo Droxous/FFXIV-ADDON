@@ -367,6 +367,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ShowRemainingTasks { get; set; }
         public bool ConfigureTextAdvance { get; set; } = true;
         public bool DontSkipCutscenes { get; set; }
+        public bool SkipInDuties { get; set; } = true;
         public bool SkipLowPriorityDuties { get; set; }
         public bool ConfirmCurrencyOverCap { get; set; }
         public bool SameJobThroughoutQuest { get; set; }

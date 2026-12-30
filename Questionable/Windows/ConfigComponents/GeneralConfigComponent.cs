@@ -335,6 +335,14 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                     () => Configuration.General.DontSkipCutscenes,
                     value => Configuration.General.DontSkipCutscenes = value,
                     _L("TextAdvance still accepts and turns in quests, but you watch cutscenes and click through dialogue yourself."));
+
+                using (ImRaii.Disabled(Configuration.General.DontSkipCutscenes))
+                {
+                    DrawCheck(_L("Skip them in every dungeon and trial"),
+                        () => Configuration.General.SkipInDuties,
+                        value => Configuration.General.SkipInDuties = value,
+                        _L("Cutscenes and dialogue in dungeons, trials, raids and other duties are skipped even when you play them yourself and Questionable isn't running. The story's solo battles are left alone then. If you've turned TextAdvance on yourself, its own settings count."));
+                }
             }
         }
 

@@ -49,6 +49,26 @@ public sealed class TextAdvanceIpcTests
     public void HandOver_LeavesTextAdvanceFirst(double enabled, bool expected) =>
         Assert.Equal(expected, TextAdvanceIpc.PressesHandOver(TimeSpan.FromSeconds(enabled)));
 
+    [Fact]
+    public void OwnDuty_OnlySkips()
+    {
+        TextAdvanceIpc.ExternalTerritoryConfig config = TextAdvanceIpc.CreateConfig(new(ForQuests: false, Skips: true, Completes: false, Holds: false));
+        Assert.True(config is { EnableCutsceneEsc: true, EnableCutsceneSkipConfirm: true, EnableTalkSkip: true });
+        // Left out, TextAdvance would use its own setting, which is on.
+        Assert.True(config is { EnableQuestAccept: false, EnableQuestComplete: false, EnableRewardPick: false,
+            EnableRequestHandin: false, EnableRequestFill: false, EnableAutoInteract: false });
+    }
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void Run_SkipsAsSet(bool skips, bool holds, bool expected)
+    {
+        TextAdvanceIpc.ExternalTerritoryConfig config = TextAdvanceIpc.CreateConfig(new(ForQuests: true, skips, Completes: false, holds));
+        Assert.Equal((expected, skips, true), (config.EnableCutsceneEsc, config.EnableTalkSkip, config.EnableQuestAccept));
+    }
+
     [Theory]
     [InlineData(null, false, true)]
     [InlineData(1.5, false, true)]
