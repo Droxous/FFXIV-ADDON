@@ -4,6 +4,7 @@ internal sealed class TaskQueue(ILogger logger)
 {
     private readonly List<ITask> _completedTasks = [];
     private readonly List<ITask> _tasks = [];
+    private const int MaxSkips = 10;
     public ITaskExecutor? CurrentTaskExecutor { get; set; }
     public bool CancelFailed { get; private set; }
 
@@ -51,6 +52,19 @@ internal sealed class TaskQueue(ILogger logger)
         {
             CancelCurrentTask();
             throw;
+        }
+    }
+
+    // A task with nothing to do ends as it starts, so the next one goes on in the same frame.
+    public void PassSkips(Action update)
+    {
+        for (int i = 0; i < MaxSkips; i++)
+        {
+            bool idle = CurrentTaskExecutor == null;
+            int left = _tasks.Count - 1;
+            update();
+            if (!idle || left <= 0 || CurrentTaskExecutor != null || _tasks.Count != left)
+                return;
         }
     }
 

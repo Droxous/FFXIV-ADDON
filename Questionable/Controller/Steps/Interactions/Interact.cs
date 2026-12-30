@@ -6,6 +6,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using Questionable.Controller.Steps.Common;
 using Questionable.Controller.Steps.Movement;
 using Questionable.Controller.Steps.Shared;
 using static Questionable.Controller.Steps.ITaskExecutor;
@@ -178,7 +179,7 @@ internal static class Interact
                 throw new ArgumentException($"{nameof(step.DataId)} is missing", nameof(step));
 
             if (sequence.Sequence == 0 && sequence.Steps.IndexOf(step) == 0)
-                yield return new WaitAtEnd.WaitDelay();
+                yield return new WaitAtEnd.WaitDelay { CanShorten = true };
 
             yield return new Task(
                 step.DataId.Value,
@@ -247,6 +248,7 @@ internal static class Interact
         private EInteractionState _interactionState = EInteractionState.None;
         private bool _needsUnmount;
         private int _unmountTries;
+        private bool _dismounts;
         private int _landingTries;
         private bool _reportedStillMounted;
         private string? _loggedAcceptableJobs;
@@ -278,9 +280,11 @@ internal static class Interact
             if (_refused != null)
                 throw new TaskException(_LE("The game kept refusing to interact with {0}: {1}", Task.DataId, _refused));
 
-            if (DateTime.Now <= _continueAt)
+            // Standing on the ground again, there is nothing left to wait for.
+            if (DateTime.Now <= _continueAt && !(_dismounts && IsOffMount()))
                 return ETaskResult.StillRunning;
 
+            _dismounts = false;
             UnequipJobStone();
             if (GetEarlyResult() is { } earlyResult)
                 return earlyResult;
@@ -338,6 +342,7 @@ internal static class Interact
                 _unmountTries++;
                 gameFunctions.Unmount();
                 _continueAt = DateTime.Now.AddSeconds(1);
+                _dismounts = true;
                 return ETaskResult.StillRunning;
             }
 
@@ -645,6 +650,10 @@ internal static class Interact
             return false;
         }
 
+        private bool IsOffMount() =>
+            !condition.Any(ConditionFlag.Mounted, ConditionFlag.InFlight, ConditionFlag.Jumping, ConditionFlag.Jumping61) &&
+            !MountStep.IsUnmounting(objectTable);
+
         internal static bool IsRefusal(bool triggered, DateTime? triggeredAt, DateTime now) =>
             triggered && triggeredAt is { } at && now - at <= RefusalWindow;
 
@@ -655,6 +664,7 @@ internal static class Interact
             InteractionType = Task.InteractionType;
             _loggedAcceptableJobs = null;
             _unmountTries = 0;
+            _dismounts = false;
             _busyTries = 0;
             _refusedInCombat = false;
             _peaceSince = null;

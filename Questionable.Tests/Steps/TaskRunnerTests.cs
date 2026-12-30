@@ -61,6 +61,29 @@ public sealed class TaskRunnerTests
     }
 
     [Theory]
+    [InlineData(3, 3, 0)]
+    [InlineData(12, 10, 2)]
+    [InlineData(0, 1, 3)]
+    public void SkippedTasks_ShareAFrame(int skipped, int starts, int left)
+    {
+        var executor = Substitute.For<ITaskExecutor>();
+        int started = 0;
+        executor.Start(Arg.Any<ITask>()).Returns(_ => ++started > skipped);
+        ServiceCollection registrations = [];
+        registrations.AddKeyedTransient<ITaskExecutor>(typeof(Probe), (_, _) => executor);
+        using var provider = registrations.BuildServiceProvider();
+        using var fixture = new TaskRunnerFixture(provider: provider);
+        for (int i = 0; i < (skipped == 0 ? 4 : skipped); i++)
+            fixture.Queue.Enqueue(new Probe());
+
+        fixture.Queue.PassSkips(fixture.Controller.Tick);
+
+        Assert.Equal(starts, started);
+        Assert.Equal(left, fixture.Queue.RemainingTasks.Count());
+        executor.DidNotReceive().Update();
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void OptionalGroupFailure_RetriesStep(bool failOnStart)
