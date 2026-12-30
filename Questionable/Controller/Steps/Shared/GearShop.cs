@@ -126,7 +126,10 @@ internal sealed class GearShop(
             _ => _LF("Buying better gear for {0:N0} {1}: {2}", price, BuyGoal.NameOf(currency), names),
         });
         int kind = KindOf(currency);
-        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Currency: kind, Optional: true)), new EquipRecommended.EquipTask()];
+        // The first one asks for all of them, so that one trip does; the others then only buy what is still missing.
+        uint[] also = [.. picks.Skip(1).Select(x => x.ItemId)];
+        return [.. picks.Select((x, i) => new Purchase.BuyTask(x.ItemId, 1, Currency: kind, Optional: true) { Also = i == 0 ? also : [] }),
+            new EquipRecommended.EquipTask()];
     }
 
     // Something will be in the bags soon that should be worn.

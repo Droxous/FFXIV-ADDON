@@ -100,10 +100,30 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
     {
         operationId = Guid.Empty;
         message = "";
-        if (_operation.HasOperation)
-            return EStartResult.Busy;
         if (itemId == 0 || quantity == 0)
             return EStartResult.InvalidQuantity;
+
+        _logger.LogInformation("Asking Knightshopper to buy {ItemId} up to {Quantity} with currency {Currency} at vendor {Vendor}",
+            itemId, quantity, currency, vendorId?.ToString(CultureInfo.InvariantCulture) ?? "of its choice");
+        return Ask(() => vendorId is { } vendor
+            ? _startItemFromVendor(currency, itemId, quantity, vendor)
+            : _startItems(currency, [(itemId, quantity)]), out operationId, out message);
+    }
+
+    // The same for several items at once. They are all refused if one of them is a problem.
+    public EStartResult BuyAll(int currency, (uint ItemId, uint Quantity)[] items, out string message)
+    {
+        _logger.LogInformation("Asking the shop plugin to buy {Items} with currency {Currency}",
+            string.Join(", ", items.Select(x => x.ItemId)), currency);
+        return Ask(() => _startItems(currency, items), out _, out message);
+    }
+
+    private EStartResult Ask(Func<(int, Guid, string)> start, out Guid operationId, out string message)
+    {
+        operationId = Guid.Empty;
+        message = "";
+        if (_operation.HasOperation)
+            return EStartResult.Busy;
         if (!IsReady())
             return EStartResult.NotReady;
         bool? busy = GetBusy();
@@ -114,11 +134,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
         Guid id = _operation.BeginRequest();
         try
         {
-            _logger.LogInformation("Asking Knightshopper to buy {ItemId} up to {Quantity} with currency {Currency} at vendor {Vendor}",
-                itemId, quantity, currency, vendorId?.ToString(CultureInfo.InvariantCulture) ?? "of its choice");
-            (int result, operationId, message) = vendorId is { } vendor
-                ? _startItemFromVendor(currency, itemId, quantity, vendor)
-                : _startItems(currency, [(itemId, quantity)]);
+            (int result, operationId, message) = start();
             if (result == (int)EStartResult.Started)
             {
                 _operation.AcceptRequest(id, operationId);
