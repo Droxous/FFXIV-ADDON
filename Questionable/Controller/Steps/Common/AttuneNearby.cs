@@ -153,7 +153,7 @@ internal static class AttuneNearby
             foreach (ushort id in ZonesToFinish(quest.Info, zone))
             {
                 AetherCurrentId zoneId = new(id);
-                if (questFunctions.IsQuestLocked(zoneId).isLocked)
+                if (questFunctions.IsLocked(zoneId))
                     continue;
 
                 IReadOnlyList<uint> missing = questFunctions.GetMissingAetherCurrents(zoneId);

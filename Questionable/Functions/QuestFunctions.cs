@@ -836,10 +836,7 @@ internal sealed class QuestFunctions
         if (IsQuestUnobtainable(questId))
             return false;
 
-        if (IsQuestLocked(questId) is (bool isLocked, var _))
-            return !isLocked;
-
-        return true;
+        return !IsLocked(questId);
     }
 
     // The game keeps a repeatable quest marked complete; it is only redone from the priority list.
@@ -902,7 +899,10 @@ internal sealed class QuestFunctions
     public (bool isLocked, string[]? reasons) IsQuestLocked(ElementId elementId, ElementId? extraCompletedQuest = null)
     {
         if (elementId is QuestId questId)
-            return IsQuestLocked(questId, extraCompletedQuest);
+        {
+            string[] reasons = [.. LockReasons(questId, extraCompletedQuest)];
+            return (reasons.Length > 0, reasons);
+        }
         if (elementId is AlliedSocietyDailyId alliedSocietyDailyId)
             return (IsQuestLocked(alliedSocietyDailyId), null);
         if (elementId is UnlockLinkId unlockLinkId)
@@ -913,17 +913,19 @@ internal sealed class QuestFunctions
         throw new ArgumentOutOfRangeException(nameof(elementId));
     }
 
-    private (bool isLocked, string[]? reasons) IsQuestLocked(QuestId questId, ElementId? extraCompletedQuest = null)
-    {
-        List<string> lockedReason = [];
+    // Only as far as the first reason, for checks of many quests at once.
+    public bool IsLocked(ElementId elementId) =>
+        elementId is QuestId questId ? LockReasons(questId, extraCompletedQuest: null).Any() : IsQuestLocked(elementId).isLocked;
 
+    private IEnumerable<string> LockReasons(QuestId questId, ElementId? extraCompletedQuest)
+    {
         QuestInfo questInfo = (QuestInfo)catalog.GetQuestInfo(questId);
         if (questInfo.GrandCompany != GrandCompany.None)
         {
             if (questInfo.GrandCompany != GetGrandCompany())
-                lockedReason.Add(_L("Grand Company"));
+                yield return _L("Grand Company");
             if (questInfo.GrandCompanyRank > GetGrandCompanyRank())
-                lockedReason.Add(_L("Grand Company rank"));
+                yield return _L("Grand Company rank");
         }
 
         bool isClassQuest = questInfo.NewGamePlusChapter != 0 &&
@@ -934,7 +936,7 @@ internal sealed class QuestFunctions
             var levels = state.ClassJobLevels;
             var index = questInfo.ClassJobs[0].GetData().ExpArrayIndex;
             if (index >= 0 && levels.Count > index && levels[index] < questInfo.Level)
-                lockedReason.Add($"{_L("Low level")} ({questInfo.ClassJobs[0]})");
+                yield return $"{_L("Low level")} ({questInfo.ClassJobs[0]})";
         }
         if (isClassQuest && questInfo.ClassJobs.Count > 5)
         {
@@ -942,7 +944,7 @@ internal sealed class QuestFunctions
             var highest = levels.ToList().IndexOf(levels.Max());
             var highestJob = questInfo.ClassJobs.Where(x => x.GetData().ExpArrayIndex == highest).FirstOrNull();
             if (highestJob != null && levels[highest] < questInfo.Level)
-                lockedReason.Add($"{_L("Low level")} ({ClassJobUtils.ClassToJobStone(highestJob.Value).Item1})");
+                yield return $"{_L("Low level")} ({ClassJobUtils.ClassToJobStone(highestJob.Value).Item1})";
         }
 
         if (questInfo.AlliedSociety != EAlliedSociety.None)
@@ -950,11 +952,11 @@ internal sealed class QuestFunctions
             if (questInfo.IsRepeatable)
             {
                 if (!IsSocietyDailyAvailable(questId))
-                    lockedReason.Add(_L("Daily unavailable"));
+                    yield return _L("Daily unavailable");
             }
             else if (!IsSocietyStoryAvailable(questId))
             {
-                lockedReason.Add(_L("Society reputation"));
+                yield return _L("Society reputation");
             }
         }
 
@@ -967,39 +969,38 @@ internal sealed class QuestFunctions
                 currentDeliveryLevel++;
 
             if (questInfo.MoogleDeliveryLevel > currentDeliveryLevel)
-                lockedReason.Add(_L("Carrier level"));
+                yield return _L("Carrier level");
         }
 
         // "An Ill-conceived Venture" needs retainers unlocked.
         if ((new ushort[] { 1432, 1433, 1434 }).Contains(questId.Value))
         {
             if (!state.HasRetainers)
-                lockedReason.Add(_L("Retainers"));
+                yield return _L("Retainers");
         }
 
         if (!ArePreviousQuestsMet(questInfo, extraCompletedQuest))
-            lockedReason.Add(PreviousQuestReason.Format(questInfo.PreviousQuestJoin == EQuestJoin.AtLeastOne,
+            yield return PreviousQuestReason.Format(questInfo.PreviousQuestJoin == EQuestJoin.AtLeastOne,
                 questInfo.PreviousQuests
                     .Where(x => !IsPreviousQuestMet(x) && !x.QuestId.Equals(extraCompletedQuest))
                     .Select(x => catalog.TryGetQuestInfo(x.QuestId, out IQuestInfo? info) ? info.Name : x.QuestId.ToString())
-                    .ToList()));
+                    .ToList());
         if (!ArePreviousInstancesMet(questInfo))
-            lockedReason.Add(_L("Previous duty"));
+            yield return _L("Previous duty");
 
         // The story moves the player into new zones itself (4860).
         if (!questInfo.IsMainScenarioQuest && catalog.TryGetQuest(questId, out Quest? quest) &&
             GetFirstLockedAetheryte(quest) is EAetheryteLocation firstLockedAetheryte)
-            lockedReason.Add(_LF("Aetheryte locked: {0}", AetheryteData.NameOf(firstLockedAetheryte)));
+            yield return _LF("Aetheryte locked: {0}", AetheryteData.NameOf(firstLockedAetheryte));
 
         if (QuestData.SpecialPrerequisites.TryGetValue(questId.Value, out QuestPrerequisite? prerequisite) &&
             prerequisite.GetUnmetReason(state) is { } unmetReason)
-            lockedReason.Add(unmetReason);
-        lockedReason.AddRange(questInfo.Prerequisites.Select(x => x.GetUnmetReason(state)).OfType<string>());
+            yield return unmetReason;
+        foreach (string reason in questInfo.Prerequisites.Select(x => x.GetUnmetReason(state)).OfType<string>())
+            yield return reason;
 
         if (questInfo.IsSeasonalEvent && !questInfo.IsRunning(state.ActiveFestivals))
-            lockedReason.Add(_L("Limited time event"));
-
-        return (lockedReason.Count > 0, lockedReason.ToArray());
+            yield return _L("Limited time event");
     }
 
     private bool IsQuestLocked(AlliedSocietyDailyId alliedSocietyDailyId)

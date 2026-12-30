@@ -357,23 +357,30 @@ internal sealed class QuestRegistry : IDisposable
     }
 
     private void ValidateQuests() => _questValidator.Validate(_quests.Values
-        .Where(x => x.Source is not (Quest.ESource.Assembly or Quest.ESource.DownloadedBundle))
+        .Where(x => IsChecked(x.Source))
         .ToList());
 
     private void LoadQuestFromStream(string fileName, Stream stream, Quest.ESource source)
     {
-        if (ParseQuest(fileName, stream) is { } quest)
+        if (ParseQuest(fileName, stream, IsChecked(source)) is { } quest)
             AddQuest(quest, source);
     }
 
-    internal sealed record ParsedQuest(ElementId QuestId, JsonNode Node, QuestRoot Root);
+    // Node: only for quests that are checked against the schema.
+    internal sealed record ParsedQuest(ElementId QuestId, JsonNode? Node, QuestRoot Root);
 
-    private static ParsedQuest? ParseQuest(string fileName, Stream stream)
+    // The plugin's own ones were checked before the release.
+    private static bool IsChecked(Quest.ESource source) => source is not (Quest.ESource.Assembly or Quest.ESource.DownloadedBundle);
+
+    private static ParsedQuest? ParseQuest(string fileName, Stream stream, bool isChecked = true)
     {
         // Older downloaded bundles still carry custom delivery paths (S*).
         ElementId? questId = ExtractQuestIdFromName(fileName);
         if (questId is null or SatisfactionSupplyNpcId)
             return null;
+
+        if (!isChecked)
+            return new ParsedQuest(questId, Node: null, JsonSerializer.Deserialize<QuestRoot>(stream)!);
 
         JsonNode questNode = JsonNode.Parse(stream)!;
         return new ParsedQuest(questId, questNode, questNode.Deserialize<QuestRoot>()!);
@@ -381,8 +388,8 @@ internal sealed class QuestRegistry : IDisposable
 
     private void AddQuest(ParsedQuest parsed, Quest.ESource source)
     {
-        if (source != Quest.ESource.DownloadedBundle)
-            _jsonSchemaValidator.Enqueue(parsed.QuestId, parsed.Node);
+        if (parsed.Node is { } node)
+            _jsonSchemaValidator.Enqueue(parsed.QuestId, node);
 
         IQuestInfo info = _questData.GetQuestInfo(parsed.QuestId);
         if (!ImplicitSteps.Fill(parsed.Root, info))

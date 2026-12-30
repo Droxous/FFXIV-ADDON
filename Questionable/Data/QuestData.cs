@@ -398,7 +398,7 @@ internal sealed class QuestData
             .Where(x => predicate(x) && (!onlyAvailable ||
                 (!questFunctions.IsQuestUnobtainable(x.QuestId) &&
                  !questFunctions.IsQuestComplete(x.QuestId) &&
-                 !questFunctions.IsQuestLocked(x.QuestId).Item1)))
+                 !questFunctions.IsLocked(x.QuestId))))
             .OrderBy(x => x.ToDoLocations.Count > 0 ? x.ToDoLocations[0].Territory.RowId : x.QuestId.Value)
             .Select(x => x.QuestId)
             .ToList();
