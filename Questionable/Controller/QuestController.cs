@@ -713,6 +713,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         }
     }
 
+    internal bool WaitsForMap => _taskQueue.CurrentTaskExecutor is Steps.Movement.Travel.Executor { WaitsForMap: true };
+
     private bool IsStuckPaused() =>
         HasExternalOperation || _recovery.IsRecovering || DateTime.Now < _safeAnimationEnd ||
         _condition[ConditionFlag.InCombat] || _condition[ConditionFlag.Unconscious] ||

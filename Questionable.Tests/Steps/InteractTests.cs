@@ -21,6 +21,23 @@ public sealed class InteractTests
     }
 
     [Theory]
+    [InlineData(EInteractionType.Interact, true, true, 11, true)] // 1065
+    [InlineData(EInteractionType.Interact, true, true, 5, false)]
+    [InlineData(EInteractionType.Interact, true, false, 11, false)]
+    [InlineData(EInteractionType.Interact, false, true, 11, false)]
+    [InlineData(EInteractionType.AcceptQuest, true, true, 11, false)]
+    public void UsedObject_IsLeftOut(EInteractionType type, bool isObject, bool hasOthers, int seconds, bool expected) =>
+        Assert.Equal(expected, Interact.IsUsedUp(new(2002447, null, type, HasOthers: hasOthers), isObject, TimeSpan.FromSeconds(seconds)));
+
+    [Fact]
+    public void Others_AreOtherObjects()
+    {
+        QuestStep first = new() { DataId = 1 };
+        Assert.False(Interact.HasOthers(new() { Steps = [first, new() { DataId = 1 }, new()] }, first));
+        Assert.True(Interact.HasOthers(new() { Steps = [first, new() { DataId = 2 }] }, first));
+    }
+
+    [Theory]
     [InlineData(0, 30)]
     [InlineData(1, 60)]
     [InlineData(4, 480)]

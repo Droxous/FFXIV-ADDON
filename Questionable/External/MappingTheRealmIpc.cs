@@ -59,10 +59,12 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     internal const string AtTeleport = "Teleporting";
     private const string OwnWindow = "MappingTheRealm.UI";
     private static readonly TimeSpan PluginCheck = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan JumpsAgain = TimeSpan.FromHours(2);
 
     private readonly Configuration _configuration;
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly HashSet<uint> _builtZones = [];
+    private readonly Dictionary<uint, DateTime> _builtJumps = [];
     private CancellationTokenSource _beside = new();
     private DateTime _stoppedAt;
     private DateTime _pluginsSeen;
@@ -154,10 +156,24 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     public bool AreJumpsOff() => IpcInvoke.SafeFunc(() => !_getJumpsEnabled(), false);
     public bool LacksJumps() => IpcInvoke.SafeFunc(() => _getJumpsEnabled() && !_getMeshStatus().JumpsReady, false);
 
-    public Task BuildJumps()
+    // This starts all of a zone's jumps over, so asking on every try would never let them finish.
+    // Null when it was asked for a short while ago.
+    public Task? BuildJumps(uint territoryId)
     {
-        _logger.LogInformation("Asking Tireless Navigation to build this zone's jumps");
+        if (!MayAskForJumps(_builtJumps, territoryId, DateTime.Now))
+            return null;
+
+        _logger.LogInformation("Asking Tireless Navigation to build the jumps of T{TerritoryId}", territoryId);
         return Track(() => _buildJumps());
+    }
+
+    internal static bool MayAskForJumps(Dictionary<uint, DateTime> asked, uint territoryId, DateTime now)
+    {
+        if (asked.TryGetValue(territoryId, out DateTime at) && now - at < JumpsAgain)
+            return false;
+
+        asked[territoryId] = now;
+        return true;
     }
 
     // In the background. MappingTheRealm loads the zone's whole map again for every request, so each zone is only asked for once.

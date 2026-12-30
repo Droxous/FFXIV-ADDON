@@ -462,10 +462,12 @@ public sealed class TravelTests
     }
 
     [Theory]
-    [InlineData(60, false)]
-    [InlineData(200, true)]
-    public void JumpWait_EndsBeforeIdleWatch(int seconds, bool expected) =>
-        Assert.Equal(expected, Travel.Executor.IsJumpWaitOver(TimeSpan.FromSeconds(seconds)));
+    [InlineData(1, 1, false)]
+    [InlineData(1, 15, false)]
+    [InlineData(4, 4, true)]
+    [InlineData(1, 21, true)]
+    public void JumpWait_LastsWhileItGrows(int stalled, int waited, bool expected) =>
+        Assert.Equal(expected, Travel.Executor.IsJumpWaitOver(TimeSpan.FromMinutes(stalled), TimeSpan.FromMinutes(waited)));
 
     [Theory]
     [InlineData(true, 1u, false, false, true)]

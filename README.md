@@ -162,6 +162,8 @@ These parts depend on things that can only be checked in the game:
 - **Grand Company missions** and **collectables:** handing them in.
 - **Sightseeing log:** reaching every spot, and whether the first log opens fully by itself after its first 20 spots.
 - **Gear:** moving better pieces from the bags to the Armoury Chest, and saving better gear into the gear set. The same goes for making room when the bags are full.
+- **Quest objects that were used already:** going on to the next one instead of waiting.
+- **Waiting for a zone's jumps:** staying put until Tireless Navigation has them, and then finding the route.
 - **Aetherytes** and **Buy items:** buying with rarer currencies above all.
 - **Invisible walls:** how quickly they are noticed and how well it gets around them.
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.

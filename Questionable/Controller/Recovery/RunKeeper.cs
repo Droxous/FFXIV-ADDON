@@ -618,7 +618,8 @@ internal sealed class RunKeeper : IDisposable
     {
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
         bool busy = _questController.HasExternalOperation || _questController.IsWaitingOnPlayer || !IsQuiet() ||
-                    _questController.SimulatedQuest != null || _objectTable[0] == null || task is WaitAtEnd.WaitDelay or SocietyFate.Task;
+                    _questController.SimulatedQuest != null || _objectTable[0] == null || _questController.WaitsForMap ||
+                    task is WaitAtEnd.WaitDelay or SocietyFate.Task;
         // A fight can stand still for a while.
         TimeSpan limit = _condition[ConditionFlag.InCombat] ? FightLimit : IdleLimit;
         if (!_idle.Update(task, _objectTable[0]?.Position ?? Vector3.Zero, busy, limit))
