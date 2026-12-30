@@ -18,7 +18,11 @@ public sealed class FightCareTests
     [InlineData(Job.DRG, 41, 0.3f, 3, false, new[] { EHeal.Bloodbath, EHeal.SecondWind, EHeal.Potion })]
     [InlineData(Job.PLD, 41, 0.75f, 3, false, new[] { EHeal.Rampart })]
     [InlineData(Job.PLD, 41, 0.75f, 1, false, new EHeal[0])]
-    [InlineData(Job.BLM, 41, 0.3f, 1, false, new[] { EHeal.Potion })]
+    [InlineData(Job.PLD, 41, 0.4f, 1, false, new[] { EHeal.Rampart, EHeal.Sentinel })]
+    [InlineData(Job.WAR, 41, 0.4f, 1, false, new[] { EHeal.Rampart, EHeal.Thrill, EHeal.Vengeance })]
+    [InlineData(Job.GLA, 30, 0.4f, 1, false, new[] { EHeal.Rampart })]
+    [InlineData(Job.THM, 30, 0.5f, 1, false, new[] { EHeal.Manaward })]
+    [InlineData(Job.BLM, 41, 0.3f, 1, false, new[] { EHeal.Manaward, EHeal.Potion })]
     [InlineData(Job.DRG, 41, 0.3f, 1, true, new[] { EHeal.Potion })]
     internal void LowHealth_PicksHeals(Job job, int level, float health, int attackers, bool questBattle, EHeal[] expected) =>
         Assert.Equal(expected, FightCare.Wanted(health, attackers, job, level, questBattle));

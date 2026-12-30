@@ -26,12 +26,16 @@ internal static class HuntStep
         private const float SpotRange = 15;
         private const int MaxChases = 5;
         private static readonly TimeSpan Limit = TimeSpan.FromMinutes(15);
+        private static readonly TimeSpan QuietLimit = TimeSpan.FromSeconds(25);
         private static readonly TimeSpan CheckAgain = TimeSpan.FromSeconds(3);
 
         private int _left;
         private bool _walkingToSpot;
         private int _failedChases;
+        private readonly HashSet<ulong> _leftOut = [];
         private ulong? _chasing;
+        private ulong _fighting;
+        private DateTime? _quietSince;
         private DateTime _nextWalk;
         private DateTime? _arrivedAt;
 
@@ -43,6 +47,8 @@ internal static class HuntStep
             _walkingToSpot = false;
             _failedChases = 0;
             _chasing = null;
+            _quietSince = null;
+            _leftOut.Clear();
             _arrivedAt = null;
             _nextWalk = DateTime.MinValue;
             return _left > 0;
@@ -68,7 +74,9 @@ internal static class HuntStep
 
             if (combat.IsRunning)
             {
-                if (combat.Update() == CombatController.EStatus.Complete || !condition[ConditionFlag.InCombat] && Find(player) == null)
+                if (IsQuiet())
+                    LeaveOut();
+                else if (combat.Update() == CombatController.EStatus.Complete || !condition[ConditionFlag.InCombat] && Find(player) == null)
                     combat.Stop("Mark is dead");
                 return ETaskResult.StillRunning;
             }
@@ -95,8 +103,27 @@ internal static class HuntStep
             return ETaskResult.StillRunning;
         }
 
+        // The fight has begun, but nobody gets hit.
+        private bool IsQuiet()
+        {
+            if (condition[ConditionFlag.InCombat] || combat.IsResting)
+                _quietSince = null;
+            else
+                _quietSince ??= DateTime.Now;
+            return DateTime.Now - _quietSince > QuietLimit;
+        }
+
+        private void LeaveOut()
+        {
+            logger.LogInformation("Couldn't get to {Mark}, trying another one", Task.Mark.Name);
+            _leftOut.Add(_fighting);
+            _failedChases++;
+            _quietSince = null;
+            combat.Stop("Mark is out of reach");
+        }
+
         private IBattleNpc? Find(IGameObject player) => objectTable.OfType<IBattleNpc>()
-            .Where(x => x.NameId == Task.Mark.NameId && !x.IsDead && x.IsTargetable)
+            .Where(x => x.NameId == Task.Mark.NameId && !x.IsDead && x.IsTargetable && !_leftOut.Contains(x.GameObjectId))
             .MinBy(x => Vector3.Distance(x.Position, player.Position));
 
         private ETaskResult Attack(IGameObject player, IBattleNpc mark)
@@ -122,6 +149,8 @@ internal static class HuntStep
                 return ETaskResult.StillRunning;
             }
 
+            _fighting = mark.GameObjectId;
+            _quietSince = null;
             combat.Start(new CombatController.CombatData
             {
                 ElementId = null,
@@ -186,7 +215,9 @@ internal static class HuntStep
         public void OnWalkFailed()
         {
             _nextWalk = DateTime.Now.AddSeconds(2);
-            if (_chasing == null)
+            if (combat.IsRunning)
+                LeaveOut();
+            else if (_chasing == null)
                 NextSpot();
             else
                 _failedChases++;

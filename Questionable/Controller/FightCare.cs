@@ -22,6 +22,12 @@ internal sealed class FightCare(
     internal enum EHeal
     {
         Rampart,
+        Thrill,
+        Vengeance,
+        Sentinel,
+        ShadowWall,
+        Nebula,
+        Manaward,
         Bloodbath,
         SecondWind,
         Potion,
@@ -116,6 +122,12 @@ internal sealed class FightCare(
         {
             if (level >= 8 && IsTank(job) && (health <= 0.6f || attackers >= 2 && health <= 0.8f))
                 wanted.Add(EHeal.Rampart);
+            if (level >= 30 && job is (Job.MRD or Job.WAR) && health <= 0.5f)
+                wanted.Add(EHeal.Thrill);
+            if (level >= 38 && health <= 0.45f && BigGuardOf(job) is { } guard)
+                wanted.Add(guard);
+            if (level >= 30 && job is (Job.THM or Job.BLM) && health <= 0.6f)
+                wanted.Add(EHeal.Manaward);
             if (level >= 12 && IsMelee(job) && health <= 0.7f)
                 wanted.Add(EHeal.Bloodbath);
             if (level >= 8 && (IsMelee(job) || IsShooter(job)) && health <= 0.5f)
@@ -126,6 +138,15 @@ internal sealed class FightCare(
             wanted.Add(EHeal.Potion);
         return wanted;
     }
+
+    private static EHeal? BigGuardOf(Job job) => job switch
+    {
+        Job.MRD or Job.WAR => EHeal.Vengeance,
+        Job.GLA or Job.PLD => EHeal.Sentinel,
+        Job.DRK => EHeal.ShadowWall,
+        Job.GNB => EHeal.Nebula,
+        _ => null,
+    };
 
     internal static bool IsTank(Job job) => job is Job.GLA or Job.PLD or Job.MRD or Job.WAR or Job.DRK or Job.GNB;
 
@@ -183,6 +204,12 @@ internal sealed class FightCare(
         uint skill = heal switch
         {
             EHeal.Rampart => 7531,
+            EHeal.Thrill => 40,
+            EHeal.Vengeance => 44,
+            EHeal.Sentinel => 17,
+            EHeal.ShadowWall => 3636,
+            EHeal.Nebula => 16148,
+            EHeal.Manaward => 157,
             EHeal.Bloodbath => 7542,
             _ => 7541,
         };

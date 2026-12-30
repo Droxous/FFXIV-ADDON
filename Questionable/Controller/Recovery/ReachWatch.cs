@@ -15,6 +15,9 @@ internal sealed class ReachWatch
 
     public bool IsOut { get; private set; }
 
+    // Walking up to it again and again didn't help.
+    public bool GaveUp => IsOut && _walks >= MaxWalks;
+
     public void Begin() => (_target, _walks, IsOut) = (0, 0, false);
 
     // The gap is between the hitboxes. Busy is a dodge or a cast that walking would spoil.

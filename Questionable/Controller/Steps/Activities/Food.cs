@@ -14,6 +14,9 @@ internal static class Food
 
     internal sealed record Task(uint ItemId) : ITask
     {
+        // Goes on hungry when it doesn't work.
+        public bool Optional { get; init; }
+
         public override string ToString() => $"Eat({ItemId})";
     }
 
@@ -70,6 +73,8 @@ internal static class Food
         public override ETaskResult Update()
         {
             if (!IsNeeded(Task.ItemId))
+                return ETaskResult.TaskComplete;
+            if (DateTime.Now > _giveUpAt && Task.Optional)
                 return ETaskResult.TaskComplete;
             if (DateTime.Now > _giveUpAt)
                 throw new TaskException(_LE("Couldn't eat {0}", Svc.Data.ItemName(Task.ItemId)));

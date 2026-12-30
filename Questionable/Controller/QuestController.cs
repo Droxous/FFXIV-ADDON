@@ -1099,9 +1099,12 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
                 : QuestSelectionController.BestLevel(PlayerState.Instance()->CurrentLevel, quest.Info.ClassJobs,
                     _classJobUtils.GetJobGearSets(combatOnly: false));
 
-    // A plan that levels for its quests does that right away.
-    private bool SkipsTooHigh => AutomationType == EAutomationType.Automatic && _configuration.Recovery is { Enabled: true, SkipFailingQuests: true } &&
-                                 !(_stopPolicy.HoldsEnd?.Invoke() == true && _configuration.Plan.LevelForStory);
+    private bool PlanLevels => _stopPolicy.HoldsEnd?.Invoke() == true && _configuration.Plan.LevelForStory;
+
+    // A plan that levels for the story does that right away. Other quests wait while the story can go on.
+    private bool SkipsTooHigh(Quest quest) =>
+        AutomationType == EAutomationType.Automatic && _configuration.Recovery is { Enabled: true, SkipFailingQuests: true } &&
+        !(quest.Info.IsMainScenarioQuest && PlanLevels);
 
     private bool StopIfLevelTooLow(Quest quest, bool canSkip = true)
     {
@@ -1109,7 +1112,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (!QuestSelectionController.IsLevelTooHigh(playerLevel, quest))
             return false;
 
-        if (canSkip && SkipsTooHigh)
+        if (canSkip && SkipsTooHigh(quest))
         {
             _stopPolicy.ReportTooHighSkipped(quest.Info, playerLevel);
             SetAsideQuests.AddTooHigh(quest.Id, _questFunctions.GetQuestSequence(quest.Id));
@@ -1143,8 +1146,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         if (AutomationType != EAutomationType.Manual &&
             _questFunctions.LevelLockedMainScenario() is var (lockedMsq, playerLevel))
         {
-            // A single quest is over by now; leveling would go on for hours.
-            if (_storyCatchUp?.Enabled == true && AutomationType == EAutomationType.Automatic)
+            // A single quest is over by now; leveling would go on for hours. A plan knows more ways to level than dungeons.
+            if (!PlanLevels && _storyCatchUp?.Enabled == true && AutomationType == EAutomationType.Automatic)
             {
                 if (IsRunning)
                     return;
@@ -1790,6 +1793,10 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
         // The next place may be easier to get to.
         if (executor is Combat.Executor && _combatController.IsLookingAround)
+            return true;
+
+        // So may another enemy.
+        if (executor is Combat.Executor && _combatController.LeaveOut())
             return true;
 
         if (_condition[ConditionFlag.InCombat] && (AutomationType != EAutomationType.Manual || RunsPlanTasks))
