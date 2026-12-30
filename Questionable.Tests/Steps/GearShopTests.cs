@@ -60,6 +60,13 @@ public sealed class GearShopTests
         Assert.Equal(0, GearShop.BestLevel(11, [40]));
     }
 
+    [Theory]
+    [InlineData(11, 0, 1)]
+    [InlineData(11, 1, 2)]
+    [InlineData(11, 2, 2)]
+    [InlineData(3, 1, 1)]
+    public void SecondRing_IsBoughtToo(int slot, int owned, int wanted) => Assert.Equal(wanted, GearShop.Wanted(slot, owned));
+
     [Fact]
     public void ChestPiece_IsNotBoughtAgain() => Assert.Equal(115, GearShop.BestLevel(3, [50, 115]));
 

@@ -13,6 +13,10 @@
 - Fix: While carrying something it can jump or drop again when there is no other way, such as in "Hope Upon a Flower".
 - Fix: Quest items for an enemy that walked off, for a spot on the ground and for targets that hang in the air, such as in "Hot Cross Buns", "Worm Food" and "Endymion Disco".
 - Fix: On a mount from a quest, such as in "Sleigh Bells Ring", it goes right next to the person to talk to.
+- Fix: When something attacks during a shopping trip, it ends the trip, fights back and then goes shopping again. Before, nothing fought back.
+- Fix: JunkAway no longer sells what the plan still needs, such as crafted items for a supply mission. This needs JunkAway 1.7.
+- Fix: It also buys a second ring when the best one is already worn.
+- Fix: If a trip for several pieces of gear only gets some of them, it no longer makes another trip for each of the others.
 - Fix: A chocobokeep who can't be talked to yet no longer stops the story. It comes back later.
 - Fix: A new Arcanist, Archer, Conjurer, Pugilist or Thaumaturge gets the "Close to Home" of the own class.
 - Fix: It no longer waits for a fight when no enemy shows up.

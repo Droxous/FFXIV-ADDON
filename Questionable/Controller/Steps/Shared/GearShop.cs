@@ -127,8 +127,9 @@ internal sealed class GearShop(
         });
         int kind = KindOf(currency);
         // The first one asks for all of them, so that one trip does; the others then only buy what is still missing.
-        uint[] also = [.. picks.Skip(1).Select(x => x.ItemId)];
-        return [.. picks.Select((x, i) => new Purchase.BuyTask(x.ItemId, 1, Currency: kind, Optional: true) { Also = i == 0 ? also : [] }),
+        List<(uint ItemId, int Count)> wanted = [.. picks.Select(x => (x.ItemId, Wanted(x.Slot, Inventory.Count(x.ItemId, equipped: true))))];
+        List<(uint ItemId, int Count)> also = wanted[1..];
+        return [.. wanted.Select((x, i) => new Purchase.BuyTask(x.ItemId, x.Count, Currency: kind, Optional: true) { Also = i == 0 ? also : [] }),
             new EquipRecommended.EquipTask()];
     }
 
@@ -173,6 +174,7 @@ internal sealed class GearShop(
         uint kind = weapon.EquipSlotCategory.RowId;
         List<Offer> offers = [.. from.Where(x => Suits(x.Item, job, level, kind))
             .Select(x => new Offer(x.Item.RowId, EquipmentSlots.For(x.Item)![0], (int)x.Item.LevelItem.RowId, x.Price))
+            .Where(x => !(items.GetRowOrDefault(x.ItemId)?.IsUnique == true && Inventory.Count(x.ItemId, equipped: true) > 0))
             .Where(x => !_triedAt.TryGetValue((character, x.ItemId), out DateTime triedAt) || now - triedAt > again)];
         Dictionary<int, int> levels = offers.Select(x => x.Slot).Distinct().ToDictionary(x => x, x => BestLevel(x,
             [
@@ -212,6 +214,9 @@ internal sealed class GearShop(
     // Two rings are worn, so the second best one counts.
     internal static int BestLevel(int slot, IEnumerable<int> levels) =>
         levels.OrderDescending().Skip(slot == RingSlot ? 1 : 0).FirstOrDefault();
+
+    // How many to have afterwards. The ring that is worn already can be the best one for the other hand, too.
+    internal static int Wanted(int slot, int owned) => slot == RingSlot ? Math.Min(2, owned + 1) : 1;
 
     // What is already in the Armoury Chest doesn't have to be bought.
     private unsafe List<int> InChest(InventoryManager* inventory, int slot, Job job, int level, uint weapon)

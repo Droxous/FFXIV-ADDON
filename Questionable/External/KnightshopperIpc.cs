@@ -113,7 +113,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
             : StartItems(currency, [(itemId, quantity)], exact), out operationId, out message);
     }
 
-    // The same for several items at once. They are all refused if one of them is a problem.
+    // The same for several items at once. If one of them is a problem, they are all refused, or with exact it is left out.
     public EStartResult BuyAll(int currency, (uint ItemId, uint Quantity)[] items, bool exact, out string message)
     {
         _logger.LogInformation("Asking the shop plugin to buy {Items} with currency {Currency}",
@@ -205,6 +205,20 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
             CancelWork();
         if (_operation.NeedsConfirmation)
             ObserveIdle();
+    }
+
+    // Ends the trip, but the task goes on and starts another one.
+    public bool InterruptWork()
+    {
+        try
+        {
+            return _operation.ProviderId is { } providerId && _cancel(providerId);
+        }
+        catch (Exception e)
+        {
+            _logger.LogDebug(e, "Unable to interrupt the purchase");
+            return false;
+        }
     }
 
     public void CancelWork()

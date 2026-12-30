@@ -52,8 +52,8 @@ internal static class Purchase
     internal sealed record BuyTask(uint ItemId, int ItemCount, EItemQuality Quality = EItemQuality.Any,
         int Currency = Gil, bool Optional = false, uint? Vendor = null, TomestonePrice? Price = null) : ITask
     {
-        // One of each of these on the same trip, if the shop plugin can.
-        public IReadOnlyList<uint> Also { get; init; } = [];
+        // These on the same trip, if the shop plugin can. Count: to have afterwards.
+        public IReadOnlyList<(uint ItemId, int Count)> Also { get; init; } = [];
 
         public override string ToString() => $"Buy({ItemCount}x {ItemId})";
     }
@@ -72,12 +72,19 @@ internal static class Purchase
         private readonly ICondition? _condition;
         private readonly IObjectTable? _objectTable;
         private readonly IdleWatch _idle = new();
+        private readonly IdleWatch _attacked = new();
         private static readonly TimeSpan LoadWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan LoadRetry = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan VendorWait = TimeSpan.FromSeconds(10);
         private static readonly TimeSpan BuyLimit = TimeSpan.FromMinutes(15);
         private static readonly TimeSpan StandLimit = TimeSpan.FromMinutes(2);
         private static readonly TimeSpan StopWait = TimeSpan.FromSeconds(15);
+        private static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(8);
+        private static readonly TimeSpan BreaksFor = TimeSpan.FromMinutes(30);
+        private const int MostBreaks = 5;
+
+        // Kept over the fight, which starts the task again.
+        private static (uint ItemId, long Since, int Count) _breaks;
 
         private Guid? _operationId;
         private long _buyingSince;
@@ -89,6 +96,7 @@ internal static class Purchase
         private long? _loadingSince;
         private long _lastTry;
         private bool _fightFirst;
+        private bool _stopsToFight;
         private int _owned;
         private bool _all;
 
@@ -118,6 +126,8 @@ internal static class Purchase
             _vendor = null;
             _stopped = null;
             _fightFirst = false;
+            _stopsToFight = false;
+            _attacked.Reset();
             // Knightshopper's own way through a list isn't known well enough.
             _all = Task.Also.Count > 0 && KnightshopperIpc.UsesTirelessShopper;
             _idle.Reset();
@@ -225,7 +235,7 @@ internal static class Purchase
             string message;
             if (_all)
             {
-                result = _knightshopperIpc.BuyAll(Task.Currency, [(Task.ItemId, total), .. Task.Also.Select(x => (x, 1u))], Task.Optional, out message);
+                result = _knightshopperIpc.BuyAll(Task.Currency, [(Task.ItemId, total), .. Task.Also.Select(x => (x.ItemId, (uint)x.Count))], Task.Optional, out message);
                 // One piece that it can't get makes it refuse them all.
                 if (result is not (KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain or KnightshopperIpc.EStartResult.NotReady))
                 {
@@ -267,6 +277,8 @@ internal static class Purchase
 
         internal static bool WaitsForStop(bool stopped, TimeSpan waited) => !stopped && waited < StopWait;
 
+        internal static bool MayBreak(int breaks, TimeSpan since) => breaks < MostBreaks || since >= BreaksFor;
+
         internal static bool FightsFirst(bool started, bool inCombat) => !started && inCombat;
 
         private bool InCombat => _condition?[ConditionFlag.InCombat] == true;
@@ -286,6 +298,14 @@ internal static class Purchase
                 throw new TaskException(_state.Block ?? _LE("Knightshopper is no longer buying for Questionable"));
 
             ExternalOperationStatus status = _state.Status;
+            if (status is not (ExternalOperationStatus.Succeeded or ExternalOperationStatus.Failed or ExternalOperationStatus.Cancelled) &&
+                !_stopsToFight && IsHelpless() && _knightshopperIpc.InterruptWork())
+            {
+                _logger?.LogInformation("Attacked while the shop plugin waits, so the trip for {ItemId} goes on after the fight", Task.ItemId);
+                _stopsToFight = true;
+                return ETaskResult.StillRunning;
+            }
+
             switch (status)
             {
                 case ExternalOperationStatus.Succeeded:
@@ -311,6 +331,23 @@ internal static class Purchase
                 case ExternalOperationStatus.Cancelled:
                     string message = _state.Message;
                     _state.TryClearFinished(_operationId);
+                    if (_stopsToFight)
+                    {
+                        _stopsToFight = false;
+                        _operationId = null;
+                        _fightFirst = true;
+                        return StartBuying() ? ETaskResult.StillRunning : ETaskResult.TaskComplete;
+                    }
+
+                    // Another trip for each piece that is left would most likely end the same way.
+                    if (_all)
+                        Trouble.Failed();
+                    if (CountInInventory(Task) >= Task.ItemCount)
+                    {
+                        _logger?.LogInformation("Got {ItemId}, but not everything on the list: {Message}", Task.ItemId, message);
+                        return ETaskResult.TaskComplete;
+                    }
+
                     if (LacksRoute(message))
                         NoWay.Add(Task.ItemId, DateTime.Now);
                     if (message.Contains("MogVault is unavailable", StringComparison.Ordinal))
@@ -335,12 +372,28 @@ internal static class Purchase
             }
         }
 
+        // The shop plugin only waits until a fight is over, and nothing else fights while it works.
+        private bool IsHelpless()
+        {
+            if (_objectTable?[0] is not { } player || !_attacked.Update(this, player.Position, !InCombat, AttackLimit))
+                return false;
+
+            long now = TimeProvider.System.GetTimestamp();
+            TimeSpan since = TimeProvider.System.GetElapsedTime(_breaks.Since);
+            if (_breaks.ItemId != Task.ItemId || since >= BreaksFor)
+                _breaks = (Task.ItemId, now, 0);
+            if (!MayBreak(_breaks.Count, since))
+                return false;
+            _breaks.Count++;
+            return true;
+        }
+
         private bool StandsStill()
         {
             if (_objectTable?[0] is not { } player)
                 return false;
 
-            int owned = CountInInventory(Task) + (_all ? Task.Also.Sum(x => Inventory.Count(x, equipped: true)) : 0);
+            int owned = CountInInventory(Task) + (_all ? Task.Also.Sum(x => Inventory.Count(x.ItemId, equipped: true)) : 0);
             bool busy = owned != _owned || _mappingTheRealm?.IsMeshBuilding() == true || _condition?.Any(ConditionFlag.InCombat,
                 ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.WatchingCutscene) == true;
             _owned = owned;
