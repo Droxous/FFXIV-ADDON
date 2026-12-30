@@ -48,6 +48,7 @@ internal sealed class Planner : IDisposable
     private readonly GroupDuty _groupDuty;
     private readonly RunLog _runLog;
     private readonly TrackRecord _trackRecord;
+    private readonly WorkTimes _times;
     private readonly RunSummary _summary;
     private readonly GameFunctions _gameFunctions;
     private readonly Configuration _configuration;
@@ -73,6 +74,7 @@ internal sealed class Planner : IDisposable
     private DateTime _nextProof;
     private DateTime _roundSince;
     private DateTime _roundStart;
+    private DateTime _questSince;
     private DateTime _nextTry;
     private DateTime _nextWay;
     private DateTime? _waySince;
@@ -87,7 +89,7 @@ internal sealed class Planner : IDisposable
     private bool _offered;
 
     public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, PlanSave save, ClassJobUtils classJobUtils,
-        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, RunLog runLog, TrackRecord trackRecord, GameFunctions gameFunctions, Configuration configuration,
+        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, RunLog runLog, TrackRecord trackRecord, WorkTimes times, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
@@ -102,6 +104,7 @@ internal sealed class Planner : IDisposable
         _groupDuty = groupDuty;
         _runLog = runLog;
         _trackRecord = trackRecord;
+        _times = times;
         _gameFunctions = gameFunctions;
         _configuration = configuration;
         _clientState = clientState;
@@ -149,6 +152,19 @@ internal sealed class Planner : IDisposable
         {
             _logger.LogWarning(e, "Couldn't check {Goal}", goal.Kind);
             return GoalCheck.Blocked(e.Message);
+        }
+    }
+
+    internal GoalOutlook? Look(Configuration.PlanGoal goal)
+    {
+        try
+        {
+            return _runners.TryGetValue(goal.Kind, out IGoalRunner? runner) ? runner.Look(goal) : null;
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Couldn't look ahead at {Goal}", goal.Kind);
+            return null;
         }
     }
 
@@ -336,6 +352,8 @@ internal sealed class Planner : IDisposable
             return;
 
         Progress!.Succeeded(entry, 1);
+        _times.Note(WorkTimes.Quest, 1, DateTime.Now - _questSince);
+        _questSince = DateTime.Now;
         // The controller looks at this right after the event.
         if (entry.Goal.Count > 0 && entry.Count >= entry.Goal.Count - 1)
             _questController.StopAfterCurrentQuest = true;
@@ -611,7 +629,7 @@ internal sealed class Planner : IDisposable
         _roundReached = false;
         _proofBy = null;
         _notes.Clear();
-        _roundSince = _roundStart = DateTime.Now;
+        _roundSince = _roundStart = _questSince = DateTime.Now;
         _idle.Reset();
         _logger.LogInformation("Plan round for {Goal}: {Label}", entry.Goal.Kind, round.Label);
         if (round.StartRun is { } startRun)
@@ -697,6 +715,8 @@ internal sealed class Planner : IDisposable
         }
 
         round.Ended?.Invoke(ok);
+        if (!_levelingForStory)
+            _times.Note(WorkTimes.RoundOf(_entry!.Goal), ok ? round.Count() : 0, now - _roundStart);
         if (!ok)
         {
             Fail(_entry!, missing != null ? _LF("{0}: {1}", round.Label, missing) : _stop?.Detail ?? _stop?.Reason ?? _L("It was cut short, or you were defeated"));
@@ -762,6 +782,7 @@ internal sealed class Planner : IDisposable
             }
 
             _round.Ended?.Invoke(ok);
+            _times.Note(WorkTimes.RoundOf(entry.Goal), ok ? _round.Count() : 0, now - _roundStart);
             if (ok)
             {
                 Progress!.Succeeded(entry, _round.Count());
@@ -844,6 +865,8 @@ internal sealed class Planner : IDisposable
             PlanProgress.Finish(entry, note);
         if (entry.Count > 0)
             Progress!.Unblock();
+        if (entry is { Count: > 0, IsLimitReached: false })
+            _times.Note(WorkTimes.WholeOf(entry.Goal), 1, entry.Worked);
         Next(DateTime.Now + Settle);
     }
 

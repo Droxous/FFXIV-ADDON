@@ -16,6 +16,7 @@ internal sealed class PlanWindow : LWindow
     private readonly GatheringData _gatheringData;
     private readonly PriorityPresets _presets;
     private readonly NightCheck _nightCheck;
+    private readonly PlanPreview _preview;
     private readonly PlanSchedule _schedule;
     private readonly FishGoal? _fish;
     private readonly TreasureMaps _treasureMaps;
@@ -34,7 +35,7 @@ internal sealed class PlanWindow : LWindow
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
+        RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck, PlanPreview preview,
         PlanSchedule schedule, TreasureMaps treasureMaps, DutyRuns dutyRuns, ItemOffers offers, PluginConfigComponent plugins, JunkAwayAccess junkAway,
         IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
@@ -47,6 +48,7 @@ internal sealed class PlanWindow : LWindow
         _gatheringData = gatheringData;
         _presets = presets;
         _nightCheck = nightCheck;
+        _preview = preview;
         _schedule = schedule;
         _treasureMaps = treasureMaps;
         _dutyRuns = dutyRuns;
@@ -63,6 +65,7 @@ internal sealed class PlanWindow : LWindow
         DrawTop();
         DrawGoals();
         DrawAdd();
+        DrawPreview();
         DrawNightCheck();
         DrawOptions();
     }
@@ -180,6 +183,7 @@ internal sealed class PlanWindow : LWindow
     {
         _configuration.Save();
         _nightCheck.Refresh();
+        _preview.Refresh();
     }
 
     private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot or EGoal.WondrousTails or EGoal.Sightseeing);
@@ -664,6 +668,37 @@ internal sealed class PlanWindow : LWindow
 
         return goals;
     }
+
+    private void DrawPreview()
+    {
+        if (_planner.IsRunning || !_planner.CanStart || !QstWidgets.SavedSection(_L("What it's going to do"), "PlanPreview", defaultOpen: false))
+            return;
+
+        PlanPreview.Result preview = _preview.Look();
+        int number = 0;
+        foreach (PlanPreview.Line line in preview.Lines)
+        {
+            Genesis.Widgets.TextWrapped($"{++number}. {line.Goal}{(line.Time is { } time ? $" ({About(time)})" : "")}", QstTheme.Text);
+            using ImRaii.IndentDisposable indent = ImRaii.PushIndent();
+            if (line.State == PlanPreview.EState.Done)
+                Genesis.Widgets.TextWrapped(line.Text ?? _L("Done"), QstTheme.TextMuted);
+            else if (line.Text != null)
+                Genesis.Widgets.TextWrapped(line.Text, QstTheme.TextMuted);
+            if (line.Stop != null)
+                Genesis.Widgets.TextWrapped(line.State == PlanPreview.EState.Goes ? _LF("Will probably stop there: {0}", line.Stop) : line.Stop, QstTheme.Amber);
+        }
+
+        Genesis.Widgets.TextWrapped(preview switch
+        {
+            { IsComplete: true } => _LF("All of it: {0}", About(preview.Total)),
+            { Total.Ticks: > 0 } => _LF("At least {0}. Goals without a time haven't been measured on this computer yet.", About(preview.Total)),
+            _ => _L("The times show up once these goals have run on this computer."),
+        }, QstTheme.Accent);
+    }
+
+    private static string About(TimeSpan time) => time.TotalMinutes < 90
+        ? _LF("about {0} min", Math.Max(1, (int)Math.Round(time.TotalMinutes)))
+        : _LF("about {0} h", (int)Math.Round(time.TotalHours));
 
     private void DrawNightCheck()
     {

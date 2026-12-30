@@ -70,6 +70,9 @@ internal sealed class GearGoal(
     public IEnumerable<uint> NextZones(PlanGoal goal) =>
         leveling.FighterFor(goal) is var job && job == JobLeveling.CurrentJob && FindDungeon(job) is { } dungeon ? [dungeon.TerritoryId] : [];
 
+    public GoalOutlook? Look(PlanGoal goal) =>
+        ItemLevelOf(leveling.FighterFor(goal)) is { } itemLevel ? new(_LF("Item level {0} now", itemLevel)) : null;
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         Job job = leveling.FighterFor(goal);

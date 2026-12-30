@@ -23,6 +23,7 @@ internal sealed class SideQuestGoal(
     IClientState clientState) : IGoalRunner
 {
     internal const string AnyQuest = "";
+    private const int LooksAhead = 10;
     private static readonly TimeSpan FirstWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan LaterWait = TimeSpan.FromHours(3);
 
@@ -63,6 +64,17 @@ internal sealed class SideQuestGoal(
     internal DateTime? RetryAt(List<ElementId> wanted) => NextRetry(Open(wanted).SelectMany(WithEarlier), DateTime.Now);
 
     private List<ElementId> Open(List<ElementId> wanted) => [.. wanted.Where(x => !questFunctions.IsQuestComplete(x))];
+
+    public GoalOutlook Look(PlanGoal goal)
+    {
+        List<ElementId> wanted = Wanted(goal);
+        return new(Pick(Candidates(wanted).Take(LooksAhead), clientState.TerritoryType) is { } first && questRegistry.TryGetQuest(first.Id, out Quest? quest)
+            ? _LF("{0} quests are open, '{1}' comes first. Some may need the main story or a higher level.", wanted.Count, quest.Info.Name)
+            : _LF("{0} quests are open.", wanted.Count))
+        {
+            Work = [(nameof(EGoal.SideQuests), wanted.Count)],
+        };
+    }
 
     public GoalRound? CreateRound(PlanGoal goal) => RoundFor(Wanted(goal));
 
