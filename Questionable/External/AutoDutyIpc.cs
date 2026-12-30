@@ -245,6 +245,13 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         }
         catch (Exception e)
         {
+            // Nothing was started, so there is nothing to wait for or confirm.
+            if (!Operation.RunRequested && _ipc.GetStopped() == true && SwitchProfileBack())
+            {
+                Operation.RejectRequest(id);
+                throw new TaskException(_LE("Unable to run content with AutoDuty: {0}", e.Message), e);
+            }
+
             Operation.RequireConfirmation(Operation.RunRequested
                 ? _LE("AutoDuty may not have started the duty; check it before restarting")
                 : _LE("AutoDuty configuration failed; its profile will be switched back while idle"));
@@ -340,7 +347,9 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         ApplySetting("Meta.DutyModeEnum", dutyMode.ToString());
         ApplySetting("DutyConfig.AutoExitDuty", "True");
         // The Hall of the Novice never reports that it's complete.
-        ApplySetting("DutyConfig.OnlyExitWhenDutyDone", (dutyMode != Duty.Mode.NoviceHall).ToString());
+        // Tireless Duty 0.6 always waits for the end and has no setting for it.
+        if (_ipc.GetConfig("DutyConfig.OnlyExitWhenDutyDone") is { Length: > 0 })
+            ApplySetting("DutyConfig.OnlyExitWhenDutyDone", (dutyMode != Duty.Mode.NoviceHall).ToString());
         ApplySetting("DutyConfig.LootTreasure", loot.ToString());
         ApplySetting("DutyConfig.LootBossTreasureOnly", "False");
     }

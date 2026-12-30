@@ -32,6 +32,29 @@ public sealed class AutoDutyProviderTests
         Assert.Equal(waitsForCompletion, settings["DutyConfig.OnlyExitWhenDutyDone"]);
     }
 
+    // Tireless Duty 0.6 answers with nothing for what it doesn't know.
+    [Fact]
+    public void MissingExitSetting_StillStarts()
+    {
+        using var fixture = new ExternalOperationFixture();
+        var settings = new Dictionary<string, string>
+        {
+            ["Meta.Unsynced"] = "False",
+            ["Meta.AutoDutyModeEnum"] = "Looping",
+            ["Meta.DutyModeEnum"] = "Regular",
+            ["DutyConfig.AutoExitDuty"] = "True",
+            ["DutyConfig.LootTreasure"] = "True",
+            ["DutyConfig.LootBossTreasureOnly"] = "False",
+        };
+        Set(fixture.AutoDuty, nameof(AutoDutyIpc.GetConfig), new Func<string, string>(key => settings.GetValueOrDefault(key, "")));
+        Set(fixture.AutoDuty, nameof(AutoDutyIpc.SetConfig), new Action<string, object>((key, value) => settings[key] = (string)value));
+
+        fixture.Provider<AutoDutyProvider>().ApplySettings(Duty.Mode.Support, loot: true);
+
+        Assert.Equal("Support", settings["Meta.DutyModeEnum"]);
+        Assert.Equal(6, settings.Count);
+    }
+
     private static void Set(AutoDutyIpc ipc, string name, object value) =>
         typeof(AutoDutyIpc).GetProperty(name)!.SetValue(ipc, value);
 }
