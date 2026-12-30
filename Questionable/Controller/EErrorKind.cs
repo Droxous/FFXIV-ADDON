@@ -26,6 +26,7 @@ internal static class ErrorKinds
         ("Feesh", EErrorKind.Feesh),
         ("Gather & Chill", EErrorKind.GatherChill),
         ("Knightshopper", EErrorKind.Knightshopper),
+        (Brand.Shop, EErrorKind.Knightshopper),
     ];
 
     internal static EErrorKind FromMessage(string message) =>

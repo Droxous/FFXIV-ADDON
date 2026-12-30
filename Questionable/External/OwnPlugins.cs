@@ -1,6 +1,6 @@
 namespace Questionable.External;
 
-// Keeps the texts in line with the plugins that run the duties and fights now.
+// Keeps the texts in line with the plugins that run the duties and fights and do the shopping now.
 [RegisterSingleton]
 internal sealed class OwnPlugins : IDisposable
 {
@@ -22,5 +22,7 @@ internal sealed class OwnPlugins : IDisposable
         IExposedPlugin[] plugins = [.. _pluginInterface.InstalledPlugins];
         Brand.UsesTirelessDuty = AutoDutyIpc.FindLoaded(plugins) == Brand.DutyPlugin;
         Brand.UsesTirelessBoss = BossModIpc.FindLoaded(plugins) == Brand.BossPlugin;
+        // Also before it is installed, because it is the one to install then.
+        Brand.UsesTirelessShopper = !KnightshopperIpc.IsInstalled(plugins);
     }
 }

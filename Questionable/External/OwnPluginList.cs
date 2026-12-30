@@ -15,6 +15,7 @@ internal sealed class OwnPluginList(ILogger<OwnPluginList> logger, HttpClient ht
         new(Brand.NavigationPlugin, Brand.Navigation, null),
         new(Brand.DutyPlugin, Brand.Duty, null),
         new(Brand.BossPlugin, Brand.Boss, null),
+        new(Brand.ShopPlugin, Brand.Shop, null),
         new(JunkAwayAccess.PluginName, JunkAwayAccess.PluginName, null),
     ];
 
