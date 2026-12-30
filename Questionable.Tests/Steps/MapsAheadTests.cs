@@ -32,6 +32,6 @@ public sealed class MapsAheadTests
     [Theory]
     [InlineData(true, new uint[] { 140, 141 })]
     [InlineData(false, new uint[] { 140, 1036, 141 })]
-    public void Dungeons_NeedThisNavigation(bool hasVnavmesh, uint[] expected) =>
-        Assert.Equal(expected, MapsAhead.Usable([140, 1036, 141], x => x == 1036, hasVnavmesh));
+    public void Dungeons_NeedThisNavigation(bool usesVnavmesh, uint[] expected) =>
+        Assert.Equal(expected, MapsAhead.Usable([140, 1036, 141], x => x == 1036, usesVnavmesh));
 }

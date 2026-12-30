@@ -17,7 +17,22 @@ internal sealed class AutoDutyIpc : Ipc, IDisposable
 
     public AutoDutyIpc() => _disposalTokens = EzIPC.Init(this, InternalName, SafeWrapper.None);
 
-    public override string InternalName => "AutoDuty";
+    internal const string PluginName = "AutoDuty";
+
+    // Tireless Duty answers AutoDuty's IPC names, but not while AutoDuty is installed, even if that is off.
+    internal static string? FindLoaded(IEnumerable<IExposedPlugin> plugins)
+    {
+        IExposedPlugin[] all = [.. plugins];
+        if (all.Any(x => x.InternalName == PluginName))
+            return all.Any(x => x.InternalName == PluginName && x.IsLoaded) ? PluginName : null;
+        return all.Any(x => x.InternalName == Brand.DutyPlugin && x.IsLoaded) ? Brand.DutyPlugin : null;
+    }
+
+    public static string? LoadedPlugin => FindLoaded(Svc.PluginInterface.InstalledPlugins);
+    public static bool UsesTirelessDuty => LoadedPlugin == Brand.DutyPlugin;
+    public override bool IsLoaded() => LoadedPlugin != null;
+
+    public override string InternalName => PluginName;
     public override bool IsReady() => GetStopped() != null;
 
     public bool IsAvailable()
