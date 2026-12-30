@@ -19,6 +19,8 @@ internal sealed class Planner : IDisposable
     }
 
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(2);
+    // Nothing ran, so there is nothing to wait for.
+    private static readonly TimeSpan Quick = TimeSpan.FromSeconds(0.25);
     private static readonly TimeSpan RetryWait = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan SkippedQuestsWait = TimeSpan.FromMinutes(45);
     private static readonly TimeSpan BlockedWait = TimeSpan.FromMinutes(20);
@@ -551,10 +553,12 @@ internal sealed class Planner : IDisposable
                 return;
             case GoalCheck.EState.Blocked when check is { IsWait: true, Until: { } until }:
                 PlanProgress.Wait(entry, until, check.Note);
+                _nextTry = now + Quick;
                 _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
                 return;
             case GoalCheck.EState.Blocked:
                 PlanProgress.Block(entry, check.Until ?? now + BlockedWait, check.Note);
+                _nextTry = now + Quick;
                 if (entry.Blocks == 1)
                     _runLog.Add(ERunEvent.Skipped, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
                 return;
@@ -927,7 +931,7 @@ internal sealed class Planner : IDisposable
             Progress!.Unblock();
         if (entry is { Count: > 0, IsLimitReached: false })
             _times.Note(WorkTimes.WholeOf(entry.Goal), 1, entry.Worked);
-        Next(DateTime.Now + Settle);
+        Next(DateTime.Now + (_phase == EPhase.Choosing ? Quick : Settle));
     }
 
     private void Fail(Entry entry, string reason)
@@ -945,7 +949,8 @@ internal sealed class Planner : IDisposable
         _runLog.Add(held ? ERunEvent.Skipped : ERunEvent.Problem, held
             ? _LF("{0} keeps failing, trying again at {1}: {2}", GoalNames.Of(entry.Goal), entry.NotBefore!.Value.ToString("t", CultureInfo.CurrentCulture), reason)
             : _LF("{0}: {1}", GoalNames.Of(entry.Goal), reason));
-        Next(DateTime.Now + RetryWait);
+        // Only the same goal needs a break.
+        Next(DateTime.Now + (Progress.Next(DateTime.Now) == entry ? RetryWait : Settle));
     }
 
     private void Announce(Entry entry)
