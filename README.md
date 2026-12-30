@@ -160,6 +160,7 @@ These parts depend on things that can only be checked in the game:
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
 - **Grand Company missions** and **collectables:** handing them in.
+- **Dungeons that didn't work:** whether another one is picked right after a failed run.
 - **vnavmesh for gathering:** turning it on for Gather & Chill and off again, and waiting for its first map of a zone.
 - **Working in the windows of NPCs:** whether missions, promotions, collectables, the Wondrous Tails journal and FATEs that want items go on while a window is open.
 - **Going on after a helper plugin fails:** getting up from crafting when Artisan ends early, and going on when a plugin is unloaded in the middle of its work.
