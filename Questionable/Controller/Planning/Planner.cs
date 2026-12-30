@@ -685,7 +685,7 @@ internal sealed class Planner : IDisposable
     {
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
         bool elsewhere = _questController.HasExternalOperation || task is CommandStep.Task or OceanStep.Task || _condition[ConditionFlag.BoundByDuty];
-        bool busy = elsewhere || _gameFunctions.IsOccupied() || task is FateStep.Wait || _objectTable[0] == null || _condition[ConditionFlag.BetweenAreas];
+        bool busy = elsewhere || _questController.WaitsForMap || _gameFunctions.IsOccupied() || task is FateStep.Wait || _objectTable[0] == null || _condition[ConditionFlag.BetweenAreas];
         if (elsewhere)
             _roundSince = now;
         // A fight can stand still for a while.

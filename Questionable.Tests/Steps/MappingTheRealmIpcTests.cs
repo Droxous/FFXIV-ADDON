@@ -45,6 +45,17 @@ public sealed class MappingTheRealmIpcTests
         Assert.Equal(expected, MappingTheRealmIpc.IsFork(plugins));
     }
 
+    [Fact]
+    public void Jumps_AskedOncePerZone()
+    {
+        DateTime now = new(2026, 1, 1);
+        Dictionary<uint, DateTime> asked = [];
+        Assert.True(MappingTheRealmIpc.MayAskForJumps(asked, 146, now));
+        Assert.False(MappingTheRealmIpc.MayAskForJumps(asked, 146, now.AddMinutes(20)));
+        Assert.True(MappingTheRealmIpc.MayAskForJumps(asked, 147, now.AddMinutes(20)));
+        Assert.True(MappingTheRealmIpc.MayAskForJumps(asked, 146, now.AddHours(3)));
+    }
+
     private static IExposedPlugin CreatePlugin(string name, bool loaded)
     {
         IExposedPlugin plugin = Substitute.For<IExposedPlugin>();

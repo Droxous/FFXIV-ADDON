@@ -163,7 +163,8 @@ internal static class Travel
             UseChocoboPorter = false,
             StayInZone = true,
         };
-        private static readonly TimeSpan JumpWait = TimeSpan.FromMinutes(3);
+        private static readonly TimeSpan JumpStall = TimeSpan.FromMinutes(3);
+        private static readonly TimeSpan JumpWait = TimeSpan.FromMinutes(20);
         private const uint VesperBayTicket = 30362;
         internal static readonly Vector3 VesperBay = new(-408.92343f, 23.167036f, -351.16223f);
 
@@ -197,7 +198,10 @@ internal static class Travel
         private bool _withoutJumps;
         private bool _mayJump;
         private Route? _jumps;
+        private DateTime _jumpsStart;
         private DateTime _jumpsSince;
+        private float _jumpsDone;
+        private bool _awaitsJumps;
         private DateTime? _leftOpening;
         private DateTime? _missingSince;
         private TravelLadder _ladder = new(null);
@@ -231,7 +235,7 @@ internal static class Travel
             _ticketTried = false;
             _standTried = false;
             _retried = false;
-            _needsJumps = false;
+            _needsJumps = _awaitsJumps = false;
             _mayJump = !Task.Fight;
             _jumps = null;
             _leaderAt = null;
@@ -534,7 +538,7 @@ internal static class Travel
         private void TryGo()
         {
             if (DateTime.Now < _readyAfter || NeedsMapHere(Task.TerritoryId, clientState.TerritoryType) && mappingTheRealm.IsMeshBuilding() ||
-                _spots is { IsCompleted: false } && DateTime.Now - _readyAfter < SpotWait || _needsJumps && AwaitsJumps())
+                _spots is { IsCompleted: false } && DateTime.Now - _readyAfter < SpotWait || (_awaitsJumps = _needsJumps && AwaitsJumps()))
                 return;
             // There is no route out of a duty (261, 1640).
             if (WaitsInDuty(condition[ConditionFlag.BoundByDuty], clientState.TerritoryType == Task.TerritoryId))
@@ -689,17 +693,24 @@ internal static class Travel
         // MappingTheRealm walks a zone before its jumps are known, and then finds no route that needs one.
         private bool AwaitsJumps()
         {
-            if (!mappingTheRealm.LacksJumps() || IsJumpWaitOver(DateTime.Now - _jumpsSince))
+            DateTime now = DateTime.Now;
+            (bool GroundReady, float Progress)? build = mappingTheRealm.GetMeshBuild();
+            if (build is { } running && running.Progress != _jumpsDone)
+                (_jumpsDone, _jumpsSince) = (running.Progress, now);
+            if (!mappingTheRealm.LacksJumps() || IsJumpWaitOver(now - _jumpsSince, now - _jumpsStart))
                 return false;
-            if (mappingTheRealm.GetMeshBuild() != null)
+            if (build != null)
                 return true;
 
-            _jumps ??= mappingTheRealm.BuildJumps();
-            return !_jumps.IsCompleted;
+            _jumps ??= mappingTheRealm.BuildJumps(clientState.TerritoryType);
+            return _jumps is { IsCompleted: false };
         }
 
-        // Shorter than the 4 minutes after which a run that stands still counts as stuck.
-        internal static bool IsJumpWaitOver(TimeSpan waited) => waited > JumpWait;
+        // Every try starts here again, so giving up while the map still grows would only repeat the wait.
+        internal static bool IsJumpWaitOver(TimeSpan stalled, TimeSpan waited) => stalled > JumpStall || waited > JumpWait;
+
+        // Standing still for this isn't being stuck.
+        internal bool WaitsForMap => _awaitsJumps && _waiting;
 
         // A drop leaves the NPC behind.
         internal static bool HasCompany(Task task, bool escort) => escort || task.Walk && (task.Leader != null || task.StayInZone);
@@ -970,7 +981,8 @@ internal static class Travel
                 MappingTheRealmIpc.FailureCode(unreached.Exception) == MappingTheRealmIpc.NoRoute && mappingTheRealm.LacksJumps())
             {
                 _needsJumps = true;
-                _jumpsSince = DateTime.Now;
+                _jumpsStart = _jumpsSince = DateTime.Now;
+                _jumpsDone = -1;
                 if (_standing)
                     _standTried = false;
                 logger.LogInformation("No route without this zone's jumps, waiting for them: {Reason}", unreached.Exception!.GetBaseException().Message);
@@ -1168,6 +1180,7 @@ internal static class Travel
 
         public string? GetDebugState() =>
             _teleportSince != null ? _L("Starting over from the aetheryte")
+            : WaitsForMap ? _L("Waiting for the jumps on this zone's map")
             : (_route ?? _walk) is not { IsCompleted: false } ? null
             : _following && !mappingTheRealm.WaitsForOthers() ? _L("Following the NPC")
             : mappingTheRealm.RouteText();
