@@ -19,6 +19,17 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void Other_HasToBeReady()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Story }, new() { Kind = EGoal.Fates });
+        PlanProgress.Entry story = plan.Next(Now)!;
+        Assert.True(plan.HasOther(story, Now, _ => true));
+        Assert.False(plan.HasOther(story, Now, _ => false));
+        PlanProgress.Block(plan.Entries[1], Now.AddMinutes(5), "later");
+        Assert.False(plan.HasOther(story, Now, _ => true));
+    }
+
+    [Fact]
     public void Failures_LetTheNextGoalRun()
     {
         PlanProgress plan = Create(new() { Kind = EGoal.Story }, new() { Kind = EGoal.Fates });

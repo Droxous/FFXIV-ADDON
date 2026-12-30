@@ -23,6 +23,7 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
                !all.Any(x => x.InternalName == PluginName && x.IsLoaded);
     }
 
+    private static readonly TimeSpan CheckEvery = TimeSpan.FromMilliseconds(500);
     private const string CallbackPrefix = "Tireless$Wrath";
     // Wrath Combo takes control back when no plugin of this name is loaded.
     private readonly string _pluginName;
@@ -35,6 +36,7 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
 
     private Guid? _lease;
     private bool _jobChanged;
+    private DateTime _nextCheck;
     private bool _cleanupFailureLogged;
 
     public WrathComboModule(ILogger<WrathComboModule> logger,
@@ -247,6 +249,9 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
             throw new TaskException(_LE("Wrath Combo stopped letting Questionable control it."));
         try
         {
+            if (DateTime.Now < _nextCheck)
+                return;
+            _nextCheck = DateTime.Now + CheckEvery;
             if (!WrathIPCWrapper.IPCReady())
                 throw NeedsPlayerException.PluginMissing("WrathCombo", _LE("combat"));
         }

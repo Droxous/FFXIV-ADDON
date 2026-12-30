@@ -16,6 +16,9 @@ public sealed class FatePickTests
     public void Bonus_IsWorthADetour() => Assert.Equal((ushort)2, Pick(Near, Near with { Id = 2, Distance = 400, Bonus = true }));
 
     [Fact]
+    public void FarBelow_IsWorthLess() => Assert.Equal((ushort)2, Pick(Near with { Level = 35 }, Near with { Id = 2, Distance = 900 }));
+
+    [Fact]
     public void HighLevel_IsLeftOut() => Assert.Null(Pick(Near with { Level = 54 }));
 
     [Fact]

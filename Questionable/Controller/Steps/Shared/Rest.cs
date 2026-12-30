@@ -1,4 +1,5 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
+using Questionable.Controller.Steps.Activities;
 
 namespace Questionable.Controller.Steps.Shared;
 
@@ -8,12 +9,18 @@ internal static class Rest
     private const float Enough = 0.95f;
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(40);
 
-    internal sealed class Factory : SimpleTaskFactory
+    internal sealed class Factory(FightMemory fightMemory, Configuration configuration) : ITaskFactory
     {
-        public override ITask? CreateTask(Quest quest, QuestSequence sequence, QuestStep step) =>
-            step is { InteractionType: EInteractionType.Combat, EnemySpawnType: not EEnemySpawnType.FinishCombatIfAny } 
-                ? new Task(quest.Id, sequence.Sequence)
-                : null;
+        public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
+        {
+            bool fight = step is { InteractionType: EInteractionType.Combat, EnemySpawnType: not EEnemySpawnType.FinishCombatIfAny };
+            // Food also gives more health, which a fight that was lost before can use.
+            if ((fight || step.InteractionType == EInteractionType.SinglePlayerDuty) &&
+                fightMemory.Of(quest.Id, sequence.Sequence).Deaths > 0 && Food.IsNeeded(configuration.Plan.FoodId))
+                yield return new Food.Task(configuration.Plan.FoodId) { Optional = true };
+            if (fight)
+                yield return new Task(quest.Id, sequence.Sequence);
+        }
     }
 
     internal sealed record Task(ElementId Quest, int Sequence) : ITask

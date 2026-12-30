@@ -30,6 +30,7 @@ internal sealed class CombatController : IDisposable
     // Attacks someone who needs help.
     private const int ThreatPriority = 300;
     internal static readonly TimeSpan CountWait = TimeSpan.FromSeconds(1.5);
+    private const int MostLeftOut = 5;
     private static readonly TimeSpan DistanceEvery = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan AmbushWait = TimeSpan.FromSeconds(15);
     private readonly ChatFunctions _chatFunctions;
@@ -59,6 +60,8 @@ internal sealed class CombatController : IDisposable
     private bool _noTargetLogged;
     private readonly FightWatch _fightWatch = new();
     private readonly ReachWatch _reachWatch = new();
+    private readonly RestWatch _restWatch = new();
+    private readonly LeftOutEnemies _leftOut = new();
     private readonly LossWatch _lossWatch = new();
     private readonly KindWatch _kindWatch = new();
     private IList<QuestWorkValue?>? _settled;
@@ -101,6 +104,7 @@ internal sealed class CombatController : IDisposable
     // Walking to the enemies and waiting afterwards aren't part of it.
     public bool IsFighting => IsRunning && _condition[ConditionFlag.InCombat];
     public bool IsOutOfReach => _reachWatch.IsOut;
+    public bool IsResting => _currentFight != null && _restWatch.IsResting;
     // Only once the fight is over.
     public bool WasLost => _lossWatch.IsLost;
     // The quest wants none of this step's enemies anymore, although its flags say otherwise.
@@ -189,6 +193,7 @@ internal sealed class CombatController : IDisposable
             _noTargetLogged = false;
             _fightWatch.Begin();
             _reachWatch.Begin();
+            _restWatch.Begin();
             _lossWatch.Begin();
             _kindWatch.Begin();
             _settled = null;
@@ -269,6 +274,9 @@ internal sealed class CombatController : IDisposable
         if (kill == EKill.Last && !_condition[ConditionFlag.InCombat])
             return EStatus.Complete;
 
+        if (Rests(_currentFight))
+            return EStatus.Moving;
+
         // Whoever attacks is fought in any case, but nobody new until it's clear that the quest needs more kills.
         bool attackersOnly = kill != EKill.None || _currentFight.Data.AttackersOnly;
         IGameObject? target = _targetManager.Target;
@@ -317,6 +325,58 @@ internal sealed class CombatController : IDisposable
         }
 
         return EStatus.InCombat;
+    }
+
+    // Only where the enemies stand around and wait. Nobody has to start the next fight half dead.
+    private bool Rests(CurrentFight fight)
+    {
+        CombatData data = fight.Data;
+        bool mayRest = IsFreeHunt(data) && !_condition[ConditionFlag.InCombat] &&
+                       (!_wasInCombat || QuestWorkUtils.HasCompletionFlags(data.CompletionQuestVariablesFlags) && !IsQuestSatisfied(data)) &&
+                       FindNextTarget(attackersOnly: false) != null;
+        float health = _objectTable[0] is ICharacter { MaxHp: > 0 } player ? Allies.HealthOf(player) : 1;
+        bool rested = _restWatch.IsResting;
+        if (!_restWatch.Needs(health, mayRest, _fightMemory.Lesson is { Deaths: > 0 } lesson ? lesson.RestsBelow : RestWatch.Low, DateTime.Now))
+            return false;
+
+        if (!rested)
+            _logger.LogInformation("Resting before the next enemy, health is at {Health:P0}", health);
+        SetTarget(target: null);
+        return true;
+    }
+
+    private bool IsQuestSatisfied(CombatData data) =>
+        data.ElementId is { } quest && _questFunctions.GetQuestProgressInfo(quest) is { } progress &&
+        (progress.Sequence != data.Sequence || QuestWorkUtils.Matches(data.CompletionQuestVariablesFlags, progress));
+
+    private static bool IsFreeHunt(CombatData data) => data is { SpawnType: EEnemySpawnType.OverworldEnemies, Leve: null, FateId: 0 };
+
+    // The way to this enemy didn't work. True: there is another one to fight.
+    internal bool LeaveOut()
+    {
+        if (_currentFight is not { WalksTo: { } enemy } fight || !IsFreeHunt(fight.Data))
+            return false;
+
+        fight.WalksTo = null;
+        // The place is the problem then, and going around in circles wouldn't help.
+        if (fight.LeftOut >= MostLeftOut)
+        {
+            _leftOut.Clear();
+            return false;
+        }
+
+        _leftOut.Add(enemy, DateTime.Now);
+        if (FindNextTarget(attackersOnly: false) == null)
+        {
+            _leftOut.Remove(enemy);
+            return false;
+        }
+
+        fight.LeftOut++;
+        _logger.LogInformation("Couldn't get to {Enemy:X8}, leaving it out for a while", enemy);
+        if (_targetManager.Target?.GameObjectId == enemy)
+            SetTarget(target: null);
+        return true;
     }
 
     private void NoteEnemies()
@@ -593,6 +653,11 @@ internal sealed class CombatController : IDisposable
             if (!battleNpc.IsTargetable)
                 return (null, "Untargetable");
 
+            // Whoever attacks is near enough to fight back.
+            if (IsFreeHunt(_currentFight.Data) && gameObject.TargetObjectId != _objectTable[0]?.GameObjectId &&
+                _leftOut.Contains(gameObject.GameObjectId, DateTime.Now))
+                return (null, "Out of reach");
+
             List<ComplexCombatData> complexCombatData = _currentFight.Data.ComplexCombatDatas;
             GameObject* gameObjectStruct = (GameObject*)gameObject.Address;
             if (gameObjectStruct->FateId != 0 &&
@@ -688,6 +753,8 @@ internal sealed class CombatController : IDisposable
             !_currentFight.CountedKills.Add(lastTargetId))
             return;
 
+        _currentFight.LeftOut = 0;
+
         List<ComplexCombatData> complexCombatData = _currentFight.Data.ComplexCombatDatas;
         for (int i = 0; i < complexCombatData.Count; ++i)
         {
@@ -775,8 +842,14 @@ internal sealed class CombatController : IDisposable
         float reach = ReachOf(player.ClassJob.ValueNullable?.Role ?? 0);
         if (!ModuleWalks(movesPlayer: true, fight.Data.SpawnType == EEnemySpawnType.FateEnemies, distance) ||
             !_reachWatch.NeedsWalk(target.GameObjectId, distance - size, reach, player.IsCasting || MayDodge(player.Position), DateTime.Now))
-            return false;
+        {
+            if (!_reachWatch.GaveUp || target.TargetObjectId == player.GameObjectId || _movementController.IsPathRunning)
+                return false;
+            fight.WalksTo = target.GameObjectId;
+            return LeaveOut();
+        }
 
+        fight.WalksTo = target.GameObjectId;
         _logger.LogInformation("The combat plugin stays {Distance:0.0} yalms away from {Target}, walking up to it", distance - size, target.Name);
         try
         {
@@ -845,11 +918,22 @@ internal sealed class CombatController : IDisposable
                 TargetId = inArmor ? null : gameObject.GameObjectId,
             };
             if (_currentFight != null)
+            {
                 _currentFight.Rode |= options.MayRide;
+                _currentFight.WalksTo = gameObject.GameObjectId;
+            }
+
             _logger.LogInformation("Moving to {TargetName} ({DataId}) to attack", gameObject.Name,
                 GameFunctions.GetBaseId(gameObject));
-            // A combat route gets off the armor.
-            _movementController.NavigateTo(inArmor ? EMovementType.Quest : EMovementType.Combat, dataId: null, gameObject.Position, options);
+            try
+            {
+                // A combat route gets off the armor.
+                _movementController.NavigateTo(inArmor ? EMovementType.Quest : EMovementType.Combat, dataId: null, gameObject.Position, options);
+            }
+            catch (MovementController.PathfindingException e) when (LeaveOut())
+            {
+                _logger.LogDebug(e, "No way to the enemy, another one is next");
+            }
         }
     }
 
@@ -937,6 +1021,9 @@ internal sealed class CombatController : IDisposable
         public required DateTime StartedAt { get; init; }
         public required DateTime LastDistanceCheck { get; set; }
         public ulong? LastTargetId { get; set; }
+        public ulong? WalksTo { get; set; }
+        // Enemies nobody got to since the last kill.
+        public int LeftOut { get; set; }
         public bool Rode { get; set; }
         public EnemySearch? Search { get; init; }
         public HashSet<ulong> CountedKills { get; } = [];

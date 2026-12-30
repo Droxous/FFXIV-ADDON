@@ -3,7 +3,7 @@ namespace Questionable.Controller.Steps.Interactions;
 
 internal static class Emote
 {
-    internal sealed class Factory(Configuration configuration, ICondition condition) : ITaskFactory
+    internal sealed class Factory(Configuration configuration, ICondition condition, IQuestGameState gameState) : ITaskFactory
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
@@ -29,15 +29,17 @@ internal static class Emote
 
             yield return new WaitCondition.Task(() => !condition[ConditionFlag.InCombat], "Wait(not in combat)");
             yield return new MountStep.UnmountTask();
+            Func<bool> worked = StepProgress.Watch(gameState, quest.Id, sequence, step);
             if (step.DataId != null)
-                yield return new UseOnObject(step.Emote.Value, step.DataId.Value);
+                yield return new UseOnObject(step.Emote.Value, step.DataId.Value) { Worked = worked };
             else
-                yield return new UseOnSelf(step.Emote.Value);
+                yield return new UseOnSelf(step.Emote.Value) { Worked = worked };
         }
     }
 
     internal sealed record UseOnObject(EEmote Emote, uint DataId) : ITask
     {
+        public Func<bool>? Worked { get; init; }
         public override string ToString() => $"Emote({Emote} on {DataId})";
     }
 
@@ -52,6 +54,8 @@ internal static class Emote
             return true;
         }
 
+        protected override bool Worked => _emoteFired && Task.Worked?.Invoke() == true;
+
         protected override ETaskResult UpdateInternal()
         {
             if (!_emoteFired)
@@ -65,6 +69,7 @@ internal static class Emote
 
     internal sealed record UseOnSelf(EEmote Emote) : ITask
     {
+        public Func<bool>? Worked { get; init; }
         public override string ToString() => $"Emote({Emote})";
     }
 
@@ -75,6 +80,8 @@ internal static class Emote
             chatFunctions.UseEmote(Task.Emote);
             return true;
         }
+
+        protected override bool Worked => Task.Worked?.Invoke() == true;
 
         public override bool ShouldInterruptOnDamage() => true;
     }

@@ -23,11 +23,14 @@ where T : class, ITask
 
     public override ETaskResult Update()
     {
-        if (_continueAt >= DateTime.Now)
+        if (_continueAt >= DateTime.Now && !Worked)
             return ETaskResult.StillRunning;
 
         return UpdateInternal();
     }
+
+    // The rest of the wait isn't needed.
+    protected virtual bool Worked => false;
 
     protected virtual ETaskResult UpdateInternal() => ETaskResult.TaskComplete;
 }

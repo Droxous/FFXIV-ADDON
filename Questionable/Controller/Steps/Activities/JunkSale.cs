@@ -19,7 +19,17 @@ internal static class JunkSale
     private static readonly BetweenQuests.Backoff Retry = new();
     // Not worth a trip right now.
     private static readonly BetweenQuests.Backoff Useless = new();
+    // JunkAway looks up prices when it is asked, and has most of them a minute later.
+    private static readonly TimeSpan PriceWait = TimeSpan.FromMinutes(1);
+    private const int MostAsks = 3;
+    private const int NearlyFull = 3;
     private static int _freeBefore;
+    private static int _asks;
+
+    // What the last visit to a vendor brought. Small things don't always free a slot.
+    internal static int Sold { get; private set; }
+
+    internal static bool Helped(int sold, int before, int after) => sold > 0 || after > before;
 
     // JunkAway answers the windows meanwhile.
     internal static bool Active { get; private set; }
@@ -46,9 +56,10 @@ internal static class JunkSale
         _ => open < ReadyLimit ? ENext.AskAgain : ENext.GiveUp,
     };
 
-    // JunkAway's answer before the trip. Null: go; it may still be loading, or too old to say.
-    internal static TimeSpan? SkipFor(JunkAwayAccess.EAnswer answer) => answer switch
+    // JunkAway's answer before the trip. Null: go; it may be too old to say.
+    internal static TimeSpan? SkipFor(JunkAwayAccess.EAnswer answer, int asks = 0, int free = 0) => answer switch
     {
+        JunkAwayAccess.EAnswer.NotReady when asks < MostAsks && free > NearlyFull => PriceWait,
         JunkAwayAccess.EAnswer.NothingToSell => NothingWait,
         JunkAwayAccess.EAnswer.NeedsPlayer => PlayerWait,
         _ => null,
@@ -91,10 +102,20 @@ internal static class JunkSale
         private bool IsWorthIt()
         {
             var (answer, message) = junkAway.Preview();
-            if (SkipFor(answer) is not { } wait)
+            if (SkipFor(answer, ++_asks, Inventory.FreeSlots()) is not { } wait)
+            {
+                _asks = 0;
                 return true;
+            }
 
             Useless.Rest(wait);
+            if (answer == JunkAwayAccess.EAnswer.NotReady)
+            {
+                logger.LogInformation("JunkAway is still looking up prices, asking again later");
+                return false;
+            }
+
+            _asks = 0;
             if (answer == JunkAwayAccess.EAnswer.NeedsPlayer)
                 Report(message);
             else
@@ -139,6 +160,7 @@ internal static class JunkSale
             _askedAt = _soldSince = _openedAt = null;
             _byCommand = false;
             _before = _free = Inventory.FreeSlots();
+            Sold = 0;
             Active = true;
             return true;
         }
@@ -171,6 +193,7 @@ internal static class JunkSale
                 return ETaskResult.StillRunning;
 
             var (state, sold, message) = _byCommand ? default : junkAway.LastSale;
+            Sold = sold;
             StopNow();
             if (state == JunkAwayAccess.ESale.Failed && sold == 0)
                 throw new TaskException(message);
@@ -257,7 +280,7 @@ internal static class JunkSale
         protected override bool Start()
         {
             // Its rules keep what is left, so going again soon wouldn't help either.
-            if (Inventory.FreeSlots() <= _freeBefore)
+            if (!Helped(Sold, _freeBefore, Inventory.FreeSlots()))
                 Retry.Failed();
             else
                 Retry.Rest(TripEvery);

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Dalamud.Plugin.Ipc.Exceptions;
 using Questionable.Controller.Steps.Shared;
 
 namespace Questionable.External;
@@ -30,6 +31,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
 
     [EzIPC("IsBusy")] private readonly Func<bool> _isBusy = null!;
     [EzIPC("Purchase.StartItems")] private readonly Func<int, (uint ItemId, uint Quantity)[], (int, Guid, string)> _startItems = null!;
+    [EzIPC("TirelessShopper.Purchase.StartItemsExactly", applyPrefix: false)] private readonly Func<int, (uint ItemId, uint Quantity)[], (int, Guid, string)> _startExactly = null!;
     [EzIPC("Purchase.StartItemFromVendor")] private readonly Func<int, uint, uint, uint, (int, Guid, string)> _startItemFromVendor = null!;
     [EzIPC("Vendor.FindClosestVendor")] private readonly Func<int, uint, int, CancellationToken, Task<(uint VendorId, uint ShopId, uint ActorId, uint TerritoryId, Vector3 Position, int SubCurrency)?>> _findClosestVendor = null!;
     [EzIPC("Purchase.GetStatus")] private readonly Func<Guid, (int, int, int, uint, string)> _getStatus = null!;
@@ -73,19 +75,19 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
     }
 
     // With this Knightshopper setting on, items on retainers and in other storage count toward the total it buys up to.
-    public uint CountedElsewhere(uint itemId, int carried)
+    private uint WithStored(uint itemId, uint quantity)
     {
         try
         {
             string settings = Path.Combine(Svc.PluginInterface.ConfigFile.DirectoryName ?? "", $"{InternalName}.json");
             return File.Exists(settings) && CountsStorage(File.ReadAllText(settings))
-                ? (uint)Math.Max(0, _storedCount(itemId, true) - carried)
-                : 0;
+                ? quantity + (uint)Math.Max(0, _storedCount(itemId, true) - Inventory.Count(itemId, equipped: true))
+                : quantity;
         }
         catch (Exception e)
         {
             _logger.LogDebug(e, "Unable to tell what Knightshopper counts for {ItemId}", itemId);
-            return 0;
+            return quantity;
         }
     }
 
@@ -96,7 +98,8 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
     }
 
     // quantity is the total to own afterwards, not the amount to buy.
-    public EStartResult Buy(int currency, uint itemId, uint quantity, uint? vendorId, out Guid operationId, out string message)
+    // exact: pays with nothing but this currency.
+    public EStartResult Buy(int currency, uint itemId, uint quantity, uint? vendorId, bool exact, out Guid operationId, out string message)
     {
         operationId = Guid.Empty;
         message = "";
@@ -106,16 +109,33 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
         _logger.LogInformation("Asking Knightshopper to buy {ItemId} up to {Quantity} with currency {Currency} at vendor {Vendor}",
             itemId, quantity, currency, vendorId?.ToString(CultureInfo.InvariantCulture) ?? "of its choice");
         return Ask(() => vendorId is { } vendor
-            ? _startItemFromVendor(currency, itemId, quantity, vendor)
-            : _startItems(currency, [(itemId, quantity)]), out operationId, out message);
+            ? _startItemFromVendor(currency, itemId, WithStored(itemId, quantity), vendor)
+            : StartItems(currency, [(itemId, quantity)], exact), out operationId, out message);
     }
 
     // The same for several items at once. They are all refused if one of them is a problem.
-    public EStartResult BuyAll(int currency, (uint ItemId, uint Quantity)[] items, out string message)
+    public EStartResult BuyAll(int currency, (uint ItemId, uint Quantity)[] items, bool exact, out string message)
     {
         _logger.LogInformation("Asking the shop plugin to buy {Items} with currency {Currency}",
             string.Join(", ", items.Select(x => x.ItemId)), currency);
-        return Ask(() => _startItems(currency, items), out _, out message);
+        return Ask(() => StartItems(currency, items, exact), out _, out message);
+    }
+
+    // Tireless Shopper can do that since 0.4. Knightshopper never pays with anything else.
+    private (int, Guid, string) StartItems(int currency, (uint ItemId, uint Quantity)[] items, bool exact)
+    {
+        try
+        {
+            // This one only counts what the character carries.
+            if (exact && UsesTirelessShopper)
+                return _startExactly(currency, items);
+        }
+        catch (IpcNotReadyError)
+        {
+            _logger.LogDebug("This Tireless Shopper can't buy for one currency only");
+        }
+
+        return _startItems(currency, [.. items.Select(x => (x.ItemId, WithStored(x.ItemId, x.Quantity)))]);
     }
 
     private EStartResult Ask(Func<(int, Guid, string)> start, out Guid operationId, out string message)

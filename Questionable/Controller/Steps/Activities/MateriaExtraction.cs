@@ -11,26 +11,43 @@ internal static class MateriaExtraction
     private static readonly QuestId UnlockQuest = new(638);
     private const ushort FullBond = 10_000;
 
+    // What is worn first, then the gear that is only kept.
+    private static readonly InventoryType[] Places =
+    [
+        InventoryType.EquippedItems,
+        InventoryType.ArmoryMainHand, InventoryType.ArmoryOffHand, InventoryType.ArmoryHead, InventoryType.ArmoryBody, InventoryType.ArmoryHands,
+        InventoryType.ArmoryLegs, InventoryType.ArmoryFeets, InventoryType.ArmoryEar, InventoryType.ArmoryNeck, InventoryType.ArmoryWrist, InventoryType.ArmoryRings,
+        InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4,
+    ];
+
     internal sealed record Task : ITask
     {
         public override string ToString() => "ExtractMateria";
     }
 
     internal static bool IsNeeded(QuestFunctions questFunctions, IDataManager dataManager) =>
-        Inventory.FreeSlots() > 0 && BondedSlots(dataManager).Count > 0 && questFunctions.IsQuestComplete(UnlockQuest);
+        Inventory.FreeSlots() > 0 && Bonded(dataManager).Count > 0 && questFunctions.IsQuestComplete(UnlockQuest);
+
+    internal static int Count(IDataManager dataManager) => Bonded(dataManager).Count;
+
+    // Each piece takes a few seconds.
+    internal static TimeSpan LimitFor(int pieces) => TimeSpan.FromSeconds(Math.Clamp(pieces * 7, 90, 480));
 
     internal static bool IsBonded(ushort spiritbond, byte materializeType) => spiritbond >= FullBond && materializeType != 0;
 
-    private static unsafe List<int> BondedSlots(IDataManager dataManager)
+    private static unsafe List<(InventoryType Place, int Slot)> Bonded(IDataManager dataManager)
     {
-        InventoryContainer* worn = InventoryManager.Instance()->GetInventoryContainer(InventoryType.EquippedItems);
-        List<int> found = [];
-        for (int i = 0; worn != null && i < worn->Size; i++)
+        List<(InventoryType, int)> found = [];
+        foreach (InventoryType place in Places)
         {
-            InventoryItem* item = worn->GetInventorySlot(i);
-            if (item != null && item->ItemId != 0 && !item->IsCollectable() &&
-                IsBonded(item->SpiritbondOrCollectability, dataManager.GetExcelSheet<Item>().GetRowOrDefault(item->ItemId)?.MaterializeType ?? 0))
-                found.Add(i);
+            InventoryContainer* container = InventoryManager.Instance()->GetInventoryContainer(place);
+            for (int i = 0; container != null && i < container->Size; i++)
+            {
+                InventoryItem* item = container->GetInventorySlot(i);
+                if (item != null && item->ItemId != 0 && item->SpiritbondOrCollectability >= FullBond && !item->IsCollectable() &&
+                    IsBonded(item->SpiritbondOrCollectability, dataManager.GetExcelSheet<Item>().GetRowOrDefault(item->ItemId)?.MaterializeType ?? 0))
+                    found.Add((place, i));
+            }
         }
 
         return found;
@@ -40,8 +57,7 @@ internal static class MateriaExtraction
         IDataManager dataManager, ILogger<Executor> logger) : TaskExecutor<Task>
     {
         private const int TriesPerItem = 2;
-        private static readonly TimeSpan GiveUpAfter = TimeSpan.FromSeconds(90);
-        private readonly Dictionary<int, int> _tries = [];
+        private readonly Dictionary<(InventoryType, int), int> _tries = [];
         private DateTime _giveUpAt;
         private DateTime _nextTry;
 
@@ -49,7 +65,7 @@ internal static class MateriaExtraction
         {
             movement.Stop();
             _tries.Clear();
-            _giveUpAt = DateTime.Now + GiveUpAfter;
+            _giveUpAt = DateTime.Now + LimitFor(Count(dataManager));
             _nextTry = DateTime.MinValue;
             return true;
         }
@@ -60,7 +76,7 @@ internal static class MateriaExtraction
                 return ETaskResult.StillRunning;
 
             _nextTry = DateTime.Now.AddSeconds(1);
-            List<int> left = [.. BondedSlots(dataManager).Where(x => _tries.GetValueOrDefault(x) < TriesPerItem)];
+            List<(InventoryType Place, int Slot)> left = [.. Bonded(dataManager).Where(x => _tries.GetValueOrDefault(x) < TriesPerItem)];
             if (left.Count == 0 && !gameFunctions.IsOccupied() || DateTime.Now > _giveUpAt || Inventory.FreeSlots() == 0)
                 return ETaskResult.TaskComplete;
             if (left.Count == 0 || gameFunctions.IsOccupied())
@@ -78,9 +94,9 @@ internal static class MateriaExtraction
             return ETaskResult.StillRunning;
         }
 
-        private unsafe void Extract(int slot)
+        private unsafe void Extract((InventoryType Place, int Slot) from)
         {
-            InventoryItem* item = InventoryManager.Instance()->GetInventorySlot(InventoryType.EquippedItems, slot);
+            InventoryItem* item = InventoryManager.Instance()->GetInventorySlot(from.Place, from.Slot);
             EventFramework* events = EventFramework.Instance();
             if (item == null || events == null)
                 return;

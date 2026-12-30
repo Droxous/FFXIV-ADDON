@@ -82,6 +82,8 @@ internal sealed class QuestStopPolicy
     internal Func<bool>? WaitsForDuty { get; set; }
 
     internal int? NeededLevel { get; set; }
+    // Rather than for another quest on the list.
+    internal bool StoryNeedsLevel { get; private set; }
 
     internal bool IsListRun { get; set; }
 
@@ -330,6 +332,7 @@ internal sealed class QuestStopPolicy
     public void ReportLevelTooLow(IQuestInfo quest, int playerLevel)
     {
         NeededLevel = quest.Level;
+        StoryNeedsLevel = quest.IsMainScenarioQuest;
         _logger.LogInformation(
             "Stopping automation, player level ({PlayerLevel}) < quest level ({QuestLevel}",
             playerLevel, quest.Level);
@@ -348,6 +351,7 @@ internal sealed class QuestStopPolicy
     public void ReportMainScenarioLocked(IQuestInfo quest, int playerLevel)
     {
         NeededLevel = quest.Level;
+        StoryNeedsLevel = true;
         _logger.LogInformation("Stopping automation, next MSQ {QuestId} needs level {QuestLevel} (player level {PlayerLevel})",
             quest.QuestId, quest.Level, playerLevel);
         PrintLevelStop(quest, playerLevel);

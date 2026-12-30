@@ -34,6 +34,8 @@ internal sealed class BossModIpc : Ipc, IDisposable
     // Tireless Boss only gets /vbm if Boss Mod wasn't on when it started.
     public static string ChatCommand => LoadedPlugin == Brand.BossPlugin ? Brand.BossCommand : "/vbm";
 
+    private static readonly TimeSpan ProviderCheckEvery = TimeSpan.FromMilliseconds(500);
+
     private static LocalText ProviderLostReason => _LE("BossMod disappeared. Check its settings and stop its presets, then confirm it is stopped.");
 
     private static readonly ReadOnlyDictionary<EPreset, PresetDefinition> PresetDefinitions = new Dictionary<EPreset, PresetDefinition>
@@ -298,7 +300,13 @@ internal sealed class BossModIpc : Ipc, IDisposable
                 : new TaskException(session.Reason!.Value);
         try
         {
-            EnsureProvider(session);
+            // Going through all plugins takes a while, and this runs each frame.
+            if (DateTime.Now >= session.NextProviderCheck)
+            {
+                EnsureProvider(session);
+                session.NextProviderCheck = DateTime.Now + ProviderCheckEvery;
+            }
+
             List<string> active = session.PresetPending ? _getActivePresets() : [];
             EPresetCheck check = session.PresetPending
                 ? CheckPreset(active, session.ExpectedPreset, session.IsQuestBattle, session.Switches)
@@ -555,6 +563,7 @@ internal sealed class BossModIpc : Ipc, IDisposable
     {
         public int Switches { get; set; }
         public DateTime SwitchedAt { get; set; }
+        public DateTime NextProviderCheck { get; set; }
         public string? ExpectedPreset { get; set; }
         public string? PausedPreset { get; set; }
         public bool PresetPending { get; set; }

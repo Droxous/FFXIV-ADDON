@@ -46,6 +46,20 @@ public sealed class JunkSaleTests
     public void NothingToSell_SkipsTheTrip(int answer, int? minutes) =>
         Assert.Equal(minutes, (int?)JunkSale.SkipFor((JunkAwayAccess.EAnswer)answer)?.TotalMinutes);
 
+    [Theory]
+    [InlineData(1, 10, true)]
+    [InlineData(3, 10, false)]
+    [InlineData(1, 3, false)]
+    public void MissingPrices_WaitAWhile(int asks, int free, bool waits) =>
+        Assert.Equal(waits, JunkSale.SkipFor(JunkAwayAccess.EAnswer.NotReady, asks, free) != null);
+
+    [Theory]
+    [InlineData(2, 5, 5, true)]
+    [InlineData(0, 5, 6, true)]
+    [InlineData(0, 5, 5, false)]
+    public void Sale_CountsWhatWasSold(int sold, int before, int after, bool helped) =>
+        Assert.Equal(helped, JunkSale.Helped(sold, before, after));
+
     [Fact]
     public void Preview_AsksJunkAway()
     {
