@@ -32,7 +32,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Collectables | Crafts or gathers collectables for your level and trades them in for scrips and EXP |
 | Aetherytes | Attunes to every aetheryte and aethernet shard you are missing, in all zones you can teleport to |
 | Sightseeing log | Goes to the spots of the sightseeing log and does their emotes, at the time of day and in the weather a spot needs |
-| Buy items | Buys an item until you have enough, or whenever a currency is nearly full, through Knightshopper. Pays with gil, seals, tomestones, scrips and more. |
+| Buy items | Buys an item until you have enough, or whenever a currency is nearly full, through Tireless Shopper. Pays with gil, seals, tomestones, scrips and more. |
 | Gather items | Gathers an item until you have enough, through Gather & Chill |
 | Catch fish | Catches a fish until you have enough, through Feesh |
 | Ocean fishing | Takes the boat that leaves Limsa Lominsa every two hours, through Feesh. The goals below it go on in between and make way in time. |
@@ -119,7 +119,7 @@ Tireless Boss takes the place of Boss Mod, also in story fights. Turn on only on
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
-| [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items, craft materials and the items of the Buy items goal. Allow Tireless in its IPC settings. |
+| [Tireless Shopper](https://github.com/Droxous/TirelessShopper) | Buying quest items, craft materials and the items of the Buy items goal. [Knightshopper](https://github.com/Knightmore/Knightshopper) works as well: allow Tireless in its IPC settings. Tireless Shopper only takes over once Knightshopper is uninstalled. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
 | [JunkAway](https://github.com/Droxous/JunkAway) | Selling what you don't need when your bags fill up |
@@ -187,6 +187,7 @@ These parts depend on things that can only be checked in the game:
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
 - **Gear for tomestones and hunt currencies:** picking what a vendor really sells to you, and paying another way with Tireless Shopper when gil or tomestones are short.
 - **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
+- **Tireless Shopper instead of Knightshopper:** every kind of purchase, and the hints on the Plugins page.
 - **The new look:** checked with pictures drawn outside the game.
 - **Kill quests:** noticing by the quest marker that a kind of enemy is done, when a route expects something else.
 - **Going on after a fight:** whether the next part of the quest starts by itself within a few seconds.

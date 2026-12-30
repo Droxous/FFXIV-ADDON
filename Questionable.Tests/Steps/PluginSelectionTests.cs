@@ -107,6 +107,23 @@ public sealed class PluginSelectionTests
         Assert.Equal(expected, KnightshopperIpc.IsTirelessShopper(plugins));
     }
 
+    [Theory]
+    [InlineData(null, "{}", false, false)]
+    [InlineData(null, null, true, true)]
+    [InlineData(null, "{\"AnswerForKnightshopper\": false}", false, true)]
+    [InlineData(null, "{\"Answer", false, false)]
+    [InlineData(false, null, false, true)]
+    [InlineData(true, null, true, false)]
+    public void ShopperAdvice_TellsWhatStopsIt(bool? knightshopper, string? settings, bool refused, bool expected)
+    {
+        List<IExposedPlugin> plugins = [CreatePlugin("TirelessShopper", isLoaded: true)];
+        if (knightshopper is { } original)
+            plugins.Add(CreatePlugin("Knightshopper", original));
+
+        Assert.Equal(expected, PluginAdvice.ForShopper(plugins, refused, () => settings) != null);
+        Assert.Null(PluginAdvice.ForShopper(plugins[1..], refused, () => settings));
+    }
+
     [Fact]
     public void DisabledCopyOnly_IsSelectedForStatus()
     {

@@ -17,7 +17,9 @@ internal static partial class Brand
     internal const string Duty = "Tireless Duty";
     internal const string DutyPlugin = "TirelessDuty";
     internal const string DutyCommand = "/tirelessduty";
+    internal const string Shop = "Tireless Shopper";
     internal const string ShopPlugin = "TirelessShopper";
+    internal const string ShopCommand = "/tshop";
     internal const string PluginList = "https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json";
     internal const string Repository = "https://github.com/Droxous/FFXIV-ADDON";
 
@@ -35,13 +37,17 @@ internal static partial class Brand
     [GeneratedRegex("(?<!original |[/A-Za-z0-9_])Boss ?Mod(?! ?Reborn|\\.?[A-Za-z0-9_])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex OldBossRegex { get; }
 
+    [GeneratedRegex("(?<!original |[/A-Za-z0-9_])Knightshopper(?!\\.?[A-Za-z0-9_])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex OldShopRegex { get; }
+
     // Which of them stand in for the plugins that the texts are about.
     internal static bool UsesTirelessDuty { get; set; }
     internal static bool UsesTirelessBoss { get; set; }
+    internal static bool UsesTirelessShopper { get; set; }
 
-    internal static string Apply(string text) => Apply(text, UsesTirelessDuty, UsesTirelessBoss);
+    internal static string Apply(string text) => Apply(text, UsesTirelessDuty, UsesTirelessBoss, UsesTirelessShopper);
 
-    internal static string Apply(string text, bool usesDuty, bool usesBoss)
+    internal static string Apply(string text, bool usesDuty, bool usesBoss, bool usesShopper)
     {
         if (text.Contains("Questionable", StringComparison.Ordinal))
             text = OldNameRegex.Replace(text, Name);
@@ -49,6 +55,8 @@ internal static partial class Brand
             text = OldDutyRegex.Replace(text, Duty);
         if (usesBoss && text.Contains("Boss", StringComparison.Ordinal))
             text = OldBossRegex.Replace(text, Boss);
+        if (usesShopper && text.Contains("Knightshopper", StringComparison.Ordinal))
+            text = OldShopRegex.Replace(text, Shop);
         return ApplyNavigation(text);
     }
 

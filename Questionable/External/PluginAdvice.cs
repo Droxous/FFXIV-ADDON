@@ -9,7 +9,7 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
     internal sealed record Advice(string Plugin, string Text);
 
     internal const string Navigation = Brand.NavigationPlugin;
-    internal const string Shopper = "Knightshopper";
+    internal const string Shopper = KnightshopperIpc.PluginName;
     // Frees itself on the ground, in the air and under water.
     internal static readonly Version GoodNavigation = new(2, 2, 0, 0);
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
@@ -34,6 +34,9 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
         if (VersionOf(Shopper) != null && (ShopperRefused || !MayAsk(Read($"{Shopper}.json"))))
             found.Add(new(Shopper, ShopperRefused ? ShopperText.Shown : _LF("Knightshopper may not let Questionable buy anything yet: {0} isn't on its list of allowed plugins. Add it there, and turn on both switches that allow purchases by other plugins (IPC).", Brand.Name)));
 
+        if (ForShopper(pluginInterface.InstalledPlugins, ShopperRefused, () => Read($"{Brand.ShopPlugin}.json")) is { } shopper)
+            found.Add(new(Brand.ShopPlugin, shopper));
+
         if (IsHeldBack(pluginInterface.InstalledPlugins))
             found.Add(new(Brand.DutyPlugin, _LF("{0} doesn't run anything for Questionable while AutoDuty is installed, even if that is turned off. Uninstall AutoDuty.", Brand.Duty)));
 
@@ -48,7 +51,41 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
         return AutoDutyIpc.FindLoaded(all) == null && all.Any(x => x.InternalName == Brand.DutyPlugin && x.IsLoaded);
     }
 
-    internal static LocalText ShopperText =>
+    // Null: nothing keeps Tireless Shopper from buying, or Knightshopper does it.
+    internal static string? ForShopper(IEnumerable<IExposedPlugin> plugins, bool refused, Func<string?> settings)
+    {
+        IExposedPlugin[] all = [.. plugins];
+        if (!all.Any(x => x.InternalName == Brand.ShopPlugin && x.IsLoaded))
+            return null;
+        if (KnightshopperIpc.IsInstalled(all))
+            return all.Any(x => x.InternalName == Shopper && x.IsLoaded)
+                ? null
+                : _LF("{0} doesn't buy anything for Questionable while the original Knightshopper is installed, even if that is turned off. Uninstall the original Knightshopper.", Brand.Shop);
+        if (!Answers(settings()))
+            return _LF("{0} doesn't buy anything for Questionable, because the switch to answer in place of the original Knightshopper is off. Turn it on in its settings, under Other plugins.", Brand.Shop);
+        return refused ? OwnShopperText.Shown : null;
+    }
+
+    // Without a file it still has its defaults.
+    internal static bool Answers(string? settings)
+    {
+        try
+        {
+            using JsonDocument json = JsonDocument.Parse(settings ?? "{}");
+            return json.RootElement.ValueKind != JsonValueKind.Object ||
+                   !json.RootElement.TryGetProperty("AnswerForKnightshopper", out JsonElement value) || value.ValueKind != JsonValueKind.False;
+        }
+        catch (JsonException)
+        {
+            // It's being written right now.
+            return true;
+        }
+    }
+
+    private static LocalText OwnShopperText =>
+        _LE("{0} doesn't let Questionable buy anything. Allow it in {0}'s settings, under Other plugins.", Brand.Shop);
+
+    internal static LocalText ShopperText => Brand.UsesTirelessShopper ? OwnShopperText :
         _LE("Knightshopper doesn't let Questionable buy anything. In Knightshopper's settings, turn on both switches that allow purchases by other plugins (IPC), and add {0} to its list of allowed plugins.", Brand.Name);
 
     internal static List<string> ForNavigation(Version version, string? settings)

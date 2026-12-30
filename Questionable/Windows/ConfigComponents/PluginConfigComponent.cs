@@ -86,6 +86,16 @@ internal sealed class PluginConfigComponent
             Brand.DutyCommand,
             MirrorUrls: ["https://github.com/Droxous/TirelessDuty/releases/latest/download/repo.json"]);
 
+    // Stands in for Knightshopper.
+    private static readonly PluginInfo TirelessShopper =
+        new(Brand.Shop,
+            Brand.ShopPlugin,
+            _L("Buying: quest items, craft materials and the plan's shopping, instead of the original Knightshopper. Uninstall that to use it."),
+            new("https://github.com/Droxous/TirelessShopper"),
+            new(Brand.PluginList),
+            Brand.ShopCommand,
+            MirrorUrls: ["https://github.com/Droxous/TirelessShopper/releases/latest/download/repo.json"]);
+
     private static readonly IReadOnlyList<PluginInfo> RequiredPlugins =
     [
         new(Brand.Navigation,
@@ -121,7 +131,7 @@ internal sealed class PluginConfigComponent
             new("https://puni.sh/api/repository/ice"),
             "/gatherchill"),
         new("Knightshopper",
-            "Knightshopper",
+            KnightshopperIpc.PluginName,
             _L("Buying: quest items, craft materials and the plan's shopping (allow Questionable in its settings)"),
             new("https://github.com/Knightmore/Knightshopper"),
             new("https://puni.sh/api/repository/knightmore")),
@@ -265,16 +275,25 @@ internal sealed class PluginConfigComponent
         DrawGroup(_L("Required"), required, needed, _L("Install all required plugins"));
         List<PluginInfo> forGoals = ForGoals();
         DrawGroup(_L("For the plan's activities"), forGoals, needed, _L("Install all of these"));
-        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Append(TirelessDuty).Except(required).Except(forGoals), .. ExtraPlugins], needed);
+        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Append(TirelessDuty).Append(TirelessShopper).Except(required).Except(forGoals), .. ExtraPlugins], needed);
     }
 
-    private List<PluginInfo> ForGoals() => HasTirelessDuty(_pluginInterface.InstalledPlugins)
-        ? [.. GoalPluginInfos.Select(x => x.InternalName == AutoDutyIpc.PluginName ? TirelessDuty : x)]
-        : [.. GoalPluginInfos];
+    private List<PluginInfo> ForGoals()
+    {
+        bool duty = HasTirelessDuty(_pluginInterface.InstalledPlugins);
+        // Installing Knightshopper would take the shopping away from Tireless Shopper.
+        bool shopper = !KnightshopperIpc.IsInstalled(_pluginInterface.InstalledPlugins);
+        return
+        [
+            .. GoalPluginInfos.Select(x => duty && x.InternalName == AutoDutyIpc.PluginName ? TirelessDuty
+                : shopper && x.InternalName == KnightshopperIpc.PluginName ? TirelessShopper : x),
+        ];
+    }
 
     // Goals name the original.
     private static bool IsNeeded(IEnumerable<string> needed, PluginInfo plugin) =>
-        needed.Contains(plugin == TirelessDuty ? AutoDutyIpc.PluginName : plugin.InternalName);
+        needed.Contains(plugin == TirelessDuty ? AutoDutyIpc.PluginName
+            : plugin == TirelessShopper ? KnightshopperIpc.PluginName : plugin.InternalName);
 
     private HashSet<string> NeededByPlan() =>
         GoalPlugins.For(_configuration, Svc.PlayerState.IsLoaded ? JobLeveling.CurrentJob : Job.ADV);
