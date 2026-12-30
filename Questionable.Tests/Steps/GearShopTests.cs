@@ -74,6 +74,24 @@ public sealed class GearShopTests
         Assert.Equal(town, GearShop.Towns(itemLevel).Cast<EAetheryteLocation?>().FirstOrDefault());
 
     [Theory]
+    [InlineData(1, null)]
+    [InlineData(50, EAetheryteLocation.MorDhona)]
+    [InlineData(69, EAetheryteLocation.Idyllshire)]
+    [InlineData(100, EAetheryteLocation.SolutionNine)]
+    public void ExchangeGear_NeedsItsTown(int level, EAetheryteLocation? town) =>
+        Assert.Equal(town, GearShop.ExchangeTown(level));
+
+    [Theory]
+    [InlineData(false, false, true, new uint[] { 28 })]
+    [InlineData(false, false, false, new uint[0])]
+    [InlineData(true, false, false, new uint[] { 20 })]
+    [InlineData(true, true, true, new uint[] { 20, 28 })]
+    [InlineData(true, false, true, new uint[] { 20, 28, 27, 10307, 26533, 48, 49 })]
+    public void SavedCurrencies_OnlyForTheStory(bool urgent, bool saves, bool allowed, uint[] expected) =>
+        Assert.Equal(expected, GearShop.AfterGil(urgent, saves, allowed,
+            [(1, 2), (20, 1), (27, 3), (28, 7), (29, 4), (48, 7), (49, 7), (10307, 3), (26533, 3), (33913, 6)]));
+
+    [Theory]
     [InlineData(1, 9, 1u, 9u, true)]
     [InlineData(1, 8, 1u, 9u, false)]
     [InlineData(1, 9, 3u, 9u, false)]

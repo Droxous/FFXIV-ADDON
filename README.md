@@ -61,7 +61,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
 - It looks after itself in fights: walks up to the enemy when the combat plugin doesn't, uses healing skills and potions, asks your chocobo companion to heal you, and rests before a quest's fight.
-- It keeps you supplied between quests: buys new healing potions when they run out, and better gear from vendors when yours is far behind your level. Each trip spends a tenth of your gil at most, or half when a story duty needs a higher item level.
+- It keeps you supplied between quests: buys new healing potions when they run out, and better gear from vendors when yours is far behind your level. Each trip spends a tenth of your gil at most, or half when a story duty needs a higher item level. When gil buys nothing better, Poetics do, and for a story duty also other tomestones and hunt currencies.
 - It protects the people who fight along in the story, and starts a failed fight again.
 - When Boss Mod stands still in a story fight, it walks to the next enemy itself.
 - It learns from a lost story fight: the next try heals earlier, rests first, or helps the people who fight along sooner, depending on why it was lost.
@@ -167,6 +167,7 @@ These parts depend on things that can only be checked in the game:
 - **Quests on the striped ray and in magitek armor:** staying on the mount, and using its attack.
 - **Defending you while you're away:** noticing that nobody is at the controls, and fighting back while stopped.
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
+- **Gear for tomestones and hunt currencies:** picking what a vendor really sells to you, and paying another way with Tireless Shopper when gil or tomestones are short.
 - **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
 - **The new look:** checked with pictures drawn outside the game.
 - **Kill quests:** noticing by the quest marker that a kind of enemy is done, when a route expects something else.

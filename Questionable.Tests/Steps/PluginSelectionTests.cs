@@ -93,6 +93,20 @@ public sealed class PluginSelectionTests
         Assert.Equal(heldBack, PluginAdvice.IsHeldBack(plugins));
     }
 
+    [Theory]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    public void TirelessShopper_StandsIn(bool? knightshopper, bool tirelessShopper, bool expected)
+    {
+        List<IExposedPlugin> plugins = [CreatePlugin("TirelessShopper", tirelessShopper)];
+        if (knightshopper is { } original)
+            plugins.Add(CreatePlugin("Knightshopper", original));
+
+        Assert.Equal(expected, KnightshopperIpc.IsTirelessShopper(plugins));
+    }
+
     [Fact]
     public void DisabledCopyOnly_IsSelectedForStatus()
     {

@@ -2,11 +2,12 @@ using ECommons.ExcelServices;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Excel.Sheets;
+using Questionable.Controller.Planning;
 using Questionable.Controller.Steps.Interactions;
 
 namespace Questionable.Controller.Steps.Shared;
 
-// Finds better gear that vendors sell for gil or company seals, for a job whose gear fell behind its level.
+// Finds better gear that vendors sell for gil, company seals, tomestones or hunt currencies, for a job whose gear fell behind its level.
 [RegisterSingleton]
 internal sealed class GearShop(
     ShopData shopData,
@@ -44,20 +45,51 @@ internal sealed class GearShop(
         (115, [EAetheryteLocation.Ishgard]),
     ];
 
+    // Where tomestones and hunt currencies buy gear for jobs of at least this level.
+    private static readonly (int Level, EAetheryteLocation Town)[] ExchangeTowns =
+    [
+        (100, EAetheryteLocation.SolutionNine),
+        (90, EAetheryteLocation.RadzAtHan),
+        (80, EAetheryteLocation.Eulmore),
+        (70, EAetheryteLocation.RhalgrsReach),
+        (60, EAetheryteLocation.Idyllshire),
+        (50, EAetheryteLocation.MorDhona),
+    ];
+
     private readonly Dictionary<(ulong Character, uint ItemId), DateTime> _triedAt = [];
 
     internal sealed record Offer(uint ItemId, int Slot, int ItemLevel, uint Price);
 
     // Urgent: the item level keeps the story from going on, so every bit counts.
     // Saves: still spends no more gil than usual.
-    public List<ITask> Buys(bool urgent, bool saves = false) =>
-        Buys(urgent, urgent && !saves ? UrgentShare : Share, Purchase.Gil) is { Count: > 0 } buys ? buys
-        : urgent ? Buys(urgent, share: 1, Purchase.CompanySeals)
-        : [];
-
-    private unsafe List<ITask> Buys(bool urgent, float share, int currency)
+    public List<ITask> Buys(bool urgent, bool saves = false)
     {
-        bool forGil = currency == Purchase.Gil;
+        List<ITask> buys = Buys(urgent, urgent && !saves ? UrgentShare : Share, ItemOffers.Gil);
+        foreach (uint currency in AfterGil(urgent, saves))
+        {
+            if (buys.Count > 0)
+                break;
+            buys = Buys(urgent, share: 1, currency);
+        }
+
+        return buys;
+    }
+
+    private List<uint> AfterGil(bool urgent, bool saves) => AfterGil(urgent, saves, configuration.General.BuyGearForTomestones,
+        itemOffers.Currencies.Select(x => (x, itemOffers.For(x).First().Knightshopper)));
+
+    // Poetics are for gear like this. The others are saved up for something, so only a story that can't go on gets them, the newest tomestones last.
+    // Kind: Knightshopper's number.
+    internal static List<uint> AfterGil(bool urgent, bool saves, bool allowed, IEnumerable<(uint Id, int Kind)> others) =>
+    [
+        .. urgent ? [ItemOffers.Seals] : (uint[])[],
+        .. allowed ? [ItemOffers.Poetics] : (uint[])[],
+        .. allowed && urgent && !saves ? others.Where(x => x.Id != ItemOffers.Poetics && x.Kind is Purchase.Hunt or Purchase.Tomestone)
+            .OrderBy(x => x.Kind == Purchase.Tomestone).ThenBy(x => x.Id).Select(x => x.Id) : [],
+    ];
+
+    private unsafe List<ITask> Buys(bool urgent, float share, uint currency)
+    {
         PlayerState* player = PlayerState.Instance();
         InventoryManager* inventory = InventoryManager.Instance();
         // Without the other setting nothing would put it on.
@@ -78,7 +110,12 @@ internal sealed class GearShop(
         ulong character = player->ContentId;
         DateTime now = DateTime.Now;
         TimeSpan again = urgent ? UrgentAgain : TryAgain;
-        List<Offer> offers = [.. (forGil ? GilOffers() : SealOffers((byte)player->GrandCompany, CompanyRanks.Rank))
+        List<Offer> offers = [.. (currency switch
+            {
+                ItemOffers.Gil => GilOffers(),
+                ItemOffers.Seals => SealOffers((byte)player->GrandCompany, CompanyRanks.Rank),
+                _ => ExchangeOffers(currency),
+            })
             .Where(x => Suits(x.Item, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId))
             .Select(x => new Offer(x.Item.RowId, EquipmentSlots.For(x.Item)![0], (int)x.Item.LevelItem.RowId, x.Price))
             .Where(x => !_triedAt.TryGetValue((character, x.ItemId), out DateTime triedAt) || now - triedAt > again)];
@@ -88,7 +125,12 @@ internal sealed class GearShop(
                 .. InChest(inventory, x, (Job)player->CurrentClassJobId, player->CurrentLevel, weapon.EquipSlotCategory.RowId),
             ]));
         List<Offer> picks = Pick(offers, x => levels[x],
-            (long)((forGil ? inventory->GetGil() : CompanyRanks.Seals) * share), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
+            (long)(currency switch
+            {
+                ItemOffers.Gil => inventory->GetGil(),
+                ItemOffers.Seals => CompanyRanks.Seals,
+                _ => Inventory.Count(currency, EItemQuality.NQ),
+            } * share), urgent, Math.Min(urgent ? int.MaxValue : MaxPieces, Inventory.FreeSlots() - 1));
         if (picks.Count == 0)
             return [];
 
@@ -101,10 +143,14 @@ internal sealed class GearShop(
         string names = string.Join(", ", picks.Select(x => dataManager.ItemName(x.ItemId)));
         long price = picks.Sum(x => x.Price);
         logger.LogInformation("Buying better gear for {Price} of currency {Currency}: {Items}", price, currency, names);
-        runLog.Add(ERunEvent.Done, forGil
-            ? _LF("Buying better gear for {0:N0} gil: {1}", price, names)
-            : _LF("Buying better gear for {0:N0} company seals: {1}", price, names));
-        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Currency: currency, Optional: true)), new EquipRecommended.EquipTask()];
+        runLog.Add(ERunEvent.Done, currency switch
+        {
+            ItemOffers.Gil => _LF("Buying better gear for {0:N0} gil: {1}", price, names),
+            ItemOffers.Seals => _LF("Buying better gear for {0:N0} company seals: {1}", price, names),
+            _ => _LF("Buying better gear for {0:N0} {1}: {2}", price, BuyGoal.NameOf(currency), names),
+        });
+        int kind = itemOffers.For(currency).First().Knightshopper;
+        return [.. picks.Select(x => new Purchase.BuyTask(x.ItemId, 1, Currency: kind, Optional: true)), new EquipRecommended.EquipTask()];
     }
 
     // The weapon comes first, then what gains the most.
@@ -176,6 +222,19 @@ internal sealed class GearShop(
             if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(offer.ItemId) is { } item && IsForRank(company, rank, item.GrandCompany.RowId, offer.Rank))
                 yield return (item, offer.Price);
     }
+
+    private IEnumerable<(Item Item, uint Price)> ExchangeOffers(uint currency)
+    {
+        foreach (ItemOffers.Offer offer in itemOffers.For(currency))
+            if (dataManager.GetExcelSheet<Item>().GetRowOrDefault(offer.ItemId) is { } item &&
+                ExchangeTown(item.LevelEquip) is { } town && aetheryteFunctions.IsAetheryteUnlocked(town) &&
+                itemOffers.IsOpen(offer, x => questFunctions.IsQuestComplete(QuestId.FromRowId(x))))
+                yield return (item, offer.Price);
+    }
+
+    // Below that there is none.
+    internal static EAetheryteLocation? ExchangeTown(int level) =>
+        ExchangeTowns.Where(x => x.Level <= level).Select(x => (EAetheryteLocation?)x.Town).FirstOrDefault();
 
     // Each company only sells its own gear.
     internal static bool IsForRank(byte company, byte rank, uint itemCompany, uint neededRank) =>

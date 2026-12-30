@@ -411,6 +411,15 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                 () => Configuration.General.BuyGear,
                 value => Configuration.General.BuyGear = value,
                 _L("Between quests, Knightshopper buys up to 4 pieces when your gear is far behind your level, the weapon first. Each trip spends a tenth of your gil at most. When your item level is too low for a story duty, it buys before it runs dungeons for gear, and spends up to half of your gil. Needs 'Put on new gear right away'."));
+
+            using (ImRaii.Disabled(!Configuration.General.BuyGear))
+            using (ImRaii.PushIndent())
+            {
+                DrawCheck(_L("Use tomestones and hunt currencies too"),
+                    () => Configuration.General.BuyGearForTomestones,
+                    value => Configuration.General.BuyGearForTomestones = value,
+                    _L("When gil buys nothing better, Allagan Tomestones of Poetics do, up to all you have. Other tomestones and hunt currencies are only spent when your item level is too low for a story duty and 'Level up in dungeons when the story needs a higher level' is on."));
+            }
         }
 
         bool repairGear = DrawSwitch(_L("Repair gear"),

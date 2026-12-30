@@ -12,6 +12,7 @@ internal static class WhatsNew
 
     private static readonly Version Fork = new(17, 0, 0, 0);
     private static readonly Version Shopping = new(17, 15, 0, 0);
+    private static readonly Version Exchanges = new(17, 27, 0, 0);
 
     internal static string Current { get; } = typeof(WhatsNew).Assembly.GetName().Version!.ToString(4);
 
@@ -77,6 +78,11 @@ internal static class WhatsNew
             () => _L("When you have fewer than 3 useful healing potions, 15 new ones are bought between quests."),
             new(() => _L("Buy new potions when they run out"),
                 x => x.General.BuyPotions, (x, value) => x.General.BuyPotions = value)),
+        new(Exchanges,
+            () => _L("Better gear is bought with tomestones too"),
+            () => _L("When your gear is far behind your level and gil buys nothing better, Allagan Tomestones of Poetics are spent on it. When a story duty needs a higher item level, other tomestones and hunt currencies can be spent, too."),
+            new(() => _L("Use tomestones and hunt currencies too"),
+                x => x.General.BuyGearForTomestones, (x, value) => x.General.BuyGearForTomestones = value)),
     ];
 
     // No saved version means the user is from before this window.

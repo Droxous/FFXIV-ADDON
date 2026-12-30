@@ -43,7 +43,18 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
         _disposalTokens = EzIPC.Init(this, InternalName, SafeWrapper.None);
     }
 
-    public override string InternalName => "Knightshopper";
+    private const string PluginName = "Knightshopper";
+
+    // Tireless Shopper answers Knightshopper's IPC names, but not while Knightshopper is installed, even if that is off.
+    internal static bool IsTirelessShopper(IEnumerable<IExposedPlugin> plugins)
+    {
+        IExposedPlugin[] all = [.. plugins];
+        return all.All(x => x.InternalName != PluginName) && all.Any(x => x.InternalName == Brand.ShopPlugin && x.IsLoaded);
+    }
+
+    public static bool UsesTirelessShopper => IsTirelessShopper(Svc.PluginInterface.InstalledPlugins);
+
+    public override string InternalName => PluginName;
     public override bool IsReady() => GetBusy() != null;
 
     public async Task<uint?> FindVendor(int currency, uint itemId)
