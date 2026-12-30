@@ -1,14 +1,42 @@
 using System.Text.Json;
+using Dalamud.Plugin.Ipc;
+using Dalamud.Plugin.Ipc.Exceptions;
 
 namespace Questionable.External;
 
-// JunkAway sells by the player's own rules. It has no calls for other plugins, only a command that works at an open shop.
+// JunkAway sells by the player's own rules at an open shop. Up to 1.2 it had only a command for that and no calls.
 [RegisterSingleton]
 internal sealed class JunkAwayAccess(IDalamudPluginInterface pluginInterface, ILogger<JunkAwayAccess> logger)
 {
     internal const string PluginName = "JunkAway";
     internal const string SellCommand = "/junkaway sell";
+    internal const string StopCommand = "/junkaway stop";
     private static readonly TimeSpan ReadEvery = TimeSpan.FromSeconds(10);
+
+    // JunkAway's own numbers, except for the first.
+    internal enum EAnswer
+    {
+        Missing = -1,
+        Started = 0,
+        NothingToSell = 1,
+        Busy = 2,
+        NotReady = 3,
+        NotPossible = 4,
+        NeedsPlayer = 5,
+    }
+
+    internal enum ESale
+    {
+        None = 0,
+        Running = 1,
+        Done = 3,
+        Failed = 4,
+        Stopped = 5,
+    }
+
+    private readonly ICallGateSubscriber<(int, string)> _sell = pluginInterface.GetIpcSubscriber<(int, string)>("JunkAway.Sell");
+    private readonly ICallGateSubscriber<(int, int, int, int, string)> _status = pluginInterface.GetIpcSubscriber<(int, int, int, int, string)>("JunkAway.GetStatus");
+    private readonly ICallGateSubscriber<bool> _stop = pluginInterface.GetIpcSubscriber<bool>("JunkAway.Stop");
 
     private DateTime _nextRead;
     private bool _mayAsk;
@@ -31,6 +59,32 @@ internal sealed class JunkAwayAccess(IDalamudPluginInterface pluginInterface, IL
             return _mayAsk = AllowsSelling(Read());
         }
     }
+
+    public (EAnswer Answer, string Message) Sell()
+    {
+        try
+        {
+            (int answer, string message) = _sell.InvokeFunc();
+            return ((EAnswer)answer, message);
+        }
+        catch (IpcNotReadyError)
+        {
+            return (EAnswer.Missing, "");
+        }
+    }
+
+    // Gone in the middle of a sale counts as failed.
+    public (ESale State, int Sold, string Message) LastSale
+    {
+        get
+        {
+            (int state, int sold, _, _, string message) =
+                IpcInvoke.SafeFunc(_status.InvokeFunc, ((int)ESale.Failed, 0, 0, 0, "JunkAway doesn't answer"), logger, "Couldn't ask JunkAway about its sale");
+            return ((ESale)state, sold, message);
+        }
+    }
+
+    public void Stop() => IpcInvoke.SafeFunc(_stop.InvokeFunc, false, logger, "Couldn't stop JunkAway");
 
     // Without a file it still has its first settings, where it only practices.
     internal static bool AllowsSelling(string? settings)
