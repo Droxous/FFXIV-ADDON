@@ -869,7 +869,7 @@ internal sealed class Planner : IDisposable
             Fail(entry, stop?.Detail ?? stop?.Reason ?? _L("It stopped"));
         else if (entry.Goal.Kind == EGoal.Dailies)
             Done(entry, _L("Done for today"), GameResets.DailyLocal);
-        else if (_stopPolicy.NeededLevel is { } level && stop.Reason is QuestController.LevelTooHighReason or QuestController.NoQuestReason)
+        else if (_stopPolicy is { StoryNeedsLevel: true, NeededLevel: { } level } && stop.Reason is QuestController.LevelTooHighReason or QuestController.NoQuestReason)
             StoryNeedsLevel(entry, level);
         else if (stop.Reason == QuestController.NoQuestReason && SetAsideQuests.Failed.Count > 0 && !_isTest)
         {
@@ -884,6 +884,9 @@ internal sealed class Planner : IDisposable
             _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
             Next(now + Settle);
         }
+        // The story comes first; it may only wait for a moment.
+        else if (_stopPolicy.NeededLevel is { } other && stop.Reason is QuestController.LevelTooHighReason or QuestController.NoQuestReason)
+            StoryNeedsLevel(entry, other);
         else if (stop.Reason == QuestController.NoQuestReason && !_isTest && _storyAhead.Look() is { First: { } first } ahead)
         {
             // The story isn't over. Another goal, or some time, may bring what is missing.
@@ -897,7 +900,7 @@ internal sealed class Planner : IDisposable
     }
 
     private bool HasOther(Entry entry, DateTime now) =>
-        Progress?.HasOther(entry, now, x => _runners.ContainsKey(x.Kind) && Check(x).State == GoalCheck.EState.Ready) == true;
+        Progress?.HasOther(entry, now, x => _runners.ContainsKey(x.Kind) && Check(x).IsSoon(now)) == true;
 
     private void StoryNeedsLevel(Entry entry, int level)
     {

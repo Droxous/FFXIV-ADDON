@@ -167,11 +167,6 @@ internal sealed class StoryCatchUp(
         // A shop takes minutes, a dungeon half an hour.
         if (Shop(reason) is { } shopping)
             return shopping;
-        if (gearShop.TomestoneBuys() is { Count: > 0 } trades)
-        {
-            chatGui.Print(_LF("{0}: buying better gear.", reason), CommandHandler.MessageTag, CommandHandler.TagColor);
-            return [.. trades, new Replan()];
-        }
 
         (int runs, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(key, (0, itemLevel, tomestones));
         if (Gained(itemLevel, lastItemLevel, buys.Count > 0, tomestones, lastTomestones))

@@ -75,19 +75,19 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
     }
 
     // With this Knightshopper setting on, items on retainers and in other storage count toward the total it buys up to.
-    public uint CountedElsewhere(uint itemId, int carried)
+    private uint WithStored(uint itemId, uint quantity)
     {
         try
         {
             string settings = Path.Combine(Svc.PluginInterface.ConfigFile.DirectoryName ?? "", $"{InternalName}.json");
             return File.Exists(settings) && CountsStorage(File.ReadAllText(settings))
-                ? (uint)Math.Max(0, _storedCount(itemId, true) - carried)
-                : 0;
+                ? quantity + (uint)Math.Max(0, _storedCount(itemId, true) - Inventory.Count(itemId, equipped: true))
+                : quantity;
         }
         catch (Exception e)
         {
             _logger.LogDebug(e, "Unable to tell what Knightshopper counts for {ItemId}", itemId);
-            return 0;
+            return quantity;
         }
     }
 
@@ -109,7 +109,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
         _logger.LogInformation("Asking Knightshopper to buy {ItemId} up to {Quantity} with currency {Currency} at vendor {Vendor}",
             itemId, quantity, currency, vendorId?.ToString(CultureInfo.InvariantCulture) ?? "of its choice");
         return Ask(() => vendorId is { } vendor
-            ? _startItemFromVendor(currency, itemId, quantity, vendor)
+            ? _startItemFromVendor(currency, itemId, WithStored(itemId, quantity), vendor)
             : StartItems(currency, [(itemId, quantity)], exact), out operationId, out message);
     }
 
@@ -126,6 +126,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
     {
         try
         {
+            // This one only counts what the character carries.
             if (exact && UsesTirelessShopper)
                 return _startExactly(currency, items);
         }
@@ -134,7 +135,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
             _logger.LogDebug("This Tireless Shopper can't buy for one currency only");
         }
 
-        return _startItems(currency, items);
+        return _startItems(currency, [.. items.Select(x => (x.ItemId, WithStored(x.ItemId, x.Quantity)))]);
     }
 
     private EStartResult Ask(Func<(int, Guid, string)> start, out Guid operationId, out string message)

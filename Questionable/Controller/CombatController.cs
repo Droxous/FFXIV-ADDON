@@ -30,6 +30,7 @@ internal sealed class CombatController : IDisposable
     // Attacks someone who needs help.
     private const int ThreatPriority = 300;
     internal static readonly TimeSpan CountWait = TimeSpan.FromSeconds(1.5);
+    private const int MostLeftOut = 5;
     private static readonly TimeSpan DistanceEvery = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan AmbushWait = TimeSpan.FromSeconds(15);
     private readonly ChatFunctions _chatFunctions;
@@ -357,11 +358,25 @@ internal sealed class CombatController : IDisposable
             return false;
 
         fight.WalksTo = null;
+        // The place is the problem then, and going around in circles wouldn't help.
+        if (fight.LeftOut >= MostLeftOut)
+        {
+            _leftOut.Clear();
+            return false;
+        }
+
         _leftOut.Add(enemy, DateTime.Now);
+        if (FindNextTarget(attackersOnly: false) == null)
+        {
+            _leftOut.Remove(enemy);
+            return false;
+        }
+
+        fight.LeftOut++;
         _logger.LogInformation("Couldn't get to {Enemy:X8}, leaving it out for a while", enemy);
         if (_targetManager.Target?.GameObjectId == enemy)
             SetTarget(target: null);
-        return FindNextTarget(attackersOnly: false) != null;
+        return true;
     }
 
     private void NoteEnemies()
@@ -738,6 +753,8 @@ internal sealed class CombatController : IDisposable
             !_currentFight.CountedKills.Add(lastTargetId))
             return;
 
+        _currentFight.LeftOut = 0;
+
         List<ComplexCombatData> complexCombatData = _currentFight.Data.ComplexCombatDatas;
         for (int i = 0; i < complexCombatData.Count; ++i)
         {
@@ -1005,6 +1022,8 @@ internal sealed class CombatController : IDisposable
         public required DateTime LastDistanceCheck { get; set; }
         public ulong? LastTargetId { get; set; }
         public ulong? WalksTo { get; set; }
+        // Enemies nobody got to since the last kill.
+        public int LeftOut { get; set; }
         public bool Rode { get; set; }
         public EnemySearch? Search { get; init; }
         public HashSet<ulong> CountedKills { get; } = [];

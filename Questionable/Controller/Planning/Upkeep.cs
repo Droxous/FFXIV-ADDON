@@ -50,9 +50,10 @@ internal sealed class Upkeep(
         if (configuration.Plan.ExtractMateria && now >= _nextMateria && MateriaExtraction.IsNeeded(questFunctions, dataManager))
         {
             _nextMateria = now + MateriaWait;
+            int pieces = MateriaExtraction.Count(dataManager);
             return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]) with
             {
-                Proof = GoalRound.Need(() => !MateriaExtraction.IsNeeded(questFunctions, dataManager), _L("some gear still has its materia")),
+                Proof = GoalRound.Need(() => MateriaExtraction.Count(dataManager) < pieces, _L("some gear still has its materia")),
                 Ended = ok => _nextMateria = Later(ok, _nextMateria),
             };
         }

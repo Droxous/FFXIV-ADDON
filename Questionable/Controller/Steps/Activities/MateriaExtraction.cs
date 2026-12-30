@@ -28,6 +28,11 @@ internal static class MateriaExtraction
     internal static bool IsNeeded(QuestFunctions questFunctions, IDataManager dataManager) =>
         Inventory.FreeSlots() > 0 && Bonded(dataManager).Count > 0 && questFunctions.IsQuestComplete(UnlockQuest);
 
+    internal static int Count(IDataManager dataManager) => Bonded(dataManager).Count;
+
+    // Each piece takes a few seconds.
+    internal static TimeSpan LimitFor(int pieces) => TimeSpan.FromSeconds(Math.Clamp(pieces * 7, 90, 480));
+
     internal static bool IsBonded(ushort spiritbond, byte materializeType) => spiritbond >= FullBond && materializeType != 0;
 
     private static unsafe List<(InventoryType Place, int Slot)> Bonded(IDataManager dataManager)
@@ -52,7 +57,6 @@ internal static class MateriaExtraction
         IDataManager dataManager, ILogger<Executor> logger) : TaskExecutor<Task>
     {
         private const int TriesPerItem = 2;
-        private static readonly TimeSpan GiveUpAfter = TimeSpan.FromSeconds(90);
         private readonly Dictionary<(InventoryType, int), int> _tries = [];
         private DateTime _giveUpAt;
         private DateTime _nextTry;
@@ -61,7 +65,7 @@ internal static class MateriaExtraction
         {
             movement.Stop();
             _tries.Clear();
-            _giveUpAt = DateTime.Now + GiveUpAfter;
+            _giveUpAt = DateTime.Now + LimitFor(Count(dataManager));
             _nextTry = DateTime.MinValue;
             return true;
         }

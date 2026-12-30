@@ -13,6 +13,9 @@ public sealed class LeftOutEnemiesTests
         enemies.Add(7, now);
         Assert.True(enemies.Contains(7, now.AddSeconds(60)));
         Assert.False(enemies.Contains(8, now));
+        enemies.Remove(7);
+        Assert.False(enemies.Contains(7, now));
+        enemies.Add(7, now);
         enemies.Add(8, now + LeftOutEnemies.KeepFor);
         Assert.False(enemies.Contains(7, now + LeftOutEnemies.KeepFor));
     }

@@ -6,8 +6,7 @@
 - Changed: In a plan, a quest on your list that needs a much higher level no longer stops the story. It waits, and the story goes on.
 - Changed: A plan that levels for the story uses the fastest way it has, not only dungeons.
 - Changed: When the story can't go on for now, a plan puts it on hold and tries again later, instead of counting it as done.
-- Changed: A quest run in a plan is only left for another goal if that goal can really start.
-- Changed: Gear that a story duty needs is also bought with tomestones before a dungeon is run for it.
+- Changed: A quest run in a plan is only left for another goal if that goal can start now or soon.
 - Changed: Tireless waits for JunkAway's prices before it goes to a vendor. With JunkAway 1.6 that takes about a minute.
 - Changed: FATEs far below your level are picked less often, because they give less.
 - Changed: With Tireless Shopper, purchases start sooner. With version 0.4, gear and supplies are only paid with the currency that was planned.

@@ -14,5 +14,9 @@ internal sealed class LeftOutEnemies
         _until[enemy] = now + KeepFor;
     }
 
+    public void Remove(ulong enemy) => _until.Remove(enemy);
+
+    public void Clear() => _until.Clear();
+
     public bool Contains(ulong enemy, DateTime now) => _until.TryGetValue(enemy, out DateTime until) && now < until;
 }
