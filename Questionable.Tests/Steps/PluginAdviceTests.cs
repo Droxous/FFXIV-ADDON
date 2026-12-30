@@ -42,7 +42,7 @@ public sealed class PluginAdviceTests
             plugins.InstalledPlugins.Returns([fork]);
             plugins.ConfigFile.Returns(new FileInfo(Path.Combine(folder.FullName, "Tireless.json")));
 
-            PluginAdvice.Advice found = Assert.Single(new PluginAdvice(plugins, NullLogger<PluginAdvice>.Instance).Find());
+            PluginAdvice.Advice found = Assert.Single(new PluginAdvice(plugins, new Configuration(), NullLogger<PluginAdvice>.Instance).Find());
             Assert.Equal(PluginAdvice.Navigation, found.Plugin);
         }
         finally

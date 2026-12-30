@@ -1,4 +1,4 @@
-- Changed: The Plugins page and the plan offer Tireless Shopper instead of Knightshopper, unless Knightshopper is installed. "Install all of these" no longer brings Knightshopper back after you uninstalled it.
-- Changed: Texts say Tireless Shopper when Knightshopper isn't installed.
-- Feature: The Plugins page tells you what keeps Tireless Shopper from buying: Knightshopper is still installed but turned off, or a setting of Tireless Shopper is off.
+- Feature: Tireless Combat can fight for you. Uninstall Wrath Combo, install Tireless Combat and pick it as the combat plugin on the Basics page. If you had picked Wrath Combo, Tireless Combat takes its place.
+- Changed: The Plugins page offers Tireless Combat instead of Wrath Combo, unless Wrath Combo is installed, and the texts say so too.
+- Feature: The Plugins page tells you when Tireless Combat can't fight because Wrath Combo is still installed but turned off.
 - Not tested in the game yet.

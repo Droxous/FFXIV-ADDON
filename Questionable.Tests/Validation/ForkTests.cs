@@ -30,10 +30,12 @@ public sealed class ForkTests : IDisposable
     [InlineData("Boss Mod Reborn and BossModReborn", "Boss Mod Reborn and BossModReborn")]
     [InlineData("Buying needs the Knightshopper plugin.", "Buying needs the Tireless Shopper plugin.")]
     [InlineData("instead of the original Knightshopper", "instead of the original Knightshopper")]
+    [InlineData("Wrath Combo is on. Install WrathCombo", "Tireless Combat is on. Install Tireless Combat")]
+    [InlineData("Uninstall the original Wrath Combo.", "Uninstall the original Wrath Combo.")]
     public void StandIn_IsCalledByItsName(string text, string expected)
     {
-        Assert.Equal(expected, Brand.Apply(text, usesDuty: true, usesBoss: true, usesShopper: true));
-        Assert.Equal(text, Brand.Apply(text, usesDuty: false, usesBoss: false, usesShopper: false));
+        Assert.Equal(expected, Brand.Apply(text, usesDuty: true, usesBoss: true, usesShopper: true, usesCombat: true));
+        Assert.Equal(text, Brand.Apply(text, usesDuty: false, usesBoss: false, usesShopper: false, usesCombat: false));
     }
 
     [Fact]

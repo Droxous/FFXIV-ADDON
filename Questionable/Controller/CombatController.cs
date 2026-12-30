@@ -110,7 +110,7 @@ internal sealed class CombatController : IDisposable
     private static readonly Dictionary<ECombatModule, (string Name, string InternalName)> CombatPlugins = new()
     {
         [ECombatModule.BossMod] = ("Boss Mod", "BossMod"),
-        [ECombatModule.WrathCombo] = ("Wrath Combo", "WrathCombo"),
+        [ECombatModule.WrathCombo] = ("Wrath Combo", WrathComboModule.PluginName),
     };
 
     internal static LocalText CantFightMessage =>
@@ -130,7 +130,7 @@ internal sealed class CombatController : IDisposable
 
         string internalName = picked == ECombatModule.BossMod
             ? BossModIpc.FindLoaded(_pluginInterface.InstalledPlugins) ?? plugin.InternalName
-            : plugin.InternalName;
+            : WrathComboModule.IsInstalled(_pluginInterface.InstalledPlugins) ? plugin.InternalName : Brand.CombatPlugin;
         IExposedPlugin? installed = _pluginInterface.InstalledPlugins.FirstOrDefault(x => x.InternalName == internalName);
         _logger.LogWarning("Combat plugin {Plugin} didn't take the fight: installed {Installed}, loaded {Loaded}, version {Version}",
             internalName, installed != null, installed?.IsLoaded == true, installed?.Version);

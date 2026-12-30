@@ -108,6 +108,21 @@ public sealed class PluginSelectionTests
     }
 
     [Theory]
+    [InlineData(null, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void TirelessCombat_WaitsForUninstall(bool? wrathCombo, bool tirelessCombat, bool expected)
+    {
+        List<IExposedPlugin> plugins = [CreatePlugin("TirelessCombat", tirelessCombat)];
+        if (wrathCombo is { } original)
+            plugins.Add(CreatePlugin("WrathCombo", original));
+
+        Assert.Equal(expected, WrathComboModule.IsHeldBack(plugins));
+        Assert.Equal(wrathCombo != null, WrathComboModule.IsInstalled(plugins));
+    }
+
+    [Theory]
     [InlineData(null, "{}", false, false)]
     [InlineData(null, null, true, true)]
     [InlineData(null, "{\"AnswerForKnightshopper\": false}", false, true)]

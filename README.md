@@ -109,9 +109,11 @@ This is the link of [Aethervault](https://github.com/Droxous/Aethervault), which
 
 Tireless decides what to do. Other plugins do the walking, fighting and crafting.
 
-**Required:** [Tireless Navigation](https://github.com/Droxous/FFXIV-NAV) (2.7 or newer) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended), [Tireless Boss](https://github.com/Droxous/TirelessBoss) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) for combat.
+**Required:** [Tireless Navigation](https://github.com/Droxous/FFXIV-NAV) (2.7 or newer) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended), [Tireless Boss](https://github.com/Droxous/TirelessBoss) for combat.
 
 Tireless Boss takes the place of Boss Mod, also in story fights. Turn on only one of the two. Other forks of Boss Mod are not supported, and Tireless won't start while BossMod Reborn is loaded.
+
+If you want other rotations, pick [Tireless Combat](https://github.com/Droxous/TirelessCombat) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) as the combat plugin on the Basics page. It then presses the buttons, and Boss Mod or Tireless Boss only moves you. Tireless Combat only takes over once Wrath Combo is uninstalled. Story fights are always fought by Boss Mod or Tireless Boss.
 
 | Optional plugin | Used for |
 |---|---|
@@ -187,6 +189,7 @@ These parts depend on things that can only be checked in the game:
 - **Staying alive:** walking up to enemies when the combat plugin doesn't, healing skills and potions, the chocobo switching to healing and back, and resting before a fight.
 - **Gear for tomestones and hunt currencies:** picking what a vendor really sells to you, and paying another way with Tireless Shopper when gil or tomestones are short.
 - **Buying potions and gear:** picking the right pieces, reaching their vendors, putting the new gear on, and going on when Knightshopper hangs.
+- **Tireless Combat instead of Wrath Combo:** every kind of fight, next to Boss Mod and next to Tireless Boss.
 - **Tireless Shopper instead of Knightshopper:** every kind of purchase, and the hints on the Plugins page.
 - **The new look:** checked with pictures drawn outside the game.
 - **Kill quests:** noticing by the quest marker that a kind of enemy is done, when a route expects something else.
