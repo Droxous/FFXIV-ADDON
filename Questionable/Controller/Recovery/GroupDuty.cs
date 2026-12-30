@@ -5,8 +5,10 @@ namespace Questionable.Controller.Recovery;
 // Duties the player runs, usually with other people. Nothing may get in the way of that.
 [RegisterSingleton]
 internal sealed class GroupDuty(TerritoryData territoryData, QuestFunctions questFunctions, AutoDutyProvider autoDuty,
-    GameGuiAdapter gameGui, IClientState clientState, ICondition condition)
+    GameGuiAdapter gameGui, IClientState clientState, ICondition condition, Configuration configuration)
 {
+    // Going in again and again would bother other players.
+    private readonly HashSet<uint> _failed = [];
     private readonly Dictionary<ElementId, (byte Sequence, TerritoryData.CfcData Duty)> _duties = [];
 
     public void Add(ElementId quest, byte sequence, uint cfcId)
@@ -14,6 +16,11 @@ internal sealed class GroupDuty(TerritoryData territoryData, QuestFunctions ques
         if (territoryData.GetCfc(cfcId) is { } duty)
             _duties[quest] = (sequence, duty);
     }
+
+    // Only when the player allowed it. Whoever leaves a duty early or loses it there gets it back to do by hand.
+    public bool MayQueue(uint cfcId) => configuration.Duties.QueueWithPlayers && autoDuty.TakesPlayers && !_failed.Contains(cfcId);
+
+    public void Failed(uint cfcId) => _failed.Add(cfcId);
 
     // The name of a duty that a quest still waits for.
     public string? Waiting => _duties

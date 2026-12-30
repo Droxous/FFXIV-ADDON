@@ -69,7 +69,7 @@ internal sealed class PluginConfigComponent
     private static readonly PluginInfo TirelessBoss =
         new(Brand.Boss,
             Brand.BossPlugin,
-            _L("Combat and boss mechanics, instead of Boss Mod"),
+            _L("Combat and boss mechanics, instead of the original Boss Mod"),
             new("https://github.com/Droxous/TirelessBoss"),
             new(Brand.PluginList),
             Brand.BossCommand,
@@ -79,7 +79,7 @@ internal sealed class PluginConfigComponent
     private static readonly PluginInfo TirelessDuty =
         new(Brand.Duty,
             Brand.DutyPlugin,
-            _L("Dungeons and trials, instead of AutoDuty. Uninstall AutoDuty to use it."),
+            _L("Dungeons and trials, instead of the original AutoDuty. Uninstall AutoDuty to use it."),
             new("https://github.com/Droxous/TirelessDuty"),
             new(Brand.PluginList),
             Brand.DutyCommand,

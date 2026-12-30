@@ -23,6 +23,7 @@ public sealed class GroupDutyTests : IDisposable
     private readonly FakeQuestGameState _state = new();
     private readonly AutoDutyProvider _autoDuty;
     private readonly GroupDuty _duty;
+    private readonly Configuration _configuration = new();
 
     public GroupDutyTests()
     {
@@ -32,7 +33,7 @@ public sealed class GroupDutyTests : IDisposable
                 .Add(66, new(66, "Thornmarch (Hard)", Territory, 54, 50, EContentType.Trials, 50)));
         _autoDuty = _operations.Provider<AutoDutyProvider>();
         _duty = new(territories, new QuestFunctions(new FakeQuestCatalog(), _state, new AlliedSocietyData(), new Configuration()),
-            _autoDuty, new(Substitute.For<IGameGui>()), _operations.Client, _operations.Condition);
+            _autoDuty, new(Substitute.For<IGameGui>()), _operations.Client, _operations.Condition, _configuration);
         _state.Accepted.Add(Story.Value);
         _duty.Add(Story, _state.GetQuestSequence(Story.Value), 66);
     }
@@ -72,6 +73,16 @@ public sealed class GroupDutyTests : IDisposable
     {
         EnterDuty(1036);
         Assert.False(_duty.Holds);
+    }
+
+    [Fact]
+    public void RealPlayers_NeedConsent()
+    {
+        Assert.False(_configuration.Duties.QueueWithPlayers);
+        Assert.False(_duty.MayQueue(66));
+        _configuration.Duties.QueueWithPlayers = true;
+        // Tireless Duty isn't loaded here.
+        Assert.False(_duty.MayQueue(66));
     }
 
     [Fact]

@@ -562,6 +562,8 @@ internal sealed class Configuration : IPluginConfiguration
         public bool RunUnsynced { get; set; } = true;
         public int UnsyncLevelGap { get; set; } = 15;
         public bool SetAsideManualDuties { get; set; } = true;
+        // Duties that can't be done with NPCs, through Tireless Duty.
+        public bool QueueWithPlayers { get; set; }
         public bool CatchUpForStory { get; set; }
         public bool LootOutsideMainScenario { get; set; } = true;
         public HashSet<uint> WhitelistedDutyCfcIds { get; set; } = [];

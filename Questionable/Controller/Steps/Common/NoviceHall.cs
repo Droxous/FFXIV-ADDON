@@ -37,8 +37,7 @@ internal static class NoviceHall
     {
         public unsafe IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
-            // Tireless Duty has no such mode for other plugins.
-            if (!configuration.General.RunNoviceHall || AutoDutyIpc.UsesTirelessDuty || !quest.Info.IsMainScenarioQuest ||
+            if (!configuration.General.RunNoviceHall || !quest.Info.IsMainScenarioQuest ||
                 Failed.Contains(CharacterRun.CurrentId) ||
                 !BetweenQuests.CanDetour(quest, step, questFunctions, condition, gameFunctions, priorityManager))
                 return [];
@@ -49,7 +48,7 @@ internal static class NoviceHall
                 return [];
 
             // The game refuses a locked exercise even when AutoDuty has a path.
-            if (!Exercises.All(x => autoDuty.CanRunDuty(new DutyOptions { ContentFinderConditionId = x, Enabled = true }) &&
+            if (!Exercises.All(x => (AutoDutyIpc.UsesTirelessDuty ? autoDuty.CanRunLesson(x) : autoDuty.CanRunDuty(new DutyOptions { ContentFinderConditionId = x, Enabled = true })) &&
                                     gameFunctions.CfcToContentId.TryGetValue(x, out uint content) &&
                                     UIState.IsInstanceContentUnlocked(content)))
                 return [];

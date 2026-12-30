@@ -74,12 +74,13 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
     private readonly ICondition _condition;
     private readonly IDutyState _dutyState;
     private readonly MappingTheRealmIpc _mappingTheRealm;
+    private readonly TirelessDutyIpc _tirelessDuty;
     private readonly IDutyState.DutyCompletedDelegate _dutyCompleted;
     private bool _loggedSwitchBackFailure;
 
     public AutoDutyProvider(AutoDutyIpc ipc, Configuration configuration, TerritoryData territoryData,
         ILogger<AutoDutyProvider> logger, AutoDutyState operation, IClientState clientState,
-        ICondition condition, IDutyState dutyState, MappingTheRealmIpc mappingTheRealm) : base(operation)
+        ICondition condition, IDutyState dutyState, MappingTheRealmIpc mappingTheRealm, TirelessDutyIpc tirelessDuty) : base(operation)
     {
         _ipc = ipc;
         _configuration = configuration;
@@ -90,6 +91,7 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         _condition = condition;
         _dutyState = dutyState;
         _mappingTheRealm = mappingTheRealm;
+        _tirelessDuty = tirelessDuty;
         _dutyCompleted = _ =>
         {
             if (_clientState.IsLoggedIn)
@@ -157,6 +159,31 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         return hasPath;
     }
 
+    // Queues with real players and waits for them.
+    public bool TakesPlayers => _configuration.Duties.RunInstancedContentWithAutoDuty && _tirelessDuty.IsLoaded();
+
+    // Why Tireless Duty can't start it now. AutoDuty doesn't tell.
+    public string? FindProblem(uint cfcId, Duty.Mode mode) =>
+        WayOf(mode) is { } way && _tirelessDuty.IsLoaded() ? _tirelessDuty.FindProblem(cfcId, way) : null;
+
+    public bool CanRunLesson(uint cfcId) =>
+        _configuration.Duties.RunInstancedContentWithAutoDuty && _tirelessDuty.IsReady() && FindProblem(cfcId, Duty.Mode.NoviceHall) == null;
+
+    // Why the last run ended.
+    public string? StopReason => _tirelessDuty.IsLoaded() ? _tirelessDuty.Status : null;
+
+    internal static int? WayOf(Duty.Mode mode) => mode switch
+    {
+        Duty.Mode.Support => TirelessDutyIpc.Support,
+        Duty.Mode.Regular => TirelessDutyIpc.Unrestricted,
+        Duty.Mode.NoviceHall => TirelessDutyIpc.Lesson,
+        Duty.Mode.Players => TirelessDutyIpc.Players,
+        _ => null,
+    };
+
+    // AutoDuty's calls have no name for these.
+    private bool RunsDirectly(Duty.Mode mode) => mode is Duty.Mode.NoviceHall or Duty.Mode.Players && _tirelessDuty.IsLoaded();
+
     private TerritoryData.CfcData? FindContent(uint cfcId) =>
         _territoryData.TryGetCfc(cfcId, out var data) ? data : null;
 
@@ -164,7 +191,11 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
     {
         if (HasOperation)
             throw new TaskException(Operation.Block!.Value);
-        if (!CanRunDuty(new DutyOptions { ContentFinderConditionId = cfcId, Enabled = pathEnabled }))
+        bool direct = RunsDirectly(dutyMode);
+        if (dutyMode == Duty.Mode.Players && !direct)
+            throw new NeedsPlayerException(_LE("Only {0} can queue with real players, and it isn't loaded.", Brand.Duty));
+        // A lesson has no path of its own.
+        if (!(direct && dutyMode == Duty.Mode.NoviceHall) && !CanRunDuty(new DutyOptions { ContentFinderConditionId = cfcId, Enabled = pathEnabled }))
             throw new NeedsPlayerException(_LE("AutoDuty is disabled or this duty is excluded or unsupported."));
         var data = FindContent(cfcId) ?? throw new TaskException(_LE("Unknown ContentFinderConditionId {0}", cfcId));
         if (_ipc.GetStopped() != true)
@@ -173,8 +204,17 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         if (!game.Available || !game.Idle || game.InQueue || game.Loading || game.InDuty)
             throw new TaskException(_LE("Can't start AutoDuty while you're in combat, in a duty or queue, or moving."));
 
+        if (FindProblem(cfcId, dutyMode) is { } problem)
+            throw new TaskException(_LE("{0} can't start '{1}': {2}", Brand.Duty, data.Name, problem));
+
         Guid id = Operation.BeginRequest(data.TerritoryId, exitIsDone: dutyMode == Duty.Mode.NoviceHall);
         _loggedSwitchBackFailure = false;
+        if (direct)
+        {
+            StartDirectly(id, data, WayOf(dutyMode)!.Value);
+            return;
+        }
+
         try
         {
             // Before SetConfig, so it writes to our profile.
@@ -217,6 +257,29 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
                 : _LE("AutoDuty configuration failed; its profile will be switched back while idle"));
             throw new TaskException(_LE("Unable to run content with AutoDuty: {0}", e.Message), e);
         }
+    }
+
+    private void StartDirectly(Guid id, TerritoryData.CfcData duty, int way)
+    {
+        string refusal;
+        try
+        {
+            refusal = _tirelessDuty.Run(duty.Id, way, 1);
+        }
+        catch (Exception e)
+        {
+            Operation.RequireConfirmation(_LE("AutoDuty may not have started the duty; check it before restarting"));
+            throw new TaskException(_LE("Unable to run content with AutoDuty: {0}", e.Message), e);
+        }
+
+        if (refusal is { Length: > 0 })
+        {
+            Operation.RejectRequest(id);
+            throw new TaskException(_LE("{0} can't start '{1}': {2}", Brand.Duty, duty.Name, refusal));
+        }
+
+        Operation.MarkRunRequested();
+        PollOperation();
     }
 
     protected override void PollOperation()

@@ -22,6 +22,7 @@ internal static class ErrorKinds
         (Brand.Navigation, EErrorKind.MappingTheRealm),
         ("Artisan", EErrorKind.Artisan),
         ("AutoDuty", EErrorKind.AutoDuty),
+        (Brand.Duty, EErrorKind.AutoDuty),
         ("Feesh", EErrorKind.Feesh),
         ("Gather & Chill", EErrorKind.GatherChill),
         ("Knightshopper", EErrorKind.Knightshopper),
