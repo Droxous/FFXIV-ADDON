@@ -170,12 +170,19 @@ internal static class Purchase
             if (owned >= Task.ItemCount)
                 return false;
 
+            // After it hung once, the rest of a list would only hang as long.
+            if (Task.Optional && Trouble.Waiting)
+            {
+                _logger?.LogInformation("Not buying {ItemId} now, the shop plugin just had trouble", Task.ItemId);
+                return false;
+            }
+
             if (Task.Quality == EItemQuality.HQ)
                 throw new TaskException(_LE("A shop cannot supply the required HQ quest item"));
 
             LocalText? shortage = FindShortage(Task.ItemCount - owned);
-            // Tireless Shopper may find another way to pay.
-            if (shortage is { } reason && !KnightshopperIpc.UsesTirelessShopper)
+            // Tireless Shopper may find another way to pay, but not for what nobody has to have.
+            if (shortage is { } reason && (Task.Optional || !KnightshopperIpc.UsesTirelessShopper))
                 throw new NeedsPlayerException(reason);
 
             if (!_knightshopperIpc.IsReady())
@@ -202,7 +209,7 @@ internal static class Purchase
                 return true;
 
             // Knightshopper's own pick teleported a new Limsa character away from Summerford's vendor (463).
-            if (Task.Vendor == null && _vendor == null && !_all)
+            if (Task.Vendor == null && _vendor == null && !_all && !KnightshopperIpc.UsesTirelessShopper)
             {
                 _vendor = _knightshopperIpc.FindVendor(Task.Currency, Task.ItemId);
                 _vendorAsked = now;
@@ -219,7 +226,7 @@ internal static class Purchase
             if (_all)
             {
                 result = _knightshopperIpc.BuyAll(Task.Currency, [(Task.ItemId, total), .. Task.Also.Select(x =>
-                    (x, 1 + _knightshopperIpc.CountedElsewhere(x, Inventory.Count(x, equipped: true))))], out message);
+                    (x, 1 + _knightshopperIpc.CountedElsewhere(x, Inventory.Count(x, equipped: true))))], Task.Optional, out message);
                 // One piece that it can't get makes it refuse them all.
                 if (result is not (KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain or KnightshopperIpc.EStartResult.NotReady))
                 {
@@ -230,7 +237,7 @@ internal static class Purchase
                 }
             }
             else
-                result = _knightshopperIpc.Buy(Task.Currency, Task.ItemId, total, vendor, out _, out message);
+                result = _knightshopperIpc.Buy(Task.Currency, Task.ItemId, total, vendor, Task.Optional, out _, out message);
             if (result is KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain)
                 _operationId = _state.Id;
             if (result == KnightshopperIpc.EStartResult.NotReady)
@@ -320,11 +327,12 @@ internal static class Purchase
                         throw new TaskException(_LE("Knightshopper did nothing for {0} minutes while buying {1}", (int)StandLimit.TotalMinutes, ItemName()));
                     }
 
-                    if (TimeProvider.System.GetElapsedTime(_buyingSince) < (_all ? BuyLimit * 2 : BuyLimit))
+                    TimeSpan limit = _all ? BuyLimit * 2 : BuyLimit;
+                    if (TimeProvider.System.GetElapsedTime(_buyingSince) < limit)
                         return ETaskResult.StillRunning;
                     Trouble.Failed();
                     _knightshopperIpc.CancelWork();
-                    throw new TaskException(_LE("Knightshopper didn't finish buying {0} in {1} minutes", ItemName(), (int)BuyLimit.TotalMinutes));
+                    throw new TaskException(_LE("Knightshopper didn't finish buying {0} in {1} minutes", ItemName(), (int)limit.TotalMinutes));
             }
         }
 
