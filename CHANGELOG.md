@@ -1,5 +1,3 @@
-- Fix: A quest object that was used already, such as a relic in "Good Vibrations", no longer stops the run. When a run started over in the middle of a quest, it went back to the first object and waited there forever. Now it goes on to the next one after 10 seconds.
-- Fix: It waits for the jumps on a zone's map as long as they are being calculated, up to 20 minutes. Before, it gave up after 3 minutes and started over, so it could stay in the same place for hours.
-- Fix: It no longer asks Tireless Navigation to calculate all jumps of a zone again and again. This works best with Tireless Navigation 2.12.1.
-- Changed: The window says when it waits for the jumps on the zone's map.
+- Fix: Dungeons start through Tireless Duty again. Since 17.34 it stopped with "Update Tireless Duty: it doesn't support DutyConfig.OnlyExitWhenDutyDone".
+- Fix: When a dungeon can't be set up, it no longer asks you to confirm that Tireless Duty is stopped. Nothing was started, so the plan goes on.
 - Not tested in the game yet.
