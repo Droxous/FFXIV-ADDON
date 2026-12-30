@@ -286,7 +286,14 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
     {
         if (!HasOperation)
             return;
-        Operation.Observe(_ipc.GetStopped(), ReadGameState());
+        // One that was unloaded in the middle of a run won't finish it.
+        Operation.Observe(_ipc.GetStopped() ?? (_ipc.IsLoaded() ? null : true), ReadGameState());
+        if (Operation.IsLeftBehind)
+        {
+            _logger.LogWarning("AutoDuty still runs long after the duty, stopping it");
+            SendStop();
+        }
+
         if (!Operation.CanSwitchProfileBack)
             return;
         if (SwitchProfileBack())
@@ -301,6 +308,11 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
         if (!HasOperation)
             return;
         PollOperation();
+        SendStop();
+    }
+
+    private void SendStop()
+    {
         if (!Operation.BeginStop())
             return;
         try
@@ -376,7 +388,8 @@ internal sealed class AutoDutyProvider : PluginOperationProvider, IDisposable
     {
         try
         {
-            _ipc.PluginConfig(ProfileName, false);
+            if (_ipc.IsLoaded())
+                _ipc.PluginConfig(ProfileName, false);
             return true;
         }
         catch (Exception e)
@@ -406,6 +419,7 @@ internal sealed class AutoDutyState(TimeProvider? timeProvider = null)
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private long _entryWaitSince;
     private long? _stoppingSince;
+    private long? _outsideSince;
     private bool _stopAttempted;
     private bool _observedStop;
     private bool _profileSwitchedBack;
@@ -417,6 +431,8 @@ internal sealed class AutoDutyState(TimeProvider? timeProvider = null)
     public bool ObservedRunning { get; private set; }
     public bool EnteredDuty { get; private set; }
     public bool DutyCompleted { get; private set; }
+    // Repairs and the like after the duty take a few minutes at most.
+    public bool IsLeftBehind => HasOperation && !IsAbandoned && _outsideSince is { } outside && _clock.GetElapsedTime(outside) >= TimeSpan.FromMinutes(10);
     public bool CanSwitchProfileBack => HasOperation && _stopped == true && IdleSettled &&
         (NeedsConfirmation || _observedStop || !RunRequested);
 
@@ -430,7 +446,7 @@ internal sealed class AutoDutyState(TimeProvider? timeProvider = null)
         _stopAttempted = _observedStop = _profileSwitchedBack = false;
         _stopped = null;
         _entryWaitSince = _clock.GetTimestamp();
-        _stoppingSince = null;
+        _stoppingSince = _outsideSince = null;
         return id;
     }
 
@@ -474,6 +490,10 @@ internal sealed class AutoDutyState(TimeProvider? timeProvider = null)
         _stopped = stopped;
         if (game.Available && !game.Loading && game.TerritoryId == TerritoryId && RunRequested)
             EnteredDuty = true;
+        if (EnteredDuty && stopped == false && game is { Available: true, InQueue: false, Loading: false, InDuty: false } && game.TerritoryId != TerritoryId)
+            _outsideSince ??= _clock.GetTimestamp();
+        else
+            _outsideSince = null;
 
         if (stopped == null)
             RequireConfirmation(_LE("AutoDuty status was lost; check its work before confirming idle"));

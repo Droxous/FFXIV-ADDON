@@ -502,6 +502,8 @@ internal sealed class YesNoChoiceHandler : IDisposable
             {
                 _logger.LogInformation("Reward would go over the currency cap, stopping: {Prompt}", actualPrompt);
                 _chatGui.Print(_L("Stopped: this reward would go over a currency cap. Spend some first, or turn on 'Keep going when a reward goes over a currency cap' on the Questing settings page."), CommandHandler.MessageTag, CommandHandler.TagColor);
+                // The window would keep other quests from going on.
+                addonSelectYesno->AtkUnitBase.FireCallbackInt(1);
                 _questController.Stop("Currency over cap");
             }
 

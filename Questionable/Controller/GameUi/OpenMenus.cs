@@ -19,7 +19,7 @@ internal static class OpenMenus
     // The menus of an NPC, after a talk that led nowhere.
     internal static List<string> Close() => [.. CloseQuestions(), .. Menus.Where(Cancel)];
 
-    internal static List<string> CloseAll() => [.. Close(), .. Windows.Where(Cancel)];
+    internal static List<string> CloseAll() => [.. Close(), .. CloseRewards(), .. Windows.Where(Cancel)];
 
     private static unsafe List<string> CloseQuestions()
     {
@@ -28,6 +28,15 @@ internal static class OpenMenus
 
         new AddonMaster.SelectYesno((nint)question).No();
         return ["SelectYesno"];
+    }
+
+    private static unsafe List<string> CloseRewards()
+    {
+        if (!GenericHelpers.TryGetAddonByName<AtkUnitBase>("JournalResult", out var rewards) || !rewards->IsVisible)
+            return [];
+
+        new AddonMaster.JournalResult((nint)rewards).Decline();
+        return ["JournalResult"];
     }
 
     private static unsafe bool Cancel(string name)

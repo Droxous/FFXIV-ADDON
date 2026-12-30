@@ -22,12 +22,12 @@ internal sealed class RunKeeper : IDisposable
     private static readonly TimeSpan AfterDuty = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> PlayerStops =
     [
-        "Currency over cap", LoggedOut, "Other party members present", "Stop simulation during external operation", "Reload during external operation",
+        LoggedOut, "Other party members present", "Stop simulation during external operation", "Reload during external operation",
         "Step change during external operation", "Skip during external operation", "Sim move during external operation",
     ];
     // No path or too many deaths: the next try ends the same way.
     private static readonly HashSet<string> HopelessStops =
-        ["Unknown sequence", "Unknown step", "Died too many times", "Turn-in blocked", "Delivery item missing", "Aether currents missing"];
+        ["Unknown sequence", "Unknown step", "Died too many times", "Turn-in blocked", "Delivery item missing", "Aether currents missing", "Currency over cap"];
 
     private readonly QuestController _questController;
     private readonly QuestStarter _questStarter;
@@ -207,9 +207,7 @@ internal sealed class RunKeeper : IDisposable
         EStopCause cause = CauseOf(stop.Reason, stop.Finished, stop.ByPlayer, stop.NeedsPlayer);
         if (stop is { Reason: LoggedOut, ByPlayer: false } && settings.Enabled && WaitsForLogin?.Invoke() == true)
         {
-            _releaseSkipped = false;
-            _runLog.Add(ERunEvent.Waiting, _L("Logged out, logging in again"));
-            _resumeAt = DateTime.Now.AddSeconds(10);
+            WaitForLogin();
             return true;
         }
 
@@ -348,12 +346,28 @@ internal sealed class RunKeeper : IDisposable
         return EStopCause.Hopeless;
     }
 
+    private void WaitForLogin()
+    {
+        _releaseSkipped = false;
+        _runLog.Add(ERunEvent.Waiting, _L("Logged out, logging in again"));
+        _resumeAt = DateTime.Now.AddSeconds(10);
+    }
+
     // Null: leave it stopped. Tries: earlier ones at this part of the quest.
     internal static TimeSpan? SingleWait(EStopCause cause, int tries) =>
         cause == EStopCause.Problem && tries < SingleWaits.Length ? SingleWaits[tries] : null;
 
     private bool OnSingleStop(RunStop stop)
     {
+        if (stop is { Reason: LoggedOut, ByPlayer: false, Quest: not null } && _configuration.Recovery.Enabled &&
+            _questStarter.IsOwnRun && WaitsForLogin?.Invoke() == true)
+        {
+            _single = stop;
+            _singleChain = _questController.NextInChain;
+            WaitForLogin();
+            return true;
+        }
+
         EStopCause cause = CauseOf(stop.Reason, stop.Finished, stop.ByPlayer, stop.NeedsPlayer);
         if (cause == EStopCause.Hopeless && Missing.Length > 0)
             cause = EStopCause.Problem;
@@ -544,6 +558,10 @@ internal sealed class RunKeeper : IDisposable
     // A lost reply from AutoDuty or Artisan otherwise waits for a click that nobody makes at night.
     internal void ConfirmPlugins()
     {
+        if (_configuration.Recovery.ConfirmIdlePlugins)
+            foreach (ArtisanProvider artisan in _operations.Providers.OfType<ArtisanProvider>())
+                artisan.LeaveCraftingLog();
+
         if (!_configuration.Recovery.ConfirmIdlePlugins || !_questController.HasExternalOperation || !IsQuiet() ||
             _movement.IsPathRunning || _condition[ConditionFlag.InCombat])
         {

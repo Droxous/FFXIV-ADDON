@@ -124,7 +124,7 @@ internal sealed class FeeshIpc : Ipc, IDisposable
             ReleaseHeldFish();
     }
 
-    public void ObserveIdle() => _operation.ObserveIdle(GetBusy());
+    public void ObserveIdle() => _operation.ObserveIdle(BusyOrGone(GetBusy()));
 
     public void ReleaseHeldFish()
     {

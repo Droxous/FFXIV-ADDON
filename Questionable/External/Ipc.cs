@@ -9,6 +9,9 @@ internal abstract class Ipc
     public abstract bool IsReady();
     public virtual bool IsLoaded() => IsPluginLoaded(InternalName);
 
+    // A plugin that was unloaded in the middle of its work isn't busy any more.
+    protected bool? BusyOrGone(bool? busy) => busy ?? (IsLoaded() ? null : false);
+
     internal static bool IsPluginLoaded(string pluginName) =>
         Svc.PluginInterface.InstalledPlugins.Any(p => p.InternalName == pluginName && p.IsLoaded);
 

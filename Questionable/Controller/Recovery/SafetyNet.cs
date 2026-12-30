@@ -19,8 +19,9 @@ internal sealed class SafetyNet : IDisposable
 {
     internal static readonly TimeSpan AttackLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BattleLimit = TimeSpan.FromMinutes(3);
+    // Tireless Duty waits up to five minutes for the map of a new dungeon.
+    private static readonly TimeSpan DungeonLimit = TimeSpan.FromMinutes(6);
     // A boss can be fought from one spot, but not for this long.
-    private static readonly TimeSpan DungeonLimit = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan BossLimit = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan PluginWait = TimeSpan.FromSeconds(45);
     internal static readonly TimeSpan TellAfter = TimeSpan.FromMinutes(8);
@@ -273,7 +274,7 @@ internal sealed class SafetyNet : IDisposable
     {
         // AutoDuty's work only counts as finished outside, so waiting for that in here would never end.
         bool nobody = !_questController.HasExternalOperation || !_autoDuty.MayBeMovingCharacter();
-        bool left = (IsBetweenRuns || RunsDungeon) && IsInDuty && nobody && !_condition[ConditionFlag.InCombat] && !IsBusyInDuty;
+        bool left = (IsBetweenRuns || RunsDungeon || WaitsToTravel) && IsInDuty && nobody && !_condition[ConditionFlag.InCombat] && !IsBusyInDuty;
         if (_inDuty.Update(left, now) < LeaveAfter)
             return;
 
@@ -281,6 +282,10 @@ internal sealed class SafetyNet : IDisposable
         _runLog.Add(ERunEvent.Retry, _L("Left a duty that nothing was running any more"));
         EventFramework.LeaveCurrentContent(forced: false);
     }
+
+    // The quest went on before its battle ended, and there is no way out of a duty.
+    private bool WaitsToTravel => _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask is Steps.Movement.Travel.Task { TerritoryId: > 0 } travel &&
+                                  travel.TerritoryId != _clientState.TerritoryType;
 
     private bool RunsDungeon => _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask is Duty.StartAutoDutyTask;
 

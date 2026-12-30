@@ -105,7 +105,7 @@ internal sealed class GatherChillIpc : Ipc, IDisposable
         }
     }
 
-    public void ObserveIdle() => _operation.ObserveIdle(GetBusy());
+    public void ObserveIdle() => _operation.ObserveIdle(BusyOrGone(GetBusy()));
 
     private (ExternalOperationStatus State, string Message) GetJob(Guid jobId)
     {

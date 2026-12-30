@@ -46,7 +46,11 @@ internal static class Fish
         private Guid? _operationId;
         private long? _completedAt;
         private long? _objectivesMetAt;
+        // The right weather or time of day can be a while off.
+        private static readonly TimeSpan NothingCaughtLimit = TimeSpan.FromMinutes(40);
         private bool _isWaiting;
+        private long _caughtAt;
+        private int _caught;
 
         public Executor(FeeshIpc feeshIpc, FishingState state, IDataManager dataManager,
             ILogger<Executor> logger, IQuestGameState gameState, NavigationSwap navigation)
@@ -96,6 +100,8 @@ internal static class Fish
                     FeeshStartResult.NotReady => _LE("Feesh is not available. Check that WahTools is loaded."),
                     _ => _LE("Feesh did not confirm the catch job ({0}): {1}", result, message),
                 });
+            _caughtAt = TimeProvider.System.GetTimestamp();
+            _caught = CountEligibleInInventory(item);
             _logger.LogInformation("Started Feesh catch job {Id} for quest {QuestId}", _operationId, Task.Quest?.Id);
         }
 
@@ -135,6 +141,14 @@ internal static class Fish
 
             if (_state.NeedsConfirmation)
                 throw new TaskException(_state.Block!.Value);
+            if (Task.GatheredItem is { } item && CountEligibleInInventory(item) is var caught && caught != _caught)
+                (_caught, _caughtAt) = (caught, TimeProvider.System.GetTimestamp());
+            if (!_state.StopRequested && TimeProvider.System.GetElapsedTime(_caughtAt) > NothingCaughtLimit)
+            {
+                _feeshIpc.CancelWork();
+                throw new TaskException(_LE("Feesh caught nothing useful for {0} minutes", (int)NothingCaughtLimit.TotalMinutes));
+            }
+
             // Stop late: Feesh ends by itself after the last catch.
             if (HasCompletedObjectives(Task, _gameState) && !_state.StopRequested)
             {
