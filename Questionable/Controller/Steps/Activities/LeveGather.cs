@@ -107,7 +107,12 @@ internal static class LeveGather
             }
 
             if (inLeve || gameFunctions.IsOccupied())
+            {
+                if (DateTime.Now > _giveUpAt + StartLimit)
+                    throw new TaskException(_LF("The levequest '{0}' didn't start or end.", Task.Leve.Name));
                 return ETaskResult.StillRunning;
+            }
+
             if (!LeveFunctions.IsDone(Task.Leve.Id))
                 throw new TaskException(_LF("The levequest '{0}' failed.", Task.Leve.Name));
             return ETaskResult.TaskComplete;

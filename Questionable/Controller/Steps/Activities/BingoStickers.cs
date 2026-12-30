@@ -12,7 +12,7 @@ internal static class BingoStickers
         public override string ToString() => "BingoStickers";
     }
 
-    internal sealed unsafe class Executor(GameFunctions gameFunctions, ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable
+    internal sealed unsafe class Executor(GameFunctions gameFunctions, ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable, ITaskExecutor.IWindowWorker
     {
         private const string WindowName = "WeeklyBingo";
         private const uint Journal = 2002023;
@@ -49,6 +49,8 @@ internal static class BingoStickers
                 yesno.Yes();
             else if (!GenericHelpers.TryGetAddonByName(WindowName, out AddonWeeklyBingo* window) || !window->IsVisible)
             {
+                if (gameFunctions.IsOccupied())
+                    return ETaskResult.StillRunning;
                 gameFunctions.UseItem(Journal);
                 _nextTry = DateTime.Now.AddSeconds(3);
             }
