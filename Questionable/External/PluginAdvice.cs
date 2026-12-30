@@ -36,6 +36,9 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
 
         if (IsHeldBack(pluginInterface.InstalledPlugins))
             found.Add(new(Brand.DutyPlugin, _LF("{0} doesn't run anything for Questionable while AutoDuty is installed, even if that is turned off. Uninstall AutoDuty.", Brand.Duty)));
+
+        HashSet<string> loaded = [.. pluginInterface.InstalledPlugins.Where(x => x.IsLoaded).Select(x => x.InternalName)];
+        found.AddRange(PluginRivals.Find(loaded).Select(x => new Advice(x.Plugins[0], x.Text)));
         return _found = found;
     }
 

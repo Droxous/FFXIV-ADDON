@@ -39,6 +39,7 @@ internal sealed partial class ActiveQuestComponent
     MappingTheRealmIpc mappingTheRealm,
     RunKeeper runKeeper,
     Planner planner,
+    ShowMe showMe,
     ILogger<ActiveQuestComponent> logger)
 {
     [GeneratedRegex(@"\s\s+", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000, "en-US")]
@@ -58,6 +59,7 @@ internal sealed partial class ActiveQuestComponent
     {
         DrawOperations();
         DrawCharacterRun();
+        DrawShowMe();
 
         (QuestController.QuestProgress Progress, QuestController.ECurrentQuestType Type)? currentQuestDetails = questController.CurrentQuestDetails;
         QuestController.QuestProgress? currentQuest = currentQuestDetails?.Progress;
@@ -100,6 +102,23 @@ internal sealed partial class ActiveQuestComponent
         }
         if (ImGui.IsItemHovered())
             QstWidgets.Tooltip(inDuty ? _L("Ask the game to leave this duty") : _L("Ask the game to abandon this quest"));
+    }
+
+    private void DrawShowMe()
+    {
+        if (showMe.Status is { } watching && QstWidgets.StatusStrip("ShowMe", watching, QstTheme.Accent, _L("Stop watching. Nothing is learned from this.")))
+            showMe.Cancel();
+        if (showMe.Offer is not { } failed)
+            return;
+
+        if (ImGui.Button(_L("Show me")))
+            showMe.Begin();
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(_LF("A step of '{0}' failed: {1}", failed.Quest.Info.Name, failed.Problem ?? "?") + "\n\n" +
+                _L("Press this, then do the step yourself once. Questionable watches which way you go and whom you talk to, and does it that way from then on."));
+        ImGui.SameLine();
+        ImGui.AlignTextToFramePadding();
+        Genesis.Widgets.TextWrapped(_LF("how to do the part of '{0}' that failed", failed.Quest.Info.Name), QstTheme.TextMuted);
     }
 
     private static float StuckWidth() => ImGui.CalcTextSize(_L("Stuck?")).X + ImGui.GetStyle().FramePadding.X * 2f;

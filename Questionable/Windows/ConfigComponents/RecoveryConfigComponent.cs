@@ -6,6 +6,7 @@ internal sealed class RecoveryConfigComponent(
     Configuration configuration,
     TravelMemory travelMemory,
     WallMemory wallMemory,
+    ShownBook shownBook,
     RunLogWindow runLogWindow) : ConfigComponent(pluginInterface, configuration)
 {
     public void Draw()
@@ -64,6 +65,12 @@ internal sealed class RecoveryConfigComponent(
                 value => Configuration.Recovery.ConfirmIdlePlugins = value,
                 _L("After 90 seconds in which your character does nothing, a plugin that lost track of its work no longer blocks the run. Off: you confirm it by hand."));
 
+        using (QstWidgets.Section(_L("Speed")))
+            DrawCheck(_L("Shorten pauses when the game answers fast"),
+                () => Configuration.Recovery.ShortPauses,
+                value => Configuration.Recovery.ShortPauses = value,
+                _L("Measures how long the game takes to react to you, and waits no longer than that after talking to someone. After a fight or a problem it takes the full pauses for a while."));
+
         using (QstWidgets.Section(_L("When stopped")))
             DrawCheck(_L("Defend you while you're away"),
                 () => Configuration.Recovery.GuardWhileAway,
@@ -74,14 +81,16 @@ internal sealed class RecoveryConfigComponent(
         {
             ImGui.TextUnformatted(_LF("{0} places are reached another way than usual.", travelMemory.Count));
             ImGui.TextUnformatted(_LF("Routes go around {0} invisible walls it ran into.", wallMemory.Count));
+            ImGui.TextUnformatted(_LF("{0} ways and quest steps it learned from you.", shownBook.Count));
             if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.ClipboardList, _L("Open the run log")))
                 runLogWindow.IsOpenAndUncollapsed = true;
             ImGui.SameLine();
-            using (ImRaii.Disabled(travelMemory.Count + wallMemory.Count == 0))
+            using (ImRaii.Disabled(travelMemory.Count + wallMemory.Count + shownBook.Count == 0))
                 if (ImGuiComponentsLocal.CtrlIconButtonWithText(FontAwesomeIcon.Undo, _L("Forget these places"), _L("Hold CTRL to enable this button.")))
                 {
                     travelMemory.Clear();
                     wallMemory.Clear();
+                    shownBook.Clear();
                 }
         }
     }

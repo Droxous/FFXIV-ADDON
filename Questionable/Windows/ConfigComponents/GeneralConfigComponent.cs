@@ -418,7 +418,7 @@ internal sealed class GeneralConfigComponent : ConfigComponent
                 DrawCheck(_L("Use tomestones and hunt currencies too"),
                     () => Configuration.General.BuyGearForTomestones,
                     value => Configuration.General.BuyGearForTomestones = value,
-                    _L("When gil buys nothing better, Allagan Tomestones of Poetics do, up to all you have. Other tomestones and hunt currencies are only spent when your item level is too low for a story duty and 'Level up in dungeons when the story needs a higher level' is on."));
+                    _L("When gil buys nothing better, Allagan Tomestones of Poetics do, up to all you have. Other tomestones and hunt currencies are only spent when your item level is too low for a story duty and 'Level up in dungeons when the story needs a higher level' is on. The goal for better gear spends tomestones either way."));
             }
         }
 

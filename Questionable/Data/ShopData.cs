@@ -36,6 +36,17 @@ internal sealed class ShopData(IDataManager dataManager)
 
     public bool IsSoldForGil(uint itemId, Func<uint, bool> questDone) => AnyOpen(_gilQuests.Value[itemId], questDone);
 
+    // What this shop sells for gil. Nothing when it isn't one.
+    public IEnumerable<uint> OpenGoods(uint shopId, Func<uint, bool> questDone)
+    {
+        if (dataManager.GetExcelSheet<GilShop>().GetRowOrDefault(shopId) is not { } shop || shop.Quest.RowId is not 0 and var quest && !questDone(quest) ||
+            dataManager.GetSubrowExcelSheet<GilShopItem>().GetRowOrDefault(shopId) is not { } goods)
+            return [];
+
+        return goods.Where(x => x.Item.RowId != 0 && x.AchievementRequired.RowId == 0 && x.QuestRequired.All(y => y.RowId == 0 || questDone(y.RowId)))
+            .Select(x => x.Item.RowId);
+    }
+
     internal static bool AnyOpen(IEnumerable<uint[]> listings, Func<uint, bool> questDone) =>
         listings.Any(x => x.All(questDone));
 

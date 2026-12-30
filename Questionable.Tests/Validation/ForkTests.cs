@@ -21,6 +21,19 @@ public sealed class ForkTests : IDisposable
     [InlineData("Nothing here", "Nothing here")]
     public void Apply_RenamesOnlyThePlugin(string text, string expected) => Assert.Equal(expected, Brand.Apply(text));
 
+    [Theory]
+    [InlineData("AutoDuty has no path for 'Sastasha'.", "Tireless Duty has no path for 'Sastasha'.")]
+    [InlineData("Turn off AutoDuty.", "Turn off Tireless Duty.")]
+    [InlineData("Dungeons, instead of the original AutoDuty", "Dungeons, instead of the original AutoDuty")]
+    [InlineData("AutoDuty.Stop", "AutoDuty.Stop")]
+    [InlineData("Boss Mod's AI and BossMod", "Tireless Boss's AI and Tireless Boss")]
+    [InlineData("Boss Mod Reborn and BossModReborn", "Boss Mod Reborn and BossModReborn")]
+    public void StandIn_IsCalledByItsName(string text, string expected)
+    {
+        Assert.Equal(expected, Brand.Apply(text, usesDuty: true, usesBoss: true));
+        Assert.Equal(text, Brand.Apply(text, usesDuty: false, usesBoss: false));
+    }
+
     [Fact]
     public void Import_PointsTypesAtThisPlugin()
     {

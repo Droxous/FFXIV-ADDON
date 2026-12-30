@@ -7,13 +7,14 @@ internal static class StepRetry
         public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"RetryStep(in {Wait.TotalSeconds:0} s)");
     }
 
-    internal sealed class Executor : TaskExecutor<Task>, ITaskExecutor.IDebugStateProvider
+    internal sealed class Executor(Pauses pauses) : TaskExecutor<Task>, ITaskExecutor.IDebugStateProvider
     {
         private DateTime _at;
 
         protected override bool Start()
         {
             _at = DateTime.Now + Task.Wait;
+            pauses.NoteTrouble(DateTime.Now);
             return true;
         }
 

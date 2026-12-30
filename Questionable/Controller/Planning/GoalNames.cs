@@ -30,6 +30,7 @@ internal static class GoalNames
         EGoal.Collectables => _L("Collectables"),
         EGoal.Sightseeing => _L("Sightseeing log"),
         EGoal.OceanFishing => _L("Ocean fishing"),
+        EGoal.Gear => _L("Better gear"),
         _ => _L("Command"),
     };
 
@@ -58,6 +59,7 @@ internal static class GoalNames
         EGoal.Collectables => _L("Crafts or gathers collectables for your level and trades them in for scrips and EXP."),
         EGoal.Sightseeing => _L("Goes to the spots of the sightseeing log and does their emotes. Waits for the right time of day and weather where a spot needs them."),
         EGoal.OceanFishing => _L("Takes the ocean fishing boat with Feesh, which leaves every two hours. Goals further down the list go on in between and make way in time, so put it near the top."),
+        EGoal.Gear => _L("Gets a job to the item level you pick: job quests and their gear, vendors, company seals, tomestones, crafting, and dungeons with NPCs. Spends at most a tenth of your gil at a time, and buys only when buying gear is on in the settings."),
         EGoal.Deliveries => _L("This week's deliveries for the NPCs ticked in Journal Progress, through Satisfy."),
         _ => _L("Runs chat commands and leaves your character to another plugin for a while."),
     };
@@ -75,6 +77,9 @@ internal static class GoalNames
         EGoal.Buy when goal.ItemId != 0 => _LF("Buy {0}x {1}", goal.ItemCount, Svc.Data.ItemName(goal.ItemId)),
         EGoal.Collectables => _LF("Collectables with {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
         EGoal.HuntingLog when goal.JobId != 0 => _LF("Hunting logs with {0}", (Job)goal.JobId),
+        EGoal.Gear => goal.ItemLevel > 0
+            ? _LF("Gear for {0} to item level {1}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString(), goal.ItemLevel)
+            : _LF("Best gear for {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
         EGoal.Leves => _LF("Levequests for {0}", goal.JobId == 0 ? _L("current job") : ((Job)goal.JobId).ToString()),
         EGoal.SideQuests or EGoal.Aetherytes when GoalExpansion.NameOf(goal) is { } expansion => $"{ListOf(goal) ?? Of(goal.Kind)} ({expansion})",
         EGoal.SideQuests => ListOf(goal) ?? Of(goal.Kind),

@@ -12,4 +12,6 @@ internal enum ETravelTry
     NoShortcuts,
     Nearby,
     FromAetheryte,
+    // The way the player went.
+    Shown,
 }

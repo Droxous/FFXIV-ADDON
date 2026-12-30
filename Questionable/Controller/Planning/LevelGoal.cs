@@ -66,6 +66,17 @@ internal sealed class LevelGoal(JobLeveling leveling, JobStart starts, ClassJobU
         ? leveling.NextZones(JobOf(goal))
         : ReadyJobs(goal).Take(1).SelectMany(leveling.NextZones);
 
+    public GoalOutlook Look(PlanGoal goal)
+    {
+        List<Job> jobs = goal.Jobs == EJobGroup.None ? [JobOf(goal)] : [.. JobsOf(goal.Jobs).Concat(MissingOf(goal)).Distinct()];
+        int target = Math.Min(goal.Level, JobLeveling.MaxLevel);
+        List<(Job Job, int Levels)> left = [.. jobs.Select(x => (x, Math.Max(0, target - JobLeveling.LevelOf(x)))).Where(x => x.Item2 > 0)];
+        return new(_LF("{0} levels for {1}", left.Sum(x => x.Levels), string.Join(", ", left.Select(x => x.Job))))
+        {
+            Work = [.. left.Select(x => (WorkTimes.LevelOf(x.Job), (double)x.Levels))],
+        };
+    }
+
     public GoalRound? CreateRound(PlanGoal goal)
     {
         List<Job> ready = goal.Jobs == EJobGroup.None ? [] : [.. ReadyJobs(goal)];

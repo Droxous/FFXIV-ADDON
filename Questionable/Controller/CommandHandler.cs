@@ -45,6 +45,7 @@ internal sealed class CommandHandler : IDisposable
     private readonly PlanSchedule _schedule;
     private readonly Planner _planner;
     private readonly PlanWindow _planWindow;
+    private readonly TestWindow _testWindow;
 
     private IReadOnlyList<uint> _lastUnlockLinks = [];
 
@@ -82,6 +83,7 @@ internal sealed class CommandHandler : IDisposable
         PlanSchedule schedule,
         Planner planner,
         PlanWindow planWindow,
+        TestWindow testWindow,
         PathEditorWindow pathEditorWindow)
     {
         _pathEditorWindow = pathEditorWindow;
@@ -92,6 +94,7 @@ internal sealed class CommandHandler : IDisposable
         _schedule = schedule;
         _planner = planner;
         _planWindow = planWindow;
+        _testWindow = testWindow;
         _commandManager = commandManager;
         _chatGui = chatGui;
         _questController = questController;
@@ -292,6 +295,10 @@ internal sealed class CommandHandler : IDisposable
 
             case "validation":
                 _questValidationWindow.ToggleOrUncollapse();
+                break;
+
+            case "test":
+                _testWindow.ToggleOrUncollapse();
                 break;
 
             case "log":
@@ -500,6 +507,7 @@ internal sealed class CommandHandler : IDisposable
         _L("/qst deliveries - has Satisfy do this week's custom deliveries"),
         _L("/qst mail - claims your Mog Station and reward mail through Mogmail"),
         _L("/qst log - shows what went wrong during your runs and what was done about it"),
+        _L("/qst test - tries what a plan can do, one thing at a time, and shows what worked"),
         _L("/qst whatsnew - shows what changed in recent updates"),
     ];
 

@@ -1,1 +1,4 @@
-- Feature: Better gear is also bought with tomestones and hunt currencies when gil buys nothing better. Between quests that's only Allagan Tomestones of Poetics. When a story duty needs a higher item level, other tomestones, Allied Seals, Centurio Seals and Sacks of Nuts can be spent, too. You can turn it off under General. With Tireless Shopper installed, a purchase no longer stops at once when gil or tomestones are short, because it may pay another way. Not tested in the game yet.
+- Feature: Better gear is also bought with tomestones and hunt currencies when gil buys nothing better. Between quests that's only Allagan Tomestones of Poetics. When a story duty needs a higher item level, other tomestones, Allied Seals, Centurio Seals and Sacks of Nuts can be spent, too. You can turn it off under General.
+- Changed: With Tireless Shopper installed, a purchase no longer stops at once when gil or tomestones are short, because it may pay another way.
+- Fixed: The goal for better gear could ask for old tomestone gear that no vendor sells any more, or whose vendor you can't reach yet.
+- None of this has been tested in the game yet.

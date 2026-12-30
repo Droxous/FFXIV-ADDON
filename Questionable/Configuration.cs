@@ -451,6 +451,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool LogBackIn { get; set; }
         public bool KeepAwake { get; set; } = true;
         public bool GuardWhileAway { get; set; } = true;
+        public bool ShortPauses { get; set; } = true;
     }
 
     internal sealed class PlanConfiguration
@@ -469,6 +470,8 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ExtractMateria { get; set; }
         // Hand in gear for seals below this many free bag slots. 0: never.
         public int DeliverGearBelow { get; set; }
+        // Sell with JunkAway below this many free bag slots. 0: never.
+        public int SellJunkBelow { get; set; }
         // 0: don't eat.
         public uint FoodId { get; set; }
     }
@@ -481,6 +484,8 @@ internal sealed class Configuration : IPluginConfiguration
         // Levels all of them instead of one job.
         public Controller.Planning.EJobGroup Jobs { get; set; }
         public int Level { get; set; } = 100;
+        // 0: as high as it can get.
+        public int ItemLevel { get; set; }
         public uint DutyId { get; set; }
         public uint TerritoryId { get; set; }
         public uint ItemId { get; set; }
@@ -563,6 +568,8 @@ internal sealed class Configuration : IPluginConfiguration
         public bool RunUnsynced { get; set; } = true;
         public int UnsyncLevelGap { get; set; } = 15;
         public bool SetAsideManualDuties { get; set; } = true;
+        // Duties that can't be done with NPCs, through Tireless Duty.
+        public bool QueueWithPlayers { get; set; }
         public bool CatchUpForStory { get; set; }
         public bool LootOutsideMainScenario { get; set; } = true;
         public HashSet<uint> WhitelistedDutyCfcIds { get; set; } = [];

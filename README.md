@@ -19,6 +19,7 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Quests | Your priority quests, then the story, like the Start button |
 | Level a job | One job, or all of a role, all crafters, all gatherers or everything together. Combat jobs one after the other, then crafters and gatherers, each with its own quests on the way. Unlocks jobs you don't have yet and makes their gear sets, as far as the story allows. Runs the best dungeon a job can do with NPCs, again and again. Uses FATEs where no dungeon fits. Miner and Botanist gather, crafters craft, and Fisher goes ocean fishing. |
 | Dungeon | One dungeon with Duty Support, as often as you like, or until an item you want has dropped |
+| Better gear | Gets a job to the item level you pick, with job quests, vendors, company seals, tomestones, crafting and dungeons with NPCs |
 | Weekly tomestones | The best dungeon at the highest level, until you have the week's limited tomestones |
 | FATEs | Travels between the zones for your level and joins FATEs |
 | Hunt bills | Takes the bills at the hunt boards and hunts the marks |
@@ -41,13 +42,16 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 | Treasure maps | Opens the maps in your bags that one player can do, and gathers a new one every 18 hours through Gather & Chill |
 | Command | Runs chat commands and leaves your character to another plugin for a while |
 
+- Before you start, the plan window shows what the plan is going to do, and about how long it takes going by your earlier runs.
+- Things that are close to each other are done together: side quests start with the nearest one, and other goals finish what they can do in a zone before a quest leads away from it.
+- `/tireless test` opens the test page. It tries everything a plan can do once, one after the other, and shows what worked. The results are in the problem report.
 - Before you leave it alone, the plan window lists what would stop it: missing plugins, full bags, little gil, goals that can't run.
 - **Ready-made plans** gives you lists to start from, sorted into sections: everything, story, combat jobs, professions, unlocks, side quests, daily and weekly, gil and scrips, and logs. Unlocks and side quests can also be done for a single expansion.
 - Each goal can have a limit: a number of times, minutes, or a level. Ready-made plans level up to the level you pick.
 - When a goal can't go on, the next one gets its turn, and the first one is tried again later.
 - When the story needs a higher level, it levels up first and then goes back to the story.
 - Between rounds it equips better gear, repairs, eats food for the extra EXP, extracts materia and sends out your retainers.
-- When your bags fill up, it can hand in dungeon gear at your Grand Company for seals. This is off at first: AutoRetainer decides what is handed in, so check its list of protected items before you turn it on.
+- When your bags fill up, it can hand in dungeon gear at your Grand Company for seals. This is off at first: AutoRetainer decides what is handed in, so check its list of protected items before you turn it on. JunkAway can sell what you don't need at a vendor the same way, by the rules you set in it. That is off at first, too.
 - It can start by itself every day, after the daily reset or at a time you set.
 - `/tireless log` shows the last run on one screen: levels, quests, duties, FATEs, gil, deaths, problems and the time lost to them.
 - The plan can run on each of your characters in turn.
@@ -59,8 +63,11 @@ Tireless is a plugin for [XIVLauncher](https://goatcorp.github.io/) and Dalamud.
 - When it walks into an invisible wall, it notices within seconds, goes around, and avoids that spot from then on.
 - It remembers which way worked for a spot and uses that one next time.
 - A step that fails is done again. If the run still stops, it starts again by itself, with longer and longer waits.
+- When a quest step fails, press **Show me** and do the step yourself once. It remembers the way you went and whom you talked to, and does it like that next time.
 - A quest that keeps failing is skipped, so other quests go on, and gets another try later.
 - It looks after itself in fights: walks up to the enemy when the combat plugin doesn't, uses healing skills and potions, asks your chocobo companion to heal you, and rests before a quest's fight.
+- It buys items the next quests need while a vendor who sells them is right there, instead of coming back for them.
+- It measures how fast the game reacts and keeps its pauses no longer than that. **Shorten pauses** on the same page turns this off.
 - It keeps you supplied between quests: buys new healing potions when they run out, and better gear from vendors when yours is far behind your level. Each trip spends a tenth of your gil at most, or half when a story duty needs a higher item level. When gil buys nothing better, Poetics do, and for a story duty also other tomestones and hunt currencies.
 - It protects the people who fight along in the story, and starts a failed fight again.
 - When Boss Mod stands still in a story fight, it walks to the next enemy itself.
@@ -108,13 +115,14 @@ Tireless Boss takes the place of Boss Mod, also in story fights. Turn on only on
 
 | Optional plugin | Used for |
 |---|---|
-| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) can take its place, except in the Hall of the Novice. Uninstall AutoDuty to use it. |
+| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) can take its place. Uninstall AutoDuty to use it. It can also queue with real players for quest duties that need a group; allow that in the settings of both. |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
 | [Knightshopper](https://github.com/Knightmore/Knightshopper) | Buying quest items, craft materials and the items of the Buy items goal. Allow Tireless in its IPC settings. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
+| [JunkAway](https://github.com/Droxous/JunkAway) | Selling what you don't need when your bags fill up |
 | [MogVault](https://github.com/Knightmore/MogVault) | Finding craft materials on your retainers, together with AutoRetainer |
 | [Lifestream](https://github.com/NightmareXIV/Lifestream) | Going home after a run, switching characters, and logging in again |
 | [Mogmail](https://github.com/Nexaii/Mogmail) | Claiming Mog Station and reward mail |
@@ -135,6 +143,7 @@ Tireless Boss takes the place of Boss Mod, also in story fights. Turn on only on
 | `/tireless plan skip` | Goes on with the plan's next goal |
 | `/tireless stop` | Stops everything |
 | `/tireless log` | Shows what went wrong during your runs |
+| `/tireless test` | Tries what a plan can do, one thing at a time, and shows what worked |
 | `/tireless config` | Opens the settings |
 | `/tireless journal` | Shows which quests are supported and what you've done |
 | `/tireless help` | Lists all commands in chat |
@@ -158,6 +167,15 @@ These parts depend on things that can only be checked in the game:
 - **Story fights that stand still:** walking to the next enemy when Boss Mod does nothing, such as the shield reactors in "Escape from Castrum Centri".
 - **Tireless Boss instead of Boss Mod:** fights, story fights, and reloading it when it doesn't answer.
 - **Tireless Duty instead of AutoDuty:** quest dungeons, leveling and the other goals with dungeons, and building their maps ahead.
+- **The Hall of the Novice** and **duties with real players** through Tireless Duty.
+- **JunkAway selling between goals:** finding a vendor, and stopping when it's done.
+- **The gear goal:** which way to better gear it picks, and when it ends.
+- **The check of all Tireless plugins** on the Plugins page.
+- **What a plan is going to do:** whether the list and the times fit what it does then.
+- **Show me:** whether it notices everything you did, and does it the same way next time.
+- **Doing nearby things together:** the order of side quests, and buying for the next quests on the way.
+- **Shorter pauses:** whether the game keeps up with them.
+- **The test page:** whether each test ends by itself.
 - **Going on inside a story fight:** starting again right there when something stopped the run in the middle of it.
 - **Class quests before a story duty** that needs a higher item level: changing to them and back, opening their gear coffers, and buying gear with company seals.
 - **Story fights that need other players:** preparing for them, making room when the Duty Finder calls you, and going back to the story afterwards. You always join and play these yourself.

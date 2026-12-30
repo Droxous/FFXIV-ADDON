@@ -46,6 +46,10 @@ internal static class MountStep
 
         public override ETaskResult Update()
         {
+            // Already standing on the ground, so there is nothing left to wait for.
+            if (_unmountTriggered && !condition[ConditionFlag.Mounted] && !condition[ConditionFlag.InFlight] && !condition[ConditionFlag.Jumping] && !IsUnmounting())
+                return ETaskResult.TaskComplete;
+
             if (_continueAt >= DateTime.Now)
                 return ETaskResult.StillRunning;
 

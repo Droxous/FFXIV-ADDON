@@ -317,6 +317,7 @@ public sealed class QuestionablePlugin(
         serviceProvider.GetRequiredService<PlanSchedule>();
         serviceProvider.GetRequiredService<ServerBarStatus>();
         serviceProvider.GetRequiredService<MobSightings>();
+        serviceProvider.GetRequiredService<OwnPlugins>();
         serviceProvider.GetRequiredService<PluginSwitch>();
         serviceProvider.GetRequiredService<NavigationSwap>();
         serviceProvider.GetRequiredService<TrialLeveWindow>();

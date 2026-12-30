@@ -18,7 +18,11 @@ internal sealed class QuickAccessComponent
     RunLog runLog,
     RunSummary runSummary,
     TrackRecord trackRecord,
+    OwnPluginCheck ownPlugins,
     FightMemory fightMemory,
+    ShownBook shownBook,
+    Pauses pauses,
+    TestBook tests,
     DailiesController dailiesController,
     Configuration configuration,
     ICommandManager commandManager,
@@ -35,8 +39,8 @@ internal sealed class QuickAccessComponent
 {
     private static readonly HashSet<string> ReportedPlugins = new(StringComparer.Ordinal)
     {
-        "Artisan", "AutoDuty", "AutoRetainer", "Automaton", "BossMod", "BossModReborn", "GatherChill", "Knightshopper", "Lifestream",
-        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "SelectString", "Stylist", "TextAdvance", "TirelessBoss", "TirelessDuty", "TirelessNavigation", "vnavmesh", "vsatisfy", "WahTools",
+        "Artisan", "AutoDuty", "AutoRetainer", "Automaton", "BossMod", "BossModReborn", "GatherChill", JunkAwayAccess.PluginName, "Knightshopper", "Lifestream",
+        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "RotationSolver", "SelectString", "Stylist", "TextAdvance", "TirelessBoss", "TirelessCombat", "TirelessDuty", "TirelessNavigation", "TirelessShopper", "vnavmesh", "vsatisfy", "WahTools",
         "WigglyQuest", "WrathCombo", "YesAlready",
     };
 
@@ -135,6 +139,8 @@ internal sealed class QuickAccessComponent
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"Last run: {latest.From:yyyy-MM-dd HH:mm} to {latest.To:yyyy-MM-dd HH:mm}, {latest.Problems} problems, {(int)latest.Lost.TotalMinutes} min lost, {RunSummary.Describe(latest.Totals, latest.To - latest.From)}"));
         if (runSummary.Latest?.Spent is { } spent)
             lines.Add($"Time: {TimeUse.Describe(spent)}");
+        if (pauses.Describe() is { } waits)
+            lines.Add(waits);
         if (planner.Status is { } status)
             lines.Add(status);
         foreach (Configuration.PlanGoal goal in plan.Goals)
@@ -192,7 +198,7 @@ internal sealed class QuickAccessComponent
     private static readonly string[] LoggedPlugins = [Brand.Name, "MappingTheRealm", "TirelessNavigation"];
 
     private static readonly string[] HelperPlugins =
-        ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo", Brand.DutyPlugin];
+        ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo", Brand.DutyPlugin, JunkAwayAccess.PluginName, "TirelessShopper", "TirelessCombat"];
 
     private static readonly string[] ProblemPlugins = ["BossMod", "BossModReborn", Brand.BossPlugin];
 
@@ -353,8 +359,9 @@ internal sealed class QuickAccessComponent
             Tasks = questController.TaskList(),
             StepJson = step == null ? null : StepJson(step),
             Settings = TroubleshootingReport.ChangedSettings(config),
+            Plugins = ownPlugins.Describe(),
             Plan = DescribePlan(),
-            TrackRecord = [.. trackRecord.Describe(), .. fightMemory.Describe()],
+            TrackRecord = [.. tests.Describe(), .. trackRecord.Describe(), .. fightMemory.Describe(), .. shownBook.Describe()],
             RunLog = [.. runLog.Entries.TakeLast(RunLogLines).Select(x => x.Line)],
             Log = recentLog.GetEntries(),
             StuckPlaces = mappingTheRealm.GetStuckPlaces(),
