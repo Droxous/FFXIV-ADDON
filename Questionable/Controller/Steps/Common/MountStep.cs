@@ -11,6 +11,9 @@ internal static class MountStep
         public override string ToString() => "Unmount";
     }
 
+    internal static unsafe bool IsUnmounting(IObjectTable objectTable) =>
+        objectTable[0] is IPlayerCharacter player && (((BattleChara*)player.Address)->Mount.Flags & 1) == 1;
+
     internal sealed class UnmountExecutor
     (
         ICondition condition,
@@ -47,13 +50,13 @@ internal static class MountStep
         public override ETaskResult Update()
         {
             // Already standing on the ground, so there is nothing left to wait for.
-            if (_unmountTriggered && !condition[ConditionFlag.Mounted] && !condition[ConditionFlag.InFlight] && !condition[ConditionFlag.Jumping] && !IsUnmounting())
+            if (_unmountTriggered && !condition[ConditionFlag.Mounted] && !condition[ConditionFlag.InFlight] && !condition[ConditionFlag.Jumping] && !IsUnmounting(objectTable))
                 return ETaskResult.TaskComplete;
 
             if (_continueAt >= DateTime.Now)
                 return ETaskResult.StillRunning;
 
-            if (IsUnmounting())
+            if (IsUnmounting(objectTable))
                 return ETaskResult.StillRunning;
 
             if (!_unmountTriggered)
@@ -87,18 +90,6 @@ internal static class MountStep
             _unmountTriggered = false;
             _continueAt = DateTime.Now.AddSeconds(2);
             return ETaskResult.StillRunning;
-        }
-
-        private unsafe bool IsUnmounting()
-        {
-            IPlayerCharacter? localPlayer = (IPlayerCharacter?)objectTable[0];
-            if (localPlayer != null)
-            {
-                BattleChara* battleChara = (BattleChara*)localPlayer.Address;
-                return (battleChara->Mount.Flags & 1) == 1;
-            }
-
-            return false;
         }
 
         public override bool ShouldInterruptOnDamage() => false;

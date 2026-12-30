@@ -115,6 +115,7 @@ public sealed class QuestFunctionsTests
         _state.Sequences[1] = (byte)sequence;
 
         Assert.Equal(locked, _functions.IsQuestLocked(new QuestId(2)).isLocked);
+        Assert.Equal(locked, _functions.IsLocked(new QuestId(2)));
     }
 
     [Fact]

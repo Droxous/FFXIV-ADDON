@@ -1644,7 +1644,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
     public bool TryConfirmIdle(IOperationProvider provider) => _externalOperations.TryConfirmIdle(provider, this);
 
-    protected override void UpdateCurrentTask()
+    protected override void UpdateCurrentTask() => _taskQueue.PassSkips(UpdateTask);
+
+    private void UpdateTask()
     {
         if (!_externalOperations.CanUpdateTask(_taskQueue.CurrentTaskExecutor))
             return;

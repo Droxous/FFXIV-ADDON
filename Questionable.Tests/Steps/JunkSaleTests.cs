@@ -36,6 +36,30 @@ public sealed class JunkSaleTests
     public void Answer_DecidesWhatsNext(int answer, int seconds, string next) =>
         Assert.Equal(next, JunkSale.After((JunkAwayAccess.EAnswer)answer, TimeSpan.FromSeconds(seconds)).ToString());
 
+    [Theory]
+    [InlineData(-1, null)]
+    [InlineData(0, null)]
+    [InlineData(1, 10)]
+    [InlineData(2, null)]
+    [InlineData(3, null)]
+    [InlineData(5, 60)]
+    public void NothingToSell_SkipsTheTrip(int answer, int? minutes) =>
+        Assert.Equal(minutes, (int?)JunkSale.SkipFor((JunkAwayAccess.EAnswer)answer)?.TotalMinutes);
+
+    [Fact]
+    public void Preview_AsksJunkAway()
+    {
+        var plugins = Substitute.For<IDalamudPluginInterface>();
+        var preview = Substitute.For<ICallGateSubscriber<(int, int, string)>>();
+        plugins.GetIpcSubscriber<(int, int, string)>("JunkAway.PreviewSale").Returns(preview);
+        var access = new JunkAwayAccess(plugins, NullLogger<JunkAwayAccess>.Instance);
+
+        preview.InvokeFunc().Returns((1, 0, "Nothing"));
+        Assert.Equal((JunkAwayAccess.EAnswer.NothingToSell, "Nothing"), access.Preview());
+        preview.InvokeFunc().Throws(new IpcNotReadyError("JunkAway.PreviewSale"));
+        Assert.Equal(JunkAwayAccess.EAnswer.Missing, access.Preview().Answer);
+    }
+
     [Fact]
     public void OldJunkAway_IsMissing()
     {

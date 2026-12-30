@@ -1,5 +1,6 @@
 using ECommons.ExcelServices;
 using Questionable.Controller.Steps.Shared;
+using static Questionable.Utils.CacheUtils;
 using Quest = Questionable.Domain.Quest;
 using PlanGoal = Questionable.Configuration.PlanGoal;
 
@@ -31,7 +32,12 @@ internal sealed class SideQuestGoal(
     // Switches: another job has to take it.
     internal sealed record Candidate(ElementId Id, bool Accepted, uint TerritoryId, bool Switches = false, Vector3? Position = null);
 
+    private static readonly TimeSpan NothingHere = TimeSpan.FromSeconds(20);
+
     private readonly Dictionary<ElementId, (int Times, DateTime Until)> _failed = [];
+    private CachedValue<List<(Job Job, int Level)>> _gearsets = new(ttlSeconds: 1);
+    // Zones without work, so that other goals don't look through all quests after each round.
+    private readonly Dictionary<(PlanGoal Goal, uint Zone), DateTime> _nothingHere = [];
 
     private (ElementId Quest, Job Job)? _switchedFor;
 
@@ -40,6 +46,7 @@ internal sealed class SideQuestGoal(
     public void Begin()
     {
         _failed.Clear();
+        _nothingHere.Clear();
         _switchedFor = null;
     }
 
@@ -116,7 +123,18 @@ internal sealed class SideQuestGoal(
         };
     }
 
-    public bool HasWorkHere(PlanGoal goal) => Candidates(Wanted(goal)).Any(x => !x.Accepted && x.TerritoryId == clientState.TerritoryType);
+    public bool HasWorkHere(PlanGoal goal)
+    {
+        uint zone = clientState.TerritoryType;
+        DateTime now = DateTime.Now;
+        if (_nothingHere.TryGetValue((goal, zone), out DateTime until) && now < until)
+            return false;
+        if (Candidates(Wanted(goal), startsIn: zone).Any())
+            return true;
+
+        _nothingHere[(goal, zone)] = now + NothingHere;
+        return false;
+    }
 
     private Candidate? Pick(IEnumerable<Candidate> candidates) => Pick(candidates, clientState.TerritoryType, objectTable[0]?.Position);
 
@@ -142,7 +160,7 @@ internal sealed class SideQuestGoal(
 
         Job current = JobLeveling.CurrentJob;
         int level = JobLeveling.LevelOf(current);
-        List<(Job, int)> gearsets = [.. classJobUtils.GetJobGearSets(combatOnly: false).Select(x => (x.ClassJob, (int)x.Level))];
+        List<(Job, int)> gearsets = _gearsets.Get(() => [.. classJobUtils.GetJobGearSets(combatOnly: false).Select(x => (x.ClassJob, (int)x.Level))]);
         if (PickJob(quest.Info.ClassJobs, quest.Info.Level, current, level, gearsets) is { } job)
             return job;
 
@@ -205,12 +223,15 @@ internal sealed class SideQuestGoal(
     private bool IsFrom(PlanGoal goal, ElementId id) =>
         goal.Expansion == 0 || questData.TryGetQuestInfo(id, out IQuestInfo? info) && GoalExpansion.Fits(goal, info.Expansion);
 
-    private IEnumerable<Candidate> Candidates(List<ElementId> wanted)
+    // With a zone only those that are taken there, which is cheaper to tell than whether they can be done.
+    private IEnumerable<Candidate> Candidates(List<ElementId> wanted, uint? startsIn = null)
     {
         HashSet<ElementId> seen = [];
         DateTime now = DateTime.Now;
         foreach (ElementId id in wanted.SelectMany(WithEarlier))
-            if (seen.Add(id) && !IsWaiting(id, now) && questRegistry.TryGetQuest(id, out Quest? quest) && CanDo(quest))
+            if (seen.Add(id) && !IsWaiting(id, now) && questRegistry.TryGetQuest(id, out Quest? quest) &&
+                (startsIn == null || quest.FindSequence(0)?.FindStep(0)?.TerritoryId == startsIn && !questFunctions.IsQuestAccepted(id)) &&
+                CanDo(quest))
                 yield return Describe(quest);
     }
 

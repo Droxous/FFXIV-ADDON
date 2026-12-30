@@ -42,6 +42,8 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
     private readonly ILogger<TextAdvanceIpc> _logger;
     // Null while Questionable doesn't control it.
     private Request? _sent;
+    private static readonly TimeSpan TryEvery = TimeSpan.FromSeconds(1);
+    private DateTime _nextTry;
 
     public TextAdvanceIpc(IDalamudPluginInterface pluginInterface, IFramework framework,
         QuestController questController, Configuration configuration, IChatGui chatGui,
@@ -87,17 +89,28 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
             return;
         }
 
-        if (_sent != null)
+        if (DateTime.Now < _nextTry)
+        {
+            // It didn't answer, or the player is using it.
+        }
+        else if (_sent != null)
         {
             // Otherwise TextAdvance's own settings take over.
-            if (wanted != _sent && Send(wanted))
-                _sent = wanted;
+            if (wanted != _sent)
+            {
+                if (Send(wanted))
+                    _sent = wanted;
+                else
+                    _nextTry = DateTime.Now + TryEvery;
+            }
         }
         else if (IsFree(wanted) && Send(wanted))
         {
             _sent = wanted;
             _logger.LogInformation("Took control of TextAdvance ({Request})", wanted);
         }
+        else
+            _nextTry = DateTime.Now + TryEvery;
 
         if (!wanted.ForQuests)
         {

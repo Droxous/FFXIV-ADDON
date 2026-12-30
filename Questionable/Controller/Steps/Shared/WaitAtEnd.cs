@@ -101,6 +101,11 @@ internal static class WaitAtEnd
                 case EInteractionType.Interact:
                     return [new WaitDelay { InterruptOnDamage = true, CanShorten = true }, Next(quest, sequence)];
 
+                case EInteractionType.AttuneAetheryte:
+                case EInteractionType.AttuneAethernetShard:
+                case EInteractionType.AttuneAetherCurrent:
+                    return [new WaitDelay { CanShorten = true }, Next(quest, sequence)];
+
                 default:
                     return [new WaitDelay(), Next(quest, sequence)];
             }

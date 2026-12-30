@@ -401,6 +401,13 @@ public sealed class TravelTests
         Assert.Equal(expected, Travel.Executor.KeepsGuise(inStepZone, guised, walk));
 
     [Theory]
+    [InlineData(134u, 134u, true)]
+    [InlineData(0u, 134u, true)]
+    [InlineData(135u, 134u, false)]
+    public void OtherZone_NeedsNoMapHere(uint target, uint here, bool expected) =>
+        Assert.Equal(expected, Travel.Executor.NeedsMapHere(target, here));
+
+    [Theory]
     [InlineData(true, 2, false)]
     [InlineData(true, 6, true)]
     [InlineData(false, 6, false)]

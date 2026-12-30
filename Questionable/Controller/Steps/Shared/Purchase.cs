@@ -52,6 +52,9 @@ internal static class Purchase
     internal sealed record BuyTask(uint ItemId, int ItemCount, EItemQuality Quality = EItemQuality.Any,
         int Currency = Gil, bool Optional = false, uint? Vendor = null, TomestonePrice? Price = null) : ITask
     {
+        // One of each of these on the same trip, if the shop plugin can.
+        public IReadOnlyList<uint> Also { get; init; } = [];
+
         public override string ToString() => $"Buy({ItemCount}x {ItemId})";
     }
 
@@ -87,6 +90,7 @@ internal static class Purchase
         private long _lastTry;
         private bool _fightFirst;
         private int _owned;
+        private bool _all;
 
         public BuyExecutor(KnightshopperIpc knightshopperIpc, PurchaseState state,
             MovementController movementController, IChatGui? chatGui = null, IDataManager? dataManager = null,
@@ -114,6 +118,8 @@ internal static class Purchase
             _vendor = null;
             _stopped = null;
             _fightFirst = false;
+            // Knightshopper's own way through a list isn't known well enough.
+            _all = Task.Also.Count > 0 && KnightshopperIpc.UsesTirelessShopper;
             _idle.Reset();
             try
             {
@@ -196,7 +202,7 @@ internal static class Purchase
                 return true;
 
             // Knightshopper's own pick teleported a new Limsa character away from Summerford's vendor (463).
-            if (Task.Vendor == null && _vendor == null)
+            if (Task.Vendor == null && _vendor == null && !_all)
             {
                 _vendor = _knightshopperIpc.FindVendor(Task.Currency, Task.ItemId);
                 _vendorAsked = now;
@@ -208,8 +214,23 @@ internal static class Purchase
             // shortcut: an unanswered search isn't cancelled, upgrade if Knightshopper stays busy after the wait.
             uint? vendor = Task.Vendor ?? (_vendor is { IsCompletedSuccessfully: true } ? _vendor.Result : null);
             uint total = (uint)Task.ItemCount + _knightshopperIpc.CountedElsewhere(Task.ItemId, Inventory.Count(Task.ItemId, equipped: true));
-            KnightshopperIpc.EStartResult result =
-                _knightshopperIpc.Buy(Task.Currency, Task.ItemId, total, vendor, out _, out string message);
+            KnightshopperIpc.EStartResult result;
+            string message;
+            if (_all)
+            {
+                result = _knightshopperIpc.BuyAll(Task.Currency, [(Task.ItemId, total), .. Task.Also.Select(x =>
+                    (x, 1 + _knightshopperIpc.CountedElsewhere(x, Inventory.Count(x, equipped: true))))], out message);
+                // One piece that it can't get makes it refuse them all.
+                if (result is not (KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain or KnightshopperIpc.EStartResult.NotReady))
+                {
+                    _logger?.LogInformation("The shop plugin refused {Count} items at once ({Result}: {Message}), buying them one by one",
+                        Task.Also.Count + 1, result, message);
+                    _all = false;
+                    return StartBuying();
+                }
+            }
+            else
+                result = _knightshopperIpc.Buy(Task.Currency, Task.ItemId, total, vendor, out _, out message);
             if (result is KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain)
                 _operationId = _state.Id;
             if (result == KnightshopperIpc.EStartResult.NotReady)
@@ -299,7 +320,7 @@ internal static class Purchase
                         throw new TaskException(_LE("Knightshopper did nothing for {0} minutes while buying {1}", (int)StandLimit.TotalMinutes, ItemName()));
                     }
 
-                    if (TimeProvider.System.GetElapsedTime(_buyingSince) < BuyLimit)
+                    if (TimeProvider.System.GetElapsedTime(_buyingSince) < (_all ? BuyLimit * 2 : BuyLimit))
                         return ETaskResult.StillRunning;
                     Trouble.Failed();
                     _knightshopperIpc.CancelWork();
@@ -312,7 +333,7 @@ internal static class Purchase
             if (_objectTable?[0] is not { } player)
                 return false;
 
-            int owned = CountInInventory(Task);
+            int owned = CountInInventory(Task) + (_all ? Task.Also.Sum(x => Inventory.Count(x, equipped: true)) : 0);
             bool busy = owned != _owned || _mappingTheRealm?.IsMeshBuilding() == true || _condition?.Any(ConditionFlag.InCombat,
                 ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51, ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.WatchingCutscene) == true;
             _owned = owned;

@@ -1,3 +1,8 @@
-- Changed: When your bags fill up, Tireless now asks JunkAway directly to sell and sees when it's done. Needs JunkAway 1.3; with an older one it works as before.
-- Fix: Selling with JunkAway right after logging in did nothing, because JunkAway was still loading prices. Tireless now waits for them.
+- Fix: Tireless told Boss Mod to delete its maps of the walls before every fight. It keeps them now, so fights know from the start where they can't walk. The button for it is still there.
+- Changed: When the next step is in another zone, Tireless leaves right away instead of waiting for the map of this one. Works best with Tireless Navigation 2.10.
+- Changed: A plan goes on to the next goal at once when a goal is done, blocked or on hold, and no longer waits 15 seconds after a failure when another goal is next.
+- Changed: Before a trip to a vendor, Tireless asks JunkAway whether there is anything to sell. Needs JunkAway 1.5; with an older one it works as before.
+- Changed: With Tireless Shopper, several pieces of gear are bought on one trip.
+- Changed: Shorter pauses after attuning, after getting off a mount and before the first talk of a quest, and steps with nothing to do no longer take a frame each.
+- Changed: Less work per frame while it looks for the next quest, and when the plugin loads.
 - Not tested in the game yet.

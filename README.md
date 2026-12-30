@@ -170,13 +170,15 @@ These parts depend on things that can only be checked in the game:
 - **Tireless Boss instead of Boss Mod:** fights, story fights, and reloading it when it doesn't answer.
 - **Tireless Duty instead of AutoDuty:** quest dungeons, leveling and the other goals with dungeons, and building their maps ahead.
 - **The Hall of the Novice** and **duties with real players** through Tireless Duty.
-- **JunkAway selling between goals:** finding a vendor, waiting for prices, and stopping when it's done.
+- **JunkAway selling between goals:** finding a vendor, waiting for prices, stopping when it's done, and staying put when there is nothing to sell.
+- **Several pieces of gear in one trip** with Tireless Shopper.
+- **Leaving a zone while its map is still being built**, when the next step is in another zone.
 - **The gear goal:** which way to better gear it picks, and when it ends.
 - **The check of all Tireless plugins** on the Plugins page.
 - **What a plan is going to do:** whether the list and the times fit what it does then.
 - **Show me:** whether it notices everything you did, and does it the same way next time.
 - **Doing nearby things together:** the order of side quests, and buying for the next quests on the way.
-- **Shorter pauses:** whether the game keeps up with them.
+- **Shorter pauses:** whether the game keeps up with them, also after attuning, after getting off a mount and between the goals of a plan.
 - **The test page:** whether each test ends by itself.
 - **Going on inside a story fight:** starting again right there when something stopped the run in the middle of it.
 - **Class quests before a story duty** that needs a higher item level: changing to them and back, opening their gear coffers, and buying gear with company seals.
