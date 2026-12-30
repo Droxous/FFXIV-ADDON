@@ -11,6 +11,18 @@ internal sealed class WrathComboModule : ICombatModule, IDisposable
 {
     public string Name => "Wrath Combo";
 
+    internal const string PluginName = "WrathCombo";
+
+    // Tireless Combat only answers Wrath Combo's calls while that isn't installed. Turning it off isn't enough.
+    internal static bool IsInstalled(IEnumerable<IExposedPlugin> plugins) => plugins.Any(x => x.InternalName == PluginName);
+
+    internal static bool IsHeldBack(IEnumerable<IExposedPlugin> plugins)
+    {
+        IExposedPlugin[] all = [.. plugins];
+        return all.Any(x => x.InternalName == Brand.CombatPlugin && x.IsLoaded) && IsInstalled(all) &&
+               !all.Any(x => x.InternalName == PluginName && x.IsLoaded);
+    }
+
     private const string CallbackPrefix = "Tireless$Wrath";
     // Wrath Combo takes control back when no plugin of this name is loaded.
     private readonly string _pluginName;

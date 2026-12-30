@@ -4,7 +4,7 @@ namespace Questionable.External;
 
 // Settings of other plugins that get a run stuck, read from their files.
 [RegisterSingleton]
-internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILogger<PluginAdvice> logger)
+internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, Configuration configuration, ILogger<PluginAdvice> logger)
 {
     internal sealed record Advice(string Plugin, string Text);
 
@@ -39,6 +39,9 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
 
         if (IsHeldBack(pluginInterface.InstalledPlugins))
             found.Add(new(Brand.DutyPlugin, _LF("{0} doesn't run anything for Questionable while AutoDuty is installed, even if that is turned off. Uninstall AutoDuty.", Brand.Duty)));
+
+        if (configuration.General.CombatModule == ECombatModule.WrathCombo && WrathComboModule.IsHeldBack(pluginInterface.InstalledPlugins))
+            found.Add(new(Brand.CombatPlugin, _LF("{0} doesn't fight for Questionable while the original Wrath Combo is installed, even if that is turned off. Uninstall the original Wrath Combo.", Brand.Combat)));
 
         HashSet<string> loaded = [.. pluginInterface.InstalledPlugins.Where(x => x.IsLoaded).Select(x => x.InternalName)];
         found.AddRange(PluginRivals.Find(loaded).Select(x => new Advice(x.Plugins[0], x.Text)));

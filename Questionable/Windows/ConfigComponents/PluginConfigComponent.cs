@@ -57,7 +57,7 @@ internal sealed class PluginConfigComponent
             {
                 ECombatModule.WrathCombo,
                 new("Wrath Combo",
-                    "WrathCombo",
+                    WrathComboModule.PluginName,
                     _L("Combat rotations, instead of Boss Mod's"),
                     new("https://github.com/PunishXIV/WrathCombo"),
                     new(PunishRepositoryUrl),
@@ -75,6 +75,16 @@ internal sealed class PluginConfigComponent
             new(Brand.PluginList),
             Brand.BossCommand,
             MirrorUrls: ["https://github.com/Droxous/TirelessBoss/releases/latest/download/repo.json"]);
+
+    // Stands in for Wrath Combo.
+    private static readonly PluginInfo TirelessCombat =
+        new(Brand.Combat,
+            Brand.CombatPlugin,
+            _L("Combat rotations, instead of the original Wrath Combo. Uninstall that to use it."),
+            new("https://github.com/Droxous/TirelessCombat"),
+            new(Brand.PluginList),
+            Brand.CombatCommand,
+            MirrorUrls: ["https://github.com/Droxous/TirelessCombat/releases/latest/download/repo.json"]);
 
     // Stands in for AutoDuty.
     private static readonly PluginInfo TirelessDuty =
@@ -253,7 +263,7 @@ internal sealed class PluginConfigComponent
                     _configuration.General.CombatModule = modules[i];
                     _pluginInterface.SavePluginConfig(_configuration);
                 }
-            }, _L("Questionable is built and tested with Boss Mod. Wrath Combo is there for compatibility and testing."));
+            }, _L("Questionable is built and tested with Boss Mod, which moves you and fights. With Wrath Combo, Boss Mod only moves you and Wrath Combo presses the buttons."));
         }
 
         if (!IsCombatPluginReady())
@@ -275,7 +285,7 @@ internal sealed class PluginConfigComponent
         DrawGroup(_L("Required"), required, needed, _L("Install all required plugins"));
         List<PluginInfo> forGoals = ForGoals();
         DrawGroup(_L("For the plan's activities"), forGoals, needed, _L("Install all of these"));
-        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Append(TirelessDuty).Append(TirelessShopper).Except(required).Except(forGoals), .. ExtraPlugins], needed);
+        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Append(TirelessCombat).Append(TirelessDuty).Append(TirelessShopper).Except(required).Except(forGoals), .. ExtraPlugins], needed);
     }
 
     private List<PluginInfo> ForGoals()
@@ -465,13 +475,19 @@ internal sealed class PluginConfigComponent
     {
         List<PluginInfo> required = [.. RequiredPlugins, CombatPlugin(ECombatModule.BossMod)];
         if (_configuration.General.CombatModule is not (ECombatModule.None or ECombatModule.BossMod) &&
-            CombatPlugins.TryGetValue(_configuration.General.CombatModule, out PluginInfo? combat))
-            required.Add(combat);
+            CombatPlugins.ContainsKey(_configuration.General.CombatModule))
+            required.Add(CombatPlugin(_configuration.General.CombatModule));
         return required;
     }
 
     private PluginInfo CombatPlugin(ECombatModule module) =>
-        module == ECombatModule.BossMod && HasTirelessBoss(_pluginInterface.InstalledPlugins) ? TirelessBoss : CombatPlugins[module];
+        module switch
+        {
+            ECombatModule.BossMod when HasTirelessBoss(_pluginInterface.InstalledPlugins) => TirelessBoss,
+            // Installing Wrath Combo would take the fights away from Tireless Combat.
+            ECombatModule.WrathCombo when !WrathComboModule.IsInstalled(_pluginInterface.InstalledPlugins) => TirelessCombat,
+            _ => CombatPlugins[module],
+        };
 
     // While neither is on, Boss Mod is the one to turn on if both are installed.
     internal static bool HasTirelessBoss(IEnumerable<IExposedPlugin> installed)

@@ -16,7 +16,7 @@ internal static class PluginRivals
         (EJob.Calls, [Brand.NavigationPlugin, "MappingTheRealm"]),
         (EJob.Calls, [Brand.DutyPlugin, AutoDutyIpc.PluginName]),
         (EJob.Calls, [Brand.BossPlugin, BossModIpc.PluginName, "BossModReborn"]),
-        (EJob.Fights, ["TirelessCombat", "WrathCombo", "RotationSolver"]),
+        (EJob.Fights, [Brand.CombatPlugin, WrathComboModule.PluginName, "RotationSolver"]),
     ];
 
     internal sealed record Clash(EJob Job, IReadOnlyList<string> Plugins)
