@@ -143,7 +143,6 @@ internal sealed class BossModIpc : Ipc, IDisposable
     private PresetDefinition AddPreset(EPreset preset)
     {
         PresetDefinition definition = PresetDefinitions[preset];
-        ClearObstacleMaps();
         if (!_written.Contains(definition.Name) || _getPreset(definition.Name) == null)
         {
             if (!_createPreset(definition.Content, true))
