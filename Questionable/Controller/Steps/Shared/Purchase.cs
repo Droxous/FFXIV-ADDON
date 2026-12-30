@@ -52,6 +52,9 @@ internal static class Purchase
     internal sealed record BuyTask(uint ItemId, int ItemCount, EItemQuality Quality = EItemQuality.Any,
         int Currency = Gil, bool Optional = false, uint? Vendor = null, TomestonePrice? Price = null) : ITask
     {
+        // Pays with nothing but this currency.
+        public bool Exact { get; init; } = Optional;
+
         // These on the same trip, if the shop plugin can. Count: to have afterwards.
         public IReadOnlyList<(uint ItemId, int Count)> Also { get; init; } = [];
 
@@ -235,7 +238,7 @@ internal static class Purchase
             string message;
             if (_all)
             {
-                result = _knightshopperIpc.BuyAll(Task.Currency, [(Task.ItemId, total), .. Task.Also.Select(x => (x.ItemId, (uint)x.Count))], Task.Optional, out message);
+                result = _knightshopperIpc.BuyAll(Task.Currency, [(Task.ItemId, total), .. Task.Also.Select(x => (x.ItemId, (uint)x.Count))], Task.Exact, out message);
                 // One piece that it can't get makes it refuse them all.
                 if (result is not (KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain or KnightshopperIpc.EStartResult.NotReady))
                 {
@@ -246,7 +249,7 @@ internal static class Purchase
                 }
             }
             else
-                result = _knightshopperIpc.Buy(Task.Currency, Task.ItemId, total, vendor, Task.Optional, out _, out message);
+                result = _knightshopperIpc.Buy(Task.Currency, Task.ItemId, total, vendor, Task.Exact, out _, out message);
             if (result is KnightshopperIpc.EStartResult.Started or KnightshopperIpc.EStartResult.Uncertain)
                 _operationId = _state.Id;
             if (result == KnightshopperIpc.EStartResult.NotReady)
