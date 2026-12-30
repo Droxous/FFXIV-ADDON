@@ -170,7 +170,7 @@ These parts depend on things that can only be checked in the game:
 - **Tireless Boss instead of Boss Mod:** fights, story fights, and reloading it when it doesn't answer.
 - **Tireless Duty instead of AutoDuty:** quest dungeons, leveling and the other goals with dungeons, and building their maps ahead.
 - **The Hall of the Novice** and **duties with real players** through Tireless Duty.
-- **JunkAway selling between goals:** finding a vendor, and stopping when it's done.
+- **JunkAway selling between goals:** finding a vendor, waiting for prices, and stopping when it's done.
 - **The gear goal:** which way to better gear it picks, and when it ends.
 - **The check of all Tireless plugins** on the Plugins page.
 - **What a plan is going to do:** whether the list and the times fit what it does then.

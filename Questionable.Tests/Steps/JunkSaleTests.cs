@@ -1,3 +1,9 @@
+using Dalamud.Plugin;
+using Dalamud.Plugin.Ipc;
+using Dalamud.Plugin.Ipc.Exceptions;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Questionable.Controller.Steps.Activities;
 using Questionable.External;
 using Xunit;
@@ -16,6 +22,33 @@ public sealed class JunkSaleTests
     [Fact]
     public void Vendors_NeedOneOpenShop() =>
         Assert.Equal([1u], JunkSale.FindVendors([(1, [100]), (2, [100, 7]), (3, [101]), (4, [])], new HashSet<uint> { 100 }));
+
+    [Theory]
+    [InlineData(-1, 0, "UseCommand")]
+    [InlineData(0, 0, "Watch")]
+    [InlineData(1, 0, "Finish")]
+    [InlineData(2, 60, "AskAgain")]
+    [InlineData(2, 300, "GiveUp")]
+    [InlineData(3, 59, "AskAgain")]
+    [InlineData(3, 60, "GiveUp")]
+    [InlineData(4, 0, "AskAgain")]
+    [InlineData(5, 0, "GiveUp")]
+    public void Answer_DecidesWhatsNext(int answer, int seconds, string next) =>
+        Assert.Equal(next, JunkSale.After((JunkAwayAccess.EAnswer)answer, TimeSpan.FromSeconds(seconds)).ToString());
+
+    [Fact]
+    public void OldJunkAway_IsMissing()
+    {
+        var plugins = Substitute.For<IDalamudPluginInterface>();
+        var sell = Substitute.For<ICallGateSubscriber<(int, string)>>();
+        plugins.GetIpcSubscriber<(int, string)>("JunkAway.Sell").Returns(sell);
+        var access = new JunkAwayAccess(plugins, NullLogger<JunkAwayAccess>.Instance);
+
+        sell.InvokeFunc().Returns((3, "Loading"));
+        Assert.Equal((JunkAwayAccess.EAnswer.NotReady, "Loading"), access.Sell());
+        sell.InvokeFunc().Throws(new IpcNotReadyError("JunkAway.Sell"));
+        Assert.Equal(JunkAwayAccess.EAnswer.Missing, access.Sell().Answer);
+    }
 
     [Theory]
     [InlineData(null, false)]

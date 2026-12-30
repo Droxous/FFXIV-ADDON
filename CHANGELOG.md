@@ -1,4 +1,3 @@
-- Feature: Tireless Combat can fight for you. Uninstall Wrath Combo, install Tireless Combat and pick it as the combat plugin on the Basics page. If you had picked Wrath Combo, Tireless Combat takes its place.
-- Changed: The Plugins page offers Tireless Combat instead of Wrath Combo, unless Wrath Combo is installed, and the texts say so too.
-- Feature: The Plugins page tells you when Tireless Combat can't fight because Wrath Combo is still installed but turned off.
+- Changed: When your bags fill up, Tireless now asks JunkAway directly to sell and sees when it's done. Needs JunkAway 1.3; with an older one it works as before.
+- Fix: Selling with JunkAway right after logging in did nothing, because JunkAway was still loading prices. Tireless now waits for them.
 - Not tested in the game yet.
