@@ -30,6 +30,7 @@ internal static class TroubleshootingReport
         public IReadOnlyList<string> Tasks { get; init; } = [];
         public string? StepJson { get; init; }
         public IReadOnlyList<string> Settings { get; init; } = [];
+        public IReadOnlyList<string> Plugins { get; init; } = [];
         public IReadOnlyList<string> Plan { get; init; } = [];
         public IReadOnlyList<string> TrackRecord { get; init; } = [];
         public IReadOnlyList<string> RunLog { get; init; } = [];
@@ -84,6 +85,7 @@ internal static class TroubleshootingReport
         if (input.Settings.Count > 0)
             text.Append("Settings changed: ").Append(Scrub(string.Join(", ", input.Settings), input.PrivateTexts)).Append('\n');
 
+        AddList("Own plugins", input.Plugins);
         AddList("Plan", input.Plan);
         AddList("What worked", input.TrackRecord);
         AddList("Run log (oldest first)", input.RunLog);

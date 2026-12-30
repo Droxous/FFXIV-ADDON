@@ -22,6 +22,7 @@ internal sealed class ExternalOperationFixture : IDisposable
     public GatherChillIpc Gather { get; }
     public FeeshIpc Feesh { get; }
     public AutoDutyIpc AutoDuty { get; }
+    public TirelessDutyIpc TirelessDuty { get; }
     public BossModIpc BossMod { get; }
     public MappingTheRealmIpc MappingTheRealm { get; }
     public CraftingState Crafting { get; }
@@ -48,6 +49,7 @@ internal sealed class ExternalOperationFixture : IDisposable
         Gather = new(NullLogger<GatherChillIpc>.Instance, Gathering);
         Feesh = new(NullLogger<FeeshIpc>.Instance, Fishing, Framework);
         AutoDuty = new();
+        TirelessDuty = new(NullLogger<TirelessDutyIpc>.Instance);
         BossMod = new(new Configuration(), null!, Substitute.For<ICommandManager>(), NullLogger<BossModIpc>.Instance, Substitute.For<IChatGui>());
         MappingTheRealm = new(Substitute.For<Dalamud.Plugin.IDalamudPluginInterface>(), NullLogger<MappingTheRealmIpc>.Instance, new Configuration());
         Movement = new(MappingTheRealm, Client, null!, null!, Objects,
@@ -59,7 +61,7 @@ internal sealed class ExternalOperationFixture : IDisposable
             new(file: null, NullLogger<Questionable.Controller.Recovery.FightMemory>.Instance), NullLogger<CombatController>.Instance);
         GatheringController = new(Gather, Gathering, Movement, Condition, Substitute.For<IDataManager>());
         _dutyProvider = new(AutoDuty, new Configuration(), null!, NullLogger<AutoDutyProvider>.Instance,
-            new(), Client, Condition, Substitute.For<IDutyState>(), MappingTheRealm);
+            new(), Client, Condition, Substitute.For<IDutyState>(), MappingTheRealm, TirelessDuty);
         // Out of order on purpose: the coordinator sorts them.
         Providers =
         [
@@ -84,6 +86,7 @@ internal sealed class ExternalOperationFixture : IDisposable
         Movement.Dispose();
         Combat.Dispose();
         _dutyProvider.Dispose();
+        TirelessDuty.Dispose();
         Feesh.Dispose();
         MappingTheRealm.Dispose();
     }

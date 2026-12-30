@@ -20,7 +20,7 @@ public sealed class TravelLadderTests
 
     [Fact]
     public void Free_TriesEveryWayOnce() =>
-        Assert.Equal(Enum.GetValues<ETravelTry>(), Climb(Free));
+        Assert.Equal(Enum.GetValues<ETravelTry>().Except([ETravelTry.Shown]), Climb(Free));
 
     [Fact]
     public void QuestMount_NeverFliesOrTeleports() =>

@@ -226,7 +226,8 @@ internal static class Interact
         ILogger<Executor> logger,
         IQuestGameState gameState,
         TaskToastClassifier toastClassifier,
-        IDataManager dataManager)
+        IDataManager dataManager,
+        Pauses pauses)
         : TaskExecutor<Task>, IConditionChangeAware, IToastAware
     {
         private static readonly TimeSpan RefusalWindow = TimeSpan.FromSeconds(2);
@@ -604,6 +605,8 @@ internal static class Interact
                 value)
             {
                 logger.LogInformation("Interaction was most likely triggered");
+                if (_triggeredAt is { } at)
+                    pauses.Note(DateTime.Now - at);
                 _interactionState = EInteractionState.Confirmed;
             }
         }
@@ -625,6 +628,7 @@ internal static class Interact
             else if (toastClassifier.IsBusy(message.TextValue))
             {
                 _refusedInCombat |= condition[ConditionFlag.InCombat];
+                pauses.NoteTrouble(DateTime.Now);
                 if (++_busyTries > MaxBusyTries)
                     _refused = message.TextValue;
                 else

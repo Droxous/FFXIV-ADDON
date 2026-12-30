@@ -105,6 +105,8 @@ internal sealed class RunKeeper : IDisposable
     // After a disconnect, while something is trying to log in again.
     internal Func<bool>? WaitsForLogin { get; set; }
 
+    internal Action<Quest, RunStop>? StepFailed { get; set; }
+
     // Names of the plugins a run can't do without that aren't loaded. Empty: all there.
     internal Func<string>? MissingPlugins { get; set; }
 
@@ -336,6 +338,7 @@ internal sealed class RunKeeper : IDisposable
             stop.Quest is not { } id || !_questRegistry.TryGetQuest(id, out Quest? quest))
             return cause;
 
+        StepFailed?.Invoke(quest, stop);
         bool untried = _trackRecord.IsUntried(quest);
         _trackRecord.Note(quest, stop.Where == null ? stop.Detail ?? stop.Reason : $"{stop.Where}: {stop.Detail ?? stop.Reason}", DateTime.Now);
         if (!untried)

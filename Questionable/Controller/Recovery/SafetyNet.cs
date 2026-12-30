@@ -291,7 +291,8 @@ internal sealed class SafetyNet : IDisposable
     private void WatchDungeon()
     {
         ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
-        bool busy = !RunsDungeon || !IsInDuty || IsBusyInDuty;
+        // Waiting for the others is part of it.
+        bool busy = !RunsDungeon || !IsInDuty || IsBusyInDuty || task is Duty.StartAutoDutyTask { Mode: Duty.Mode.Players };
         if (!_dungeon.Update(task, _objectTable[0]!.Position, busy, _condition[ConditionFlag.InCombat] ? BossLimit : DungeonLimit))
             return;
 

@@ -105,6 +105,12 @@ internal sealed class DutyConfigComponent : ConfigComponent
             }
         }
 
+        if (_autoDuty.TakesPlayers || Configuration.Duties.QueueWithPlayers)
+            DrawCheck(_L("Queue with real players when a quest needs it"),
+                () => Configuration.Duties.QueueWithPlayers,
+                value => Configuration.Duties.QueueWithPlayers = value,
+                _LF("For trials and raids that can't be done with NPCs. {0} queues and plays them, with your gear ready before. Also turn on 'Other plugins may queue with real players' in its settings. Others in the group notice odd play and can report you, so stay at the keyboard. If it doesn't work out once, the duty is left to you.", Brand.Duty));
+
         DrawCheck(_L("Set aside quests that wait on a duty AutoDuty won't run"),
             () => Configuration.Duties.SetAsideManualDuties,
             value => Configuration.Duties.SetAsideManualDuties = value,

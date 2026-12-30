@@ -94,7 +94,7 @@ internal static class Travel
 
     internal sealed class Executor(MappingTheRealmIpc mappingTheRealm, IClientState clientState,
         ICondition condition, IObjectTable objectTable, GameFunctions gameFunctions,
-        TravelMemory memory, WallWatch walls, RunLog runLog, Configuration configuration, ILogger<Executor> logger)
+        TravelMemory memory, ShownBook shown, WallWatch walls, RunLog runLog, Configuration configuration, ILogger<Executor> logger)
         : TaskExecutor<Task>, IStoppable, IDebugStateProvider
     {
         private static readonly TimeSpan SpotWait = TimeSpan.FromSeconds(5);
@@ -180,6 +180,10 @@ internal static class Travel
         private DateTime? _missingSince;
         private TravelLadder _ladder = new(null);
         private string _spot = "";
+        private ShownWay? _shownWay;
+        private bool _usesShown;
+        private bool _toShown;
+        private int _nextJump;
         private bool _farTried;
         private DateTime? _teleportSince;
         private bool _teleportLoading;
@@ -222,7 +226,10 @@ internal static class Travel
             _hangSince = null;
             _planSince = null;
             _spot = TravelMemory.Key(Task.TerritoryId, Task.Position, Task.DataId);
-            _ladder = new(configuration.Recovery.Enabled ? memory.Get(_spot) : null);
+            _shownWay = configuration.Recovery.Enabled && Task is { Walk: false, StayInZone: false, StopWithin: 0, AnyOf: null } ? shown.WayTo(_spot) : null;
+            _usesShown = false;
+            _toShown = false;
+            _ladder = new(_shownWay != null ? ETravelTry.Shown : configuration.Recovery.Enabled ? memory.Get(_spot) : null);
             _zone = clientState.TerritoryType;
             if (Task.Position == null && _zone == Task.TerritoryId)
                 return false;
@@ -330,6 +337,9 @@ internal static class Travel
 
             if (memory.Get(_spot) == _ladder.Current)
                 memory.Forget(_spot);
+            if (_usesShown)
+                shown.NoteWay(_spot, worked: false);
+            _usesShown = _toShown = false;
             TravelLadder.Limits limits = GetLimits();
             while (_ladder.Next(limits))
             {
@@ -550,6 +560,9 @@ internal static class Travel
                 return;
             }
 
+            if (_ladder.Current == ETravelTry.Shown && !_escort && !questMount && GoShown(here))
+                return;
+
             MappingTheRealmIpc.MovementOptions? options = null;
             // MappingTheRealm plans flights on the Amalj'aa mount, which can't fly (1226).
             if (questMount)
@@ -595,6 +608,49 @@ internal static class Travel
                 : Task is { DataId: null, Range: > 0, Position: { } spot }
                 ? mappingTheRealm.TravelNear(Task.TerritoryId, spot, Task.Range, withHeight: true, options, questMount)
                 : mappingTheRealm.Travel(Task.TerritoryId, TravelsById ? null : Task.Position, Task.DataId, Task.Range, options, questMount);
+        }
+
+        // To where the way starts, then along it. False: it isn't worth it from here.
+        private bool GoShown(bool here)
+        {
+            if (_shownWay is not { } way || objectTable[0]?.Position is not { } position)
+                return false;
+
+            int next = here ? way.Join(position) : -1;
+            if (next < 0 && here && way.EndsNear(position))
+                return false;
+
+            _usesShown = true;
+            _toShown = next < 0;
+            if (_toShown)
+                _route = mappingTheRealm.Travel(Task.TerritoryId, way.Points[0].At, null);
+            else if (next == way.Points.Count)
+                _route = Route.CompletedTask;
+            // A jump on a mount may take off.
+            else if (condition[ConditionFlag.Mounted] && way.NextJump(next) >= 0)
+            {
+                gameFunctions.Unmount();
+                _waiting = true;
+                _readyAfter = DateTime.Now.AddSeconds(1);
+            }
+            else
+            {
+                logger.LogInformation("Going to {Spot} the way it was shown, from point {Next} of {Count}", _spot, next, way.Points.Count);
+                _nextJump = next;
+                _route = mappingTheRealm.Walk([.. way.Points.Skip(next).Select(x => x.At)], afloat: false);
+            }
+
+            return true;
+        }
+
+        private void JumpAsShown()
+        {
+            if (!_usesShown || _toShown || _shownWay is not { } way || way.NextJump(_nextJump) is not (>= 0 and var at) ||
+                objectTable[0]?.Position is not { } position || Vector3.Distance(position, way.Points[at].At) > 1)
+                return;
+
+            _nextJump = at + 1;
+            gameFunctions.Jump();
         }
 
         // MappingTheRealm walks a zone before its jumps are known, and then finds no route that needs one.
@@ -825,6 +881,7 @@ internal static class Travel
             if (mappingTheRealm.IsOwnRouteRunning())
             {
                 _started = true;
+                JumpAsShown();
                 _atTeleport = FailsAtTeleport(_atTeleport, mappingTheRealm.GetStatus());
                 WallWatch.EResult wall = walls.Update();
                 if (wall == WallWatch.EResult.Avoided)
@@ -954,6 +1011,19 @@ internal static class Travel
             if (_route is { IsCanceled: true })
                 throw new NeedsPlayerException(_LE("The route was cancelled in MappingTheRealm. Press Start to carry on.")) { ByPlayer = true };
 
+            if (_toShown)
+            {
+                _toShown = false;
+                if (clientState.TerritoryType == Task.TerritoryId && objectTable[0]?.Position is { } start && _shownWay!.Join(start) >= 0)
+                {
+                    Restart(TimeSpan.Zero);
+                    return ETaskResult.StillRunning;
+                }
+
+                if (TryOtherWay("didn't get to where the shown way starts"))
+                    return ETaskResult.StillRunning;
+            }
+
             // An escort away from the step only walks once the player reaches it (4797).
             if (!_escortTried && Task.DataId is { } escorted && NearPlayer(escorted))
             {
@@ -991,7 +1061,12 @@ internal static class Travel
             }
 
             LogArrival();
-            if (walls.SkipsJumps && _ladder.Tries == 1)
+            if (_usesShown)
+            {
+                shown.NoteWay(_spot, worked: true);
+                runLog.Add(ERunEvent.Rerouted, _LF("Reached {0} the way you showed it", TerritoryData.GetNameAndId(Task.TerritoryId)));
+            }
+            else if (walls.SkipsJumps && _ladder.Tries == 1)
                 memory.Learn(_spot, ETravelTry.NoJumps);
             walls.End(arrived: true);
             if (_ladder.Tries > 1)

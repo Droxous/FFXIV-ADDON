@@ -20,7 +20,7 @@ internal static class WaitAtEnd
                 QuestWorkUtils.HasCompletionFlags(step.CompletionQuestVariablesFlags))
             {
                 CompletionFlags task = new((QuestId)quest.Id, step);
-                WaitDelay delay = step.InteractionType == EInteractionType.Combat ? AfterFight() : new();
+                WaitDelay delay = step.InteractionType == EInteractionType.Combat ? AfterFight() : new() { CanShorten = true };
                 return [task, delay, Next(quest, sequence)];
             }
 
@@ -77,7 +77,7 @@ internal static class WaitAtEnd
                 case EInteractionType.AcceptQuest:
                     {
                         QuestAccepted accept = new(step.PickUpQuestId ?? quest.Id);
-                        WaitDelay delay = new(TimeSpan.FromSeconds(1));
+                        WaitDelay delay = new(TimeSpan.FromSeconds(1)) { CanShorten = !redoUtil.IsActive() };
                         if (step.PickUpQuestId != null)
                         {
                             if (redoUtil.IsActive()) // Can't accept other quests during NG+
@@ -91,7 +91,7 @@ internal static class WaitAtEnd
                 case EInteractionType.CompleteQuest:
                     {
                         QuestCompleted complete = new(step.TurnInQuestId ?? quest.Id);
-                        WaitDelay delay = new(TimeSpan.FromSeconds(1));
+                        WaitDelay delay = new(TimeSpan.FromSeconds(1)) { CanShorten = true };
                         List<ITask> tasks = [complete, delay, .. RedeemRewardItems.CreateTasks(questData, dataManager)];
                         if (step.TurnInQuestId != null)
                             tasks.Add(Next(quest, sequence));
@@ -99,7 +99,7 @@ internal static class WaitAtEnd
                     }
 
                 case EInteractionType.Interact:
-                    return [new WaitDelay { InterruptOnDamage = true }, Next(quest, sequence)];
+                    return [new WaitDelay { InterruptOnDamage = true, CanShorten = true }, Next(quest, sequence)];
 
                 default:
                     return [new WaitDelay(), Next(quest, sequence)];
@@ -132,6 +132,8 @@ internal static class WaitAtEnd
                    [CallerFilePath] string File = "", [CallerLineNumber] int Line = 0) : ITask
     {
         public bool InterruptOnDamage { get; init; }
+        // It only gives the game a moment to catch up.
+        public bool CanShorten { get; init; }
 
         public WaitDelay([CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
             : this(TimeSpan.FromMilliseconds(750), Message: null, File: file, Line: line)
@@ -148,11 +150,11 @@ internal static class WaitAtEnd
             $"Wait(seconds: {Delay.TotalSeconds}{(Message != null ? $", message: {Message}" : "")}, {Path.GetFileNameWithoutExtension(File)}:L{Line})";
     }
 
-    internal sealed class WaitDelayExecutor : DelayedTaskExecutor<WaitDelay>
+    internal sealed class WaitDelayExecutor(Pauses? pauses = null) : DelayedTaskExecutor<WaitDelay>
     {
         protected override bool StartInternal()
         {
-            Delay = Task.Delay;
+            Delay = Task.CanShorten && pauses != null ? pauses.Shorten(Task.Delay, DateTime.Now) : Task.Delay;
             return true;
         }
 

@@ -17,7 +17,9 @@ internal static class Duty
         Trial = 1 << 4,
         Raid = 1 << 5,
         Variant = 1 << 6,
-        NoviceHall = 1 << 7
+        NoviceHall = 1 << 7,
+        // Only Tireless Duty has this one.
+        Players = 1 << 8
     }
 
     // AutoDuty would wait forever on a Duty Support queue the duty doesn't have.
@@ -53,7 +55,7 @@ internal static class Duty
     internal static bool CanSoloUnsynced(EContentType? type, int syncLevel) => type != EContentType.Trials || syncLevel < 90;
 
     internal sealed class Factory(AutoDutyProvider autoDuty, TerritoryData territoryData, Configuration configuration,
-        StoryCatchUp storyCatchUp, QuestStopPolicy stopPolicy, Repair.Factory repair, ICondition condition) : ITaskFactory
+        StoryCatchUp storyCatchUp, QuestStopPolicy stopPolicy, Repair.Factory repair, ICondition condition, GroupDuty groupDuty) : ITaskFactory
     {
         public IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
@@ -111,15 +113,25 @@ internal static class Duty
             }
 
             uint cfcId = step.DutyOptions.ContentFinderConditionId;
-            if (configuration.Duties.SetAsideManualDuties && cfc != null &&
+            bool needsGroup = cfc != null &&
                 GoesToPlayer(dutyMode, cfc, StartAutoDutyExecutor.GetPlayerLevel() ?? 0, storyCatchUp.ItemLevel() ?? 0,
-                    allowUnsync && configuration.Duties.RunUnsynced, territoryData.HasDutySupport(cfcId)))
+                    allowUnsync && configuration.Duties.RunUnsynced, territoryData.HasDutySupport(cfcId));
+            bool queues = needsGroup && groupDuty.MayQueue(cfcId);
+            if (queues || needsGroup && configuration.Duties.SetAsideManualDuties)
             {
                 if (!condition[ConditionFlag.InDutyQueue])
                 {
                     foreach (ITask task in repair.BeforeDungeon())
                         yield return task;
                     yield return new EquipRecommended.EquipTask();
+                }
+
+                if (queues)
+                {
+                    yield return new StartAutoDutyTask(cfcId, Mode.Players, AllowUnsync: false, step.DutyOptions.Enabled);
+                    if (!QuestWorkUtils.HasCompletionFlags(step.CompletionQuestVariablesFlags))
+                        yield return new WaitAtEnd.StepOrSequence();
+                    yield break;
                 }
 
                 yield return new OpenDutyFinderTask(cfcId);
@@ -168,15 +180,19 @@ internal static class Duty
         Configuration configuration,
         GameFunctions gameFunctions,
         ICondition condition,
-        IChatGui? chatGui = null) : TaskExecutor<StartAutoDutyTask>, IStoppable
+        IChatGui? chatGui = null,
+        GroupDuty? groupDuty = null) : TaskExecutor<StartAutoDutyTask>, IStoppable
     {
+        // Something short, such as a walk that is just ending.
+        private static readonly TimeSpan RefusalLimit = TimeSpan.FromSeconds(30);
         private Guid? _operationId;
+        private DateTime? _refusedSince;
 
         public override ETaskResult Update()
         {
             if (_operationId == null)
             {
-                if (HasToWait)
+                if (HasToWait || IsRefused())
                     return ETaskResult.StillRunning;
                 StartDuty();
             }
@@ -193,7 +209,12 @@ internal static class Duty
             LocalText message = operation.Text;
             operation.TryClearFinished(_operationId);
             if (!completed)
-                throw new TaskException(message);
+            {
+                if (Task.Mode == Mode.Players)
+                    groupDuty?.Failed(Task.CfcId);
+                throw new TaskException(autoDuty.StopReason is { Length: > 0 } reason ? _LE("{0}: {1}", message, reason) : message);
+            }
+
             return ETaskResult.TaskComplete;
         }
 
@@ -211,9 +232,24 @@ internal static class Duty
         protected override bool Start()
         {
             _operationId = null;
-            if (!HasToWait)
+            _refusedSince = null;
+            if (!HasToWait && !IsRefused())
                 StartDuty();
             return true;
+        }
+
+        private bool IsRefused()
+        {
+            if (Task.Mode != Mode.Players || autoDuty.FindProblem(Task.CfcId, Task.Mode) is not { } problem)
+                return false;
+
+            _refusedSince ??= DateTime.Now;
+            if (DateTime.Now - _refusedSince < RefusalLimit)
+                return true;
+
+            // The next try leaves it to the player.
+            groupDuty?.Failed(Task.CfcId);
+            throw new TaskException(_LE("{0} can't queue for this duty: {1}", Brand.Duty, problem));
         }
 
         // The player queued for something else, which may take a while.
@@ -247,7 +283,9 @@ internal static class Duty
             {
                 autoDuty.StartDuty(Task.CfcId, dutyMode, Task.PathEnabled, Task.Loot);
                 // AutoDuty takes a while to queue, which looked like nothing was happening.
-                chatGui?.Print(_LF("Starting '{0}' with AutoDuty. It can take a moment before anything moves.", cfcData.Name),
+                chatGui?.Print(Task.Mode == Mode.Players
+                        ? _LF("Queueing for '{0}' with other players, through {1}. That can take a while.", cfcData.Name, Brand.Duty)
+                        : _LF("Starting '{0}' with AutoDuty. It can take a moment before anything moves.", cfcData.Name),
                     CommandHandler.MessageTag, CommandHandler.TagColor);
             }
             finally

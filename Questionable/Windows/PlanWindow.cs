@@ -16,12 +16,14 @@ internal sealed class PlanWindow : LWindow
     private readonly GatheringData _gatheringData;
     private readonly PriorityPresets _presets;
     private readonly NightCheck _nightCheck;
+    private readonly PlanPreview _preview;
     private readonly PlanSchedule _schedule;
     private readonly FishGoal? _fish;
     private readonly TreasureMaps _treasureMaps;
     private readonly DutyRuns _dutyRuns;
     private readonly ItemOffers _offers;
     private readonly PluginConfigComponent _plugins;
+    private readonly JunkAwayAccess _junkAway;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private int _ownHighest;
@@ -33,8 +35,8 @@ internal sealed class PlanWindow : LWindow
     private List<(GatheringData.Spot Spot, string Name)>? _items;
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
-        RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
-        PlanSchedule schedule, TreasureMaps treasureMaps, DutyRuns dutyRuns, ItemOffers offers, PluginConfigComponent plugins,
+        RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck, PlanPreview preview,
+        PlanSchedule schedule, TreasureMaps treasureMaps, DutyRuns dutyRuns, ItemOffers offers, PluginConfigComponent plugins, JunkAwayAccess junkAway,
         IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
     {
@@ -46,11 +48,13 @@ internal sealed class PlanWindow : LWindow
         _gatheringData = gatheringData;
         _presets = presets;
         _nightCheck = nightCheck;
+        _preview = preview;
         _schedule = schedule;
         _treasureMaps = treasureMaps;
         _dutyRuns = dutyRuns;
         _offers = offers;
         _plugins = plugins;
+        _junkAway = junkAway;
         _fish = runners.OfType<FishGoal>().FirstOrDefault();
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -61,6 +65,7 @@ internal sealed class PlanWindow : LWindow
         DrawTop();
         DrawGoals();
         DrawAdd();
+        DrawPreview();
         DrawNightCheck();
         DrawOptions();
     }
@@ -178,6 +183,7 @@ internal sealed class PlanWindow : LWindow
     {
         _configuration.Save();
         _nightCheck.Refresh();
+        _preview.Refresh();
     }
 
     private static bool HasOptions(EGoal kind) => kind is not (EGoal.Dailies or EGoal.Deliveries or EGoal.Cactpot or EGoal.WondrousTails or EGoal.Sightseeing);
@@ -242,6 +248,13 @@ internal sealed class PlanWindow : LWindow
                 DrawBuy(goal);
                 break;
 
+            case EGoal.Gear:
+                DrawFighter(goal);
+                int itemLevel = goal.ItemLevel;
+                if (Genesis.Widgets.NumberRow(_L("Up to item level"), ref itemLevel, 0, 999, step: 5, help: _L("0 means as high as it can get. It ends when nothing it can do brings better gear.")))
+                    (goal.ItemLevel, changed) = (itemLevel, true);
+                break;
+
             case EGoal.Tomestones:
             case EGoal.HuntingLog:
                 DrawFighter(goal);
@@ -266,7 +279,7 @@ internal sealed class PlanWindow : LWindow
                 return;
         }
 
-        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish or EGoal.Buy or EGoal.HuntingLog))
+        if (goal.Kind is not (EGoal.LevelJob or EGoal.Gather or EGoal.Craft or EGoal.Fish or EGoal.Buy or EGoal.HuntingLog or EGoal.Gear))
         {
             int count = goal.Count;
             if (Genesis.Widgets.NumberRow(_L("How many times"), ref count, 0, 999, help: _L("0 means no limit.")))
@@ -656,6 +669,37 @@ internal sealed class PlanWindow : LWindow
         return goals;
     }
 
+    private void DrawPreview()
+    {
+        if (_planner.IsRunning || !_planner.CanStart || !QstWidgets.SavedSection(_L("What it's going to do"), "PlanPreview", defaultOpen: false))
+            return;
+
+        PlanPreview.Result preview = _preview.Look();
+        int number = 0;
+        foreach (PlanPreview.Line line in preview.Lines)
+        {
+            Genesis.Widgets.TextWrapped($"{++number}. {line.Goal}{(line.Time is { } time ? $" ({About(time)})" : "")}", QstTheme.Text);
+            using ImRaii.IndentDisposable indent = ImRaii.PushIndent();
+            if (line.State == PlanPreview.EState.Done)
+                Genesis.Widgets.TextWrapped(line.Text ?? _L("Done"), QstTheme.TextMuted);
+            else if (line.Text != null)
+                Genesis.Widgets.TextWrapped(line.Text, QstTheme.TextMuted);
+            if (line.Stop != null)
+                Genesis.Widgets.TextWrapped(line.State == PlanPreview.EState.Goes ? _LF("Will probably stop there: {0}", line.Stop) : line.Stop, QstTheme.Amber);
+        }
+
+        Genesis.Widgets.TextWrapped(preview switch
+        {
+            { IsComplete: true } => _LF("All of it: {0}", About(preview.Total)),
+            { Total.Ticks: > 0 } => _LF("At least {0}. Goals without a time haven't been measured on this computer yet.", About(preview.Total)),
+            _ => _L("The times show up once these goals have run on this computer."),
+        }, QstTheme.Accent);
+    }
+
+    private static string About(TimeSpan time) => time.TotalMinutes < 90
+        ? _LF("about {0} min", Math.Max(1, (int)Math.Round(time.TotalMinutes)))
+        : _LF("about {0} h", (int)Math.Round(time.TotalHours));
+
     private void DrawNightCheck()
     {
         if (_planner.IsRunning || _configuration.Plan.Goals.Count == 0 || _nightCheck.Warnings is not { } warnings)
@@ -713,6 +757,13 @@ internal sealed class PlanWindow : LWindow
         if (Genesis.Widgets.NumberRow(_L("Hand in gear below free bag slots"), ref below, 0, 100,
                 help: _L("Takes dungeon gear to your Grand Company for seals. Needs AutoRetainer, which decides what is handed in: check its list of protected items first. From rank Sergeant Second Class. Quest runs without a plan do this too, before picking up the next quest. 0 means never.")))
             Set(() => plan.DeliverGearBelow = below);
+
+        int sellBelow = plan.SellJunkBelow;
+        if (Genesis.Widgets.NumberRow(_L("Sell junk below free bag slots"), ref sellBelow, 0, 100,
+                help: _L("Goes to a vendor and lets JunkAway sell by the rules you set there. Turn off JunkAway's practice mode and its question before selling first, and sell once by hand to see what it takes. Also between quests. 0: never.")))
+            Set(() => plan.SellJunkBelow = sellBelow);
+        if (plan.SellJunkBelow > 0 && !_junkAway.SellsAlone)
+            Genesis.Widgets.TextWrapped(_L("JunkAway can't sell by itself yet: it isn't loaded, still practices, or asks before selling."), QstTheme.Amber);
 
         Genesis.Widgets.ComboRow(_L("Food"), plan.FoodId == 0 ? _L("Don't eat") : Svc.Data.ItemName(plan.FoodId), () =>
         {

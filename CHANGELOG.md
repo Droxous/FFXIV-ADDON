@@ -1,1 +1,11 @@
-- Feature: Tireless accepts Tireless Duty in place of AutoDuty: in the plan, in the check before a night run, and for building dungeon maps ahead. You can install it on the Plugins page. Uninstall AutoDuty to use it, because Tireless Duty stays out of the way while AutoDuty is installed. The Hall of the Novice is left out with it for now, and some messages still say AutoDuty. Not tested in the game yet.
+- Feature: Test page (/tireless test, or the button in the run log). It tries everything a plan can do, one thing at a time, and shows what worked. The results are in the problem report.
+- Feature: Show me. When a quest step fails, press Show me and do the step yourself once. Tireless remembers the way you went and whom you talked to, and does it like that next time.
+- Feature: Better gear, a new goal for plans. It gets a job to the item level you pick through job quests, vendors, company seals, tomestones, crafting and dungeons with NPCs.
+- Feature: The plan window shows what a plan is going to do before you start it, and about how long it takes.
+- Feature: The Plugins page shows all Tireless plugins in one place: versions, updates, what gets in their way, and one problem report for all of them.
+- Feature: JunkAway can sell what you don't need when your bags fill up. Off at first; it's in the plan's options.
+- Feature: Tireless Duty can queue with real players for quest duties that need a group. Off at first; allow it in the settings of both plugins.
+- Changed: Things that are close to each other are done together. Side quests start with the nearest one, other goals finish what they can do in a zone first, and items for the next quests are bought while their vendor is right there.
+- Changed: Shorter pauses when the game answers fast. After a fight or a problem the full pauses come back for a while. You can turn this off on the Overnight page.
+- Changed: Tireless uses Tireless Duty's own calls, so its reasons are shown when a duty doesn't start, and the Hall of the Novice works with it.
+- None of this has been tested in the game yet.

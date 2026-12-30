@@ -30,6 +30,29 @@ internal static class DalamudLog
         return Filter(Lines(reader), plugins, helpers, problemsOnly);
     }
 
+    // The last warnings and errors of each plugin, without reading a big file from the start.
+    internal static List<string> ReadProblems(string path, IReadOnlyCollection<string> plugins, int each)
+    {
+        using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (stream.Length > TailLength)
+            stream.Seek(-TailLength, SeekOrigin.End);
+        using StreamReader reader = new(stream, Encoding.UTF8);
+        return LastProblems(Lines(reader), plugins, each);
+    }
+
+    internal static List<string> LastProblems(IEnumerable<string> lines, IReadOnlyCollection<string> plugins, int each)
+    {
+        List<(string Plugin, string Line)> found = [];
+        foreach (string line in lines)
+            if (Header.IsMatch(line) && Problem(line) && !Noise.Any(x => line.Contains(x, StringComparison.Ordinal)) &&
+                plugins.FirstOrDefault(x => Tagged(line, [x])) is { } plugin)
+                found.Add((plugin, line));
+        // Many are the same again and again.
+        return [.. found.GroupBy(x => x.Plugin).SelectMany(x => x.Reverse().DistinctBy(y => y.Line[(y.Line.IndexOf(']', StringComparison.Ordinal) + 1)..]).Take(each).Reverse()).Select(x => x.Line)];
+    }
+
+    private const long TailLength = 3 * 1024 * 1024;
+
     private static IEnumerable<string> Lines(StreamReader reader)
     {
         while (reader.ReadLine() is { } line)

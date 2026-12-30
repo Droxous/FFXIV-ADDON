@@ -125,7 +125,7 @@ internal sealed class StoryCatchUp(
     }
 
     // The gear from class quests comes in coffers, which stay closed otherwise.
-    private List<ITask> Coffers(IQuestInfo quest)
+    internal List<ITask> Coffers()
     {
         ulong character = CharacterRun.CurrentId ?? 0;
         List<uint> coffers = [.. questCatalog.GetKnownClassJobQuests(CurrentJob).SelectMany(x => x.ItemRewards)
@@ -137,15 +137,15 @@ internal sealed class StoryCatchUp(
 
         foreach (uint coffer in coffers)
             _openedAt[(character, coffer)] = DateTime.Now;
-        return [new MountStep.UnmountTask(), .. coffers.Select(x => new UseItem.UseOnSelf(quest.QuestId, x, [])),
-            new WaitAtEnd.WaitDelay(), new EquipRecommended.EquipTask(), new Replan()];
+        return [new MountStep.UnmountTask(), .. coffers.Select(x => new UseItem.UseOnSelf(null, x, [])),
+            new WaitAtEnd.WaitDelay(), new EquipRecommended.EquipTask()];
     }
 
     public List<ITask>? GearUp(IQuestInfo quest, TerritoryData.CfcData duty, int playerLevel, short itemLevel)
     {
         string reason = _LF("'{0}' needs item level {1} (you have {2})", duty.Name, duty.RequiredItemLevel, itemLevel);
-        if (Coffers(quest) is { Count: > 0 } coffers)
-            return coffers;
+        if (Coffers() is { Count: > 0 } coffers)
+            return [.. coffers, new Replan()];
         if (ClassQuestFirst(quest, reason) is { } classQuest)
             return classQuest;
 

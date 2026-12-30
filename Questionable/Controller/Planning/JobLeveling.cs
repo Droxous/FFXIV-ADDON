@@ -18,6 +18,7 @@ internal sealed class JobLeveling(
     ZoneEntry zoneEntry,
     DutyCounter duties,
     OceanBoat boat,
+    WorkTimes times,
     IDataManager dataManager,
     Configuration configuration,
     RunLog runLog,
@@ -170,11 +171,11 @@ internal sealed class JobLeveling(
 
         int level = LevelOf(job);
         if (IsGatherer(job))
-            return CreateGathering(job, level);
+            return CreateGathering(job, level) is { } gathering ? Timed(job, level, gathering) : null;
         if (job.IsCrafter())
-            return CreateCrafting(job, level);
+            return CreateCrafting(job, level) is { } crafting ? Timed(job, level, crafting) : null;
         if (job == Job.FSH)
-            return OceanBoat.CreateRound([new EquipRecommended.EquipTask()]);
+            return OceanBoat.CreateRound([new EquipRecommended.EquipTask()]) is { } trip ? Timed(job, level, trip) : null;
 
         (EWay way, TerritoryData.CfcData? dungeon, double? dungeonRate, double? fateRate) = PickWay(job, level);
         if (way != _told && dungeonRate is { } inDungeons && fateRate is { } inFates)
@@ -213,12 +214,28 @@ internal sealed class JobLeveling(
     {
         long before = Xp(job);
         DateTime from = DateTime.Now;
-        return round with
+        return Timed(job, level, round with
         {
             Ended = ok =>
             {
                 round.Ended?.Invoke(ok);
                 _rates.Note(RateKey(job, way), level, Xp(job) - before, DateTime.Now - from);
+            },
+        });
+    }
+
+    // How long a whole level takes, from the share of one that the round brought.
+    private GoalRound Timed(Job job, int level, GoalRound round)
+    {
+        long before = Xp(job);
+        DateTime from = DateTime.Now;
+        return round with
+        {
+            Ended = ok =>
+            {
+                round.Ended?.Invoke(ok);
+                if (dataManager.GetExcelSheet<Lumina.Excel.Sheets.ParamGrow>().GetRowOrDefault((uint)level) is { ExpToNext: > 0 } grow)
+                    times.Note(WorkTimes.LevelOf(job), Math.Max(0, Xp(job) - before) / (double)grow.ExpToNext, DateTime.Now - from);
             },
         };
     }

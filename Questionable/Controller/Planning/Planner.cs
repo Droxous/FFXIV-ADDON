@@ -48,6 +48,8 @@ internal sealed class Planner : IDisposable
     private readonly GroupDuty _groupDuty;
     private readonly RunLog _runLog;
     private readonly TrackRecord _trackRecord;
+    private readonly WorkTimes _times;
+    private readonly TestBook _tests;
     private readonly RunSummary _summary;
     private readonly GameFunctions _gameFunctions;
     private readonly Configuration _configuration;
@@ -73,6 +75,7 @@ internal sealed class Planner : IDisposable
     private DateTime _nextProof;
     private DateTime _roundSince;
     private DateTime _roundStart;
+    private DateTime _questSince;
     private DateTime _nextTry;
     private DateTime _nextWay;
     private DateTime? _waySince;
@@ -87,7 +90,7 @@ internal sealed class Planner : IDisposable
     private bool _offered;
 
     public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, PlanSave save, ClassJobUtils classJobUtils,
-        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, RunLog runLog, TrackRecord trackRecord, GameFunctions gameFunctions, Configuration configuration,
+        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, RunLog runLog, TrackRecord trackRecord, WorkTimes times, TestBook tests, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
@@ -102,6 +105,8 @@ internal sealed class Planner : IDisposable
         _groupDuty = groupDuty;
         _runLog = runLog;
         _trackRecord = trackRecord;
+        _times = times;
+        _tests = tests;
         _gameFunctions = gameFunctions;
         _configuration = configuration;
         _clientState = clientState;
@@ -121,8 +126,10 @@ internal sealed class Planner : IDisposable
     }
 
     private bool _stoppedByPlayer;
+    private bool _isTest;
 
     public bool IsRunning => _phase != EPhase.Idle;
+    public bool IsTesting => IsRunning && _isTest;
     public PlanProgress? Progress { get; private set; }
     public IEnumerable<EGoal> Kinds => _runners.Keys.Order();
     public Entry? Current => IsRunning ? _entry : null;
@@ -149,6 +156,19 @@ internal sealed class Planner : IDisposable
         {
             _logger.LogWarning(e, "Couldn't check {Goal}", goal.Kind);
             return GoalCheck.Blocked(e.Message);
+        }
+    }
+
+    internal GoalOutlook? Look(Configuration.PlanGoal goal)
+    {
+        try
+        {
+            return _runners.TryGetValue(goal.Kind, out IGoalRunner? runner) ? runner.Look(goal) : null;
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Couldn't look ahead at {Goal}", goal.Kind);
+            return null;
         }
     }
 
@@ -187,8 +207,10 @@ internal sealed class Planner : IDisposable
         }
     }
 
-    public bool CanStart => !IsRunning && _clientState.IsLoggedIn && !_questController.IsRunning &&
-                            _questController.AutomationType == EAutomationType.Manual && _configuration.Plan.Goals.Any(x => x.Enabled);
+    public bool CanStart => CanTest && _configuration.Plan.Goals.Any(x => x.Enabled);
+
+    public bool CanTest => !IsRunning && _clientState.IsLoggedIn && !_questController.IsRunning &&
+                           _questController.AutomationType == EAutomationType.Manual;
 
     // Whether the last plan of this character can go on where it stopped.
     public bool CanContinue => CanStart && _save.For(CharacterRun.CurrentId, DateTime.Now) != null;
@@ -209,6 +231,16 @@ internal sealed class Planner : IDisposable
         return false;
     }
 
+    // Tries each of these once. The player's own plan, its progress and what comes after it are left alone.
+    public bool StartTest(IReadOnlyList<Configuration.PlanGoal> goals)
+    {
+        if (!CanTest || goals.Count == 0)
+            return false;
+
+        Begin(goals, save: null, isTest: true);
+        return true;
+    }
+
     private bool Start(PlanSave.State? save)
     {
         if (!CanStart)
@@ -219,13 +251,20 @@ internal sealed class Planner : IDisposable
             return false;
         }
 
+        Begin(_configuration.Plan.Goals, save, isTest: false);
+        return true;
+    }
+
+    private void Begin(IReadOnlyList<Configuration.PlanGoal> goals, PlanSave.State? save, bool isTest)
+    {
+        _isTest = isTest;
         _stoppedByPlayer = false;
         _stopPolicy.CancelEnding();
         _runKeeper.Forget();
         _leveling.Begin(save == null ? null : (Job)save.StartJob);
         foreach (IGoalRunner runner in _runners.Values)
             runner.Begin();
-        Progress = new(_configuration.Plan.Goals);
+        Progress = new(goals);
         if (save != null)
             PlanSave.Restore(Progress, save.Items);
         _character = CharacterRun.CurrentId;
@@ -241,10 +280,9 @@ internal sealed class Planner : IDisposable
         _startedAt = _lastUpdate - (save?.Ran ?? TimeSpan.Zero);
         _nextTry = DateTime.MinValue;
         _phase = EPhase.Choosing;
-        _runLog.Add(ERunEvent.Started, save == null
+        _runLog.Add(ERunEvent.Started, isTest ? _LF("Testing {0} features", Progress.Entries.Count) : save == null
             ? _LF("Plan started with {0} goals", Progress.Entries.Count)
             : _LF("Plan goes on, {0} of {1} goals are already done", Progress.Entries.Count(x => x.Finished), Progress.Entries.Count));
-        return true;
     }
 
     public void Cancel()
@@ -253,7 +291,7 @@ internal sealed class Planner : IDisposable
             return;
 
         bool working = _phase is EPhase.Tasks or EPhase.Quests;
-        _stoppedByPlayer = true;
+        _stoppedByPlayer = !_isTest;
         End(_L("Plan stopped by you"), ERunEvent.Stopped);
         if (working)
             _questController.StopFromUi("Plan cancelled");
@@ -280,7 +318,7 @@ internal sealed class Planner : IDisposable
 
     private void Save(bool interrupted)
     {
-        if (Progress != null && _character is { } character)
+        if (!_isTest && Progress != null && _character is { } character)
             _save.Write(new(character, DateTime.Now, DateTime.Now - _startedAt, (uint)(_leveling.StartJob ?? Job.ADV), _storyLevel, interrupted, PlanSave.Read(Progress)));
     }
 
@@ -320,7 +358,7 @@ internal sealed class Planner : IDisposable
 
         if (e.ByPlayer)
         {
-            _stoppedByPlayer = true;
+            _stoppedByPlayer = !_isTest;
             End(_L("Plan stopped by you"), ERunEvent.Stopped);
             // Also ends a character list, which doesn't hear about it from a round's tasks.
             _stopPolicy.Apply(QuestStopPolicy.UiStopReason, wasAutomatic: true);
@@ -336,6 +374,8 @@ internal sealed class Planner : IDisposable
             return;
 
         Progress!.Succeeded(entry, 1);
+        _times.Note(WorkTimes.Quest, 1, DateTime.Now - _questSince);
+        _questSince = DateTime.Now;
         // The controller looks at this right after the event.
         if (entry.Goal.Count > 0 && entry.Count >= entry.Goal.Count - 1)
             _questController.StopAfterCurrentQuest = true;
@@ -451,9 +491,9 @@ internal sealed class Planner : IDisposable
 
         if (Progress.Next(now) is not { } entry)
         {
-            if (!_configuration.Plan.Loop && (Progress.AllFinished || Progress.IsStuck))
+            if (!Loops && (Progress.AllFinished || Progress.IsStuck))
             {
-                Finish(Progress.IsStuck ? _L("Plan done, except for goals that can't be done right now") : _L("Plan done"), finished: true);
+                Finish(_isTest ? _L("Test done. The results are on the test page.") : Progress.IsStuck ? _L("Plan done, except for goals that can't be done right now") : _L("Plan done"), finished: true);
                 return;
             }
 
@@ -506,6 +546,9 @@ internal sealed class Planner : IDisposable
             case GoalCheck.EState.Done:
                 Done(entry, check.Note, check.Until);
                 return;
+            case GoalCheck.EState.Blocked when _isTest:
+                Conclude(entry, ETestResult.NotNow, check.Note);
+                return;
             case GoalCheck.EState.Blocked when check is { IsWait: true, Until: { } until }:
                 PlanProgress.Wait(entry, until, check.Note);
                 _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), check.Note ?? ""));
@@ -518,7 +561,7 @@ internal sealed class Planner : IDisposable
         }
 
         GoalRound? round = _levelingForStory ? _leveling.CreateRound(StoryJob) : runner.CreateRound(entry.Goal);
-        if (round is { CanYield: true } && OtherHere(entry, now) is { } other)
+        if (!_isTest && round is { CanYield: true } && OtherHere(entry, now) is { } other)
         {
             _logger.LogInformation("'{Label}' can wait, {Goal} has something to do here", round.Label, other.Goal.Kind);
             _levelingForStory = false;
@@ -611,7 +654,7 @@ internal sealed class Planner : IDisposable
         _roundReached = false;
         _proofBy = null;
         _notes.Clear();
-        _roundSince = _roundStart = DateTime.Now;
+        _roundSince = _roundStart = _questSince = DateTime.Now;
         _idle.Reset();
         _logger.LogInformation("Plan round for {Goal}: {Label}", entry.Goal.Kind, round.Label);
         if (round.StartRun is { } startRun)
@@ -690,6 +733,7 @@ internal sealed class Planner : IDisposable
         if (round.IsExtra)
         {
             round.Ended?.Invoke(ok);
+            _tests.NoteExtra(round.Label, ok ? null : missing ?? _stop?.Detail ?? _stop?.Reason ?? _L("It was cut short, or you were defeated"), now);
             if (!ok)
                 _runLog.Add(ERunEvent.Problem, _LF("{0}: {1}", round.Label, missing ?? _stop?.Detail ?? _stop?.Reason ?? _L("It didn't work, carrying on")));
             Next(now + Settle);
@@ -697,6 +741,8 @@ internal sealed class Planner : IDisposable
         }
 
         round.Ended?.Invoke(ok);
+        if (!_levelingForStory)
+            _times.Note(WorkTimes.RoundOf(_entry!.Goal), ok ? round.Count() : 0, now - _roundStart);
         if (!ok)
         {
             Fail(_entry!, missing != null ? _LF("{0}: {1}", round.Label, missing) : _stop?.Detail ?? _stop?.Reason ?? _L("It was cut short, or you were defeated"));
@@ -707,11 +753,32 @@ internal sealed class Planner : IDisposable
         Progress!.Succeeded(_entry!, _levelingForStory ? 0 : count, proven: !round.IsStep && (round.Proof != null || count > 0));
         if (!round.IsStep && (round.Proof != null || count > 0))
             _trackRecord.Note(_entry!.Goal.Kind, problem: null, now);
-        Next(now + Settle);
+        if (_isTest && !round.IsStep && !_levelingForStory)
+            Conclude(_entry!, ETestResult.Worked, round.Label);
+        else
+            Next(now + Settle);
     }
 
+    // A test tries each goal only once.
+    private void Conclude(Entry entry, ETestResult result, string? note)
+    {
+        _tests.Note(entry.Goal.Kind, result, note, DateTime.Now);
+        _runLog.Add(result == ETestResult.Failed ? ERunEvent.Problem : result == ETestResult.Worked ? ERunEvent.Done : ERunEvent.Skipped,
+            _LF("{0}: {1}", GoalNames.Of(entry.Goal), note ?? _L("Done")));
+        PlanProgress.Finish(entry, note);
+        Progress!.NoteWork();
+        _runKeeper.Forget();
+        Next(DateTime.Now + Settle);
+    }
+
+    // Ran: it was at work, so the end of a time limit without anything to show for it is a failure.
+    internal static ETestResult ResultOf(int count, bool ran, bool outOfTime) =>
+        count > 0 || ran && !outOfTime ? ETestResult.Worked : outOfTime ? ETestResult.Failed : ETestResult.NotNow;
+
+    private bool Loops => _configuration.Plan.Loop && !_isTest;
+
     // How long ago the whole plan should have ended.
-    private TimeSpan PlanOvertime(DateTime now) => _configuration.Plan.StopAfterHours is > 0 and var hours
+    private TimeSpan PlanOvertime(DateTime now) => !_isTest && _configuration.Plan.StopAfterHours is > 0 and var hours
         ? now - _startedAt - TimeSpan.FromHours(hours)
         : TimeSpan.Zero;
 
@@ -742,6 +809,8 @@ internal sealed class Planner : IDisposable
 
         if (_runKeeper.AwaitsDuty && PlanOvertime(now) > TimeSpan.Zero)
             _runKeeper.Forget();
+        if (_isTest && entry.IsLimitReached)
+            _runKeeper.Forget();
         if (_runKeeper.IsWaiting)
             return;
 
@@ -762,13 +831,17 @@ internal sealed class Planner : IDisposable
             }
 
             _round.Ended?.Invoke(ok);
+            _times.Note(WorkTimes.RoundOf(entry.Goal), ok ? _round.Count() : 0, now - _roundStart);
             if (ok)
             {
                 Progress!.Succeeded(entry, _round.Count());
                 _trackRecord.Note(entry.Goal.Kind, problem: null, now);
-                Next(now + Settle);
+                if (_isTest)
+                    Conclude(entry, ETestResult.Worked, _round.Label);
+                else
+                    Next(now + Settle);
             }
-            else if (_round.IsTrial)
+            else if (_round.IsTrial && !_isTest)
                 // The run log already says what was wrong with the route.
                 Next(now + Settle);
             else
@@ -784,7 +857,7 @@ internal sealed class Planner : IDisposable
             Done(entry, _L("Done for today"), GameResets.DailyLocal);
         else if (_stopPolicy.NeededLevel is { } level && stop.Reason is QuestController.LevelTooHighReason or QuestController.NoQuestReason)
             StoryNeedsLevel(entry, level);
-        else if (stop.Reason == QuestController.NoQuestReason && SetAsideQuests.Failed.Count > 0)
+        else if (stop.Reason == QuestController.NoQuestReason && SetAsideQuests.Failed.Count > 0 && !_isTest)
         {
             PlanProgress.Hold(entry, now + SkippedQuestsWait, _LF("{0} quests failed and get another try later", SetAsideQuests.Failed.Count));
             _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
@@ -804,7 +877,7 @@ internal sealed class Planner : IDisposable
     private void StoryNeedsLevel(Entry entry, int level)
     {
         _stopPolicy.NeededLevel = null;
-        if (!_configuration.Plan.LevelForStory)
+        if (!_configuration.Plan.LevelForStory || _isTest)
         {
             Done(entry, _LF("The next quest needs level {0}", level), until: null);
             return;
@@ -833,22 +906,39 @@ internal sealed class Planner : IDisposable
 
     private void Done(Entry entry, string? note, DateTime? until)
     {
+        if (_isTest)
+        {
+            bool outOfTime = entry.Goal.Minutes > 0 && entry.Worked >= TimeSpan.FromMinutes(entry.Goal.Minutes);
+            Conclude(entry, ResultOf(entry.Count, ran: _phase == EPhase.Quests && entry.Goal.Kind == EGoal.Dailies, outOfTime),
+                outOfTime && entry.Count == 0 ? _L("It took too long") : note);
+            return;
+        }
+
         _runLog.Add(ERunEvent.Done, _LF("{0}: {1}", GoalNames.Of(entry.Goal), note ?? _L("Done")));
         // Without a repeat a goal that comes back tomorrow would keep the plan from ending.
         // Done for today isn't a failure either, and may be the last thing for hours.
-        if (_phase == EPhase.Quests || until != null && _configuration.Plan.Loop)
+        if (_phase == EPhase.Quests || until != null && Loops)
             Progress!.NoteWork();
-        if (until is { } at && _configuration.Plan.Loop)
+        if (until is { } at && Loops)
             PlanProgress.FinishUntil(entry, at, note);
         else
             PlanProgress.Finish(entry, note);
         if (entry.Count > 0)
             Progress!.Unblock();
+        if (entry is { Count: > 0, IsLimitReached: false })
+            _times.Note(WorkTimes.WholeOf(entry.Goal), 1, entry.Worked);
         Next(DateTime.Now + Settle);
     }
 
     private void Fail(Entry entry, string reason)
     {
+        if (_isTest)
+        {
+            _logger.LogWarning("Test of {Goal} failed: {Reason}", entry.Goal.Kind, reason);
+            Conclude(entry, ETestResult.Failed, reason);
+            return;
+        }
+
         bool held = Progress!.Failed(entry, DateTime.Now, reason, holdNow: _stop?.Reason == TooLong);
         _logger.LogWarning("Plan goal {Goal} failed: {Reason}", entry.Goal.Kind, reason);
         _trackRecord.Note(entry.Goal.Kind, reason, DateTime.Now);
@@ -872,6 +962,9 @@ internal sealed class Planner : IDisposable
     private void Finish(string text, bool finished)
     {
         End(text, finished ? ERunEvent.Done : ERunEvent.Stopped);
+        // What the player wants done after a run isn't meant for tests.
+        if (_isTest)
+            return;
         if (finished)
             _save.Clear();
         _stopPolicy.Apply(text, wasAutomatic: true, finished);

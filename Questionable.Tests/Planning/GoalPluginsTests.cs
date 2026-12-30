@@ -39,6 +39,9 @@ public sealed class GoalPluginsTests
         configuration.Plan.Goals[0].Enabled = true;
         configuration.Recovery.LogBackIn = true;
         Assert.Equal(["Knightshopper", "Lifestream"], GoalPlugins.For(configuration, Job.WHM).Order());
+
+        configuration.Plan.SellJunkBelow = 20;
+        Assert.Contains("JunkAway", GoalPlugins.For(configuration, Job.WHM));
     }
 
     // The setup can only offer plugins that it lists.
