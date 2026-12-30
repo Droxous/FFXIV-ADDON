@@ -28,6 +28,23 @@ public sealed class AutoDutyStateTests
         return state.Status;
     }
 
+    [Theory]
+    [InlineData(false, 9, false)]
+    [InlineData(false, 11, true)]
+    [InlineData(true, 11, false)]
+    public void RunAfterLeaving_IsLeftBehind(bool goesBackIn, int minutes, bool expected)
+    {
+        var clock = new TestClock();
+        var state = new AutoDutyState(clock);
+        state.BeginRequest(Exercise);
+        state.MarkRunRequested();
+        state.Observe(false, InDuty);
+        state.Observe(false, Outside);
+        clock.Advance(TimeSpan.FromMinutes(minutes));
+        state.Observe(false, goesBackIn ? InDuty : Outside);
+        Assert.Equal(expected, state.IsLeftBehind);
+    }
+
     [Fact]
     public void NoviceExit_CountsAsDone() =>
         Assert.Equal(ExternalOperationStatus.Succeeded, RunAndLeave(exitIsDone: true));

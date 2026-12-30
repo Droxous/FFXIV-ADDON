@@ -65,7 +65,7 @@ internal sealed class BuyGoal(
 
         return new(_LF("Buying {0}x {1}", wanted, dataManager.ItemName(goal.ItemId)))
         {
-            Tasks = [new Purchase.BuyTask(goal.ItemId, owned + wanted, Currency: offer.Knightshopper)],
+            Tasks = [new Purchase.BuyTask(goal.ItemId, owned + wanted, Currency: offer.Knightshopper) { Exact = true }],
             Proof = GoalRound.Gained(goal.ItemId, owned),
             Count = () => Inventory.Count(goal.ItemId) > owned ? 1 : 0,
         };

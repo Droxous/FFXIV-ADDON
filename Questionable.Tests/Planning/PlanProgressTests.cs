@@ -157,6 +157,16 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void DoneForToday_ComesBack()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Fates });
+        plan.Failed(plan.Entries[0], Now, "x", holdNow: true);
+        Assert.False(plan.ComesBack);
+        PlanProgress.FinishUntil(plan.Entries[1], Now.AddHours(20), "x");
+        Assert.True(plan.ComesBack);
+    }
+
+    [Fact]
     public void Success_ClearsFailures()
     {
         PlanProgress plan = Create(new PlanGoal());

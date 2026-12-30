@@ -96,10 +96,11 @@ internal sealed class QuestStarter(
             chatGui.Print(hint.Text, CommandHandler.MessageTag, CommandHandler.TagColor);
     }
 
-    public void Start(string label)
+    // False: something is in the way right now.
+    public bool Start(string label)
     {
         if (!CanStartQuest(label))
-            return;
+            return false;
 
         using IDisposable? scope = logger.BeginScope($"Q/{label}");
         RedeemRewardItems.ResetAttemptedItems();
@@ -114,11 +115,12 @@ internal sealed class QuestStarter(
             chatGui.Print(_LF("This character is already at the stop quest '{0}', moving on.", reached.Name),
                 CommandHandler.MessageTag, CommandHandler.TagColor);
             questController.StopFinished($"Stop quest [{reached.Id}] already reached");
-            return;
+            return true;
         }
 
         Started?.Invoke(this, EventArgs.Empty);
         questController.ExecuteNextStep();
+        return true;
     }
 
     public bool ResumesSingle => questController.NextInChain != null ||

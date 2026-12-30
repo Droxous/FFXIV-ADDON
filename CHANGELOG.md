@@ -1,3 +1,14 @@
-- Fix: Dungeons start through Tireless Duty again. Since 17.34 it stopped with "Update Tireless Duty: it doesn't support DutyConfig.OnlyExitWhenDutyDone".
-- Fix: When a dungeon can't be set up, it no longer asks you to confirm that Tireless Duty is stopped. Nothing was started, so the plan goes on.
+- Fix: Work in the window of an NPC goes on while that window is open. Before, Grand Company missions, promotions, trading collectables and the Wondrous Tails journal stood still as soon as the window opened, and failed after a while.
+- Fix: A plan goes on when an update or a reload of Tireless Navigation cancels a walk. Before, it ended as "Plan stopped by you".
+- Fix: When Artisan ends early, your character gets up from crafting, so the plan goes on. Stopping a crafting round stops Artisan too.
+- Fix: A helper plugin that is unloaded in the middle of its work no longer holds up the run.
+- Fix: Fishing for a quest ends after 40 minutes without a catch, and Artisan is no longer waited for without end.
+- Fix: A dungeon plugin that still runs 10 minutes after the dungeon is stopped. A new dungeon gets the time to build its map.
+- Fix: Leaves a duty when the quest is already further and nothing happens in there.
+- Fix: A plan that starts over no longer ends because of one goal that fails, while others go on tomorrow.
+- Fix: "Log in again" works for a single quest too.
+- Fix: A reward over a currency cap sets that quest aside instead of ending the run.
+- Fix: Buying items for a plan only pays with the kind of currency you picked.
+- Fix: A duty with other players that couldn't be queued for is tried again after an hour.
+- Fix: Goes on after AutoRetainer's pass even when something is in the way at first.
 - Not tested in the game yet.

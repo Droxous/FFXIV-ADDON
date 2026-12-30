@@ -24,6 +24,7 @@ internal sealed class RetainerPass : IDisposable
     private static readonly TimeSpan TurnOnTime = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RetryTime = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan StartAgain = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ReturnAgain = TimeSpan.FromMinutes(2);
     private DateTime _returnUntil;
@@ -281,9 +282,15 @@ internal sealed class RetainerPass : IDisposable
                     return;
 
                 // Another plugin's quest start on an alt replaces the next quest.
-                _questController.SetNextQuest(_nextQuest);
+                Quest? next = _nextQuest;
+                _questController.SetNextQuest(next);
                 End();
-                _questStarter.Start("AutoRetainer");
+                if (!_questStarter.Start("AutoRetainer"))
+                {
+                    (State, _home, _nextQuest) = (EState.Starting, home, next);
+                    _nextTry = now + StartAgain;
+                }
+
                 break;
         }
     }

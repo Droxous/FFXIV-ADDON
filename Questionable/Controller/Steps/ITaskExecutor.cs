@@ -25,6 +25,12 @@ internal interface ITaskExecutor
         IEnumerable<ITask> CreateExtraTasks();
     }
 
+    // Works in windows that the game counts as being busy, so it goes on while they are open.
+    internal interface IWindowWorker : ITaskExecutor
+    {
+        bool WorksInWindow => true;
+    }
+
     internal interface IDebugStateProvider : ITaskExecutor
     {
         string? GetDebugState();

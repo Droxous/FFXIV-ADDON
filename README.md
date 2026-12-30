@@ -160,6 +160,9 @@ These parts depend on things that can only be checked in the game:
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
 - **Grand Company missions** and **collectables:** handing them in.
+- **Working in the windows of NPCs:** whether missions, promotions, collectables, the Wondrous Tails journal and FATEs that want items go on while a window is open.
+- **Going on after a helper plugin fails:** getting up from crafting when Artisan ends early, and going on when a plugin is unloaded in the middle of its work.
+- **Rewards over a currency cap:** closing the reward window and setting the quest aside.
 - **Sightseeing log:** reaching every spot, and whether the first log opens fully by itself after its first 20 spots.
 - **Gear:** moving better pieces from the bags to the Armoury Chest, and saving better gear into the gear set. The same goes for making room when the bags are full.
 - **Quest objects that were used already:** going on to the next one instead of waiting.

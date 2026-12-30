@@ -4,7 +4,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace Questionable.Controller.Steps.Activities;
 
 // Talks to the NPC the player stands in front of, picks a menu entry and works in the window behind it.
-internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, ICondition condition) : TaskExecutor<T>, ITaskExecutor.IStoppable
+internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, ICondition condition) : TaskExecutor<T>, ITaskExecutor.IStoppable, ITaskExecutor.IWindowWorker
     where T : class, ITask
 {
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(30);
@@ -74,7 +74,7 @@ internal abstract unsafe class NpcTalk<T>(GameFunctions gameFunctions, IConditio
             return ETaskResult.StillRunning;
         }
 
-        if (condition[ConditionFlag.OccupiedInEvent] || condition[ConditionFlag.OccupiedInQuestEvent])
+        if (gameFunctions.IsOccupied())
             return ETaskResult.StillRunning;
 
         if (Finished)

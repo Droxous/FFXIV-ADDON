@@ -60,6 +60,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
 
     public override string InternalName => PluginName;
     public override bool IsReady() => GetBusy() != null;
+    public override bool IsLoaded() => base.IsLoaded() || UsesTirelessShopper;
 
     public async Task<uint?> FindVendor(int currency, uint itemId)
     {
@@ -238,7 +239,7 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
     }
 
     public void ObserveIdle()
-        => _operation.ObserveIdle(IsReady() ? GetBusy() : null);
+        => _operation.ObserveIdle(BusyOrGone(GetBusy()));
 
     public bool? GetBusy()
     {

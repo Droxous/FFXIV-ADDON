@@ -44,7 +44,7 @@ internal static class FateStep
         GameFunctions gameFunctions,
         ChatFunctions chat,
         FateHunt hunt,
-        ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable, ITaskExecutor.IDebugStateProvider, IWalkFailureAware
+        ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable, ITaskExecutor.IWindowWorker, ITaskExecutor.IDebugStateProvider, IWalkFailureAware
     {
         private const int MaxWalkFailures = 4;
         private const int MaxTalks = 12;
@@ -93,6 +93,9 @@ internal static class FateStep
             _badPickups.Clear();
             return true;
         }
+
+        // Somebody who takes items talks first, and that has to be clicked away.
+        public bool WorksInWindow => _work == EFateWork.HandIn && condition.Any(ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent);
 
         public override ETaskResult Update()
         {

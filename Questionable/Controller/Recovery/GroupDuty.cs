@@ -9,6 +9,8 @@ internal sealed class GroupDuty(TerritoryData territoryData, QuestFunctions ques
 {
     // Going in again and again would bother other players.
     private readonly HashSet<uint> _failed = [];
+    private static readonly TimeSpan RefusedFor = TimeSpan.FromHours(1);
+    private readonly Dictionary<uint, DateTime> _refused = [];
     private readonly Dictionary<ElementId, (byte Sequence, TerritoryData.CfcData Duty)> _duties = [];
 
     public void Add(ElementId quest, byte sequence, uint cfcId)
@@ -18,9 +20,14 @@ internal sealed class GroupDuty(TerritoryData territoryData, QuestFunctions ques
     }
 
     // Only when the player allowed it. Whoever leaves a duty early or loses it there gets it back to do by hand.
-    public bool MayQueue(uint cfcId) => configuration.Duties.QueueWithPlayers && autoDuty.TakesPlayers && !_failed.Contains(cfcId);
+    public bool MayQueue(uint cfcId) => configuration.Duties.QueueWithPlayers && autoDuty.TakesPlayers && !_failed.Contains(cfcId) && !IsRefused(cfcId);
 
     public void Failed(uint cfcId) => _failed.Add(cfcId);
+
+    // It never got in, which can work later.
+    public void Refused(uint cfcId) => _refused[cfcId] = DateTime.Now + RefusedFor;
+
+    internal bool IsRefused(uint cfcId) => _refused.TryGetValue(cfcId, out DateTime until) && DateTime.Now < until;
 
     // The name of a duty that a quest still waits for.
     public string? Waiting => _duties

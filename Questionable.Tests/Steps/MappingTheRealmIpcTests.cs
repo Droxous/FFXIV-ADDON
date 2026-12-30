@@ -79,6 +79,8 @@ public sealed class MappingTheRealmIpcTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => route);
 
         Assert.Equal(MappingTheRealmIpc.UnknownLocation, MappingTheRealmIpc.FailureCode(route.Exception));
+        InvalidOperationException caused = new("no location", new InvalidDataException("cause")) { Data = { ["MappingTheRealm.Code"] = "UnknownLocation" } };
+        Assert.Equal(MappingTheRealmIpc.UnknownLocation, MappingTheRealmIpc.FailureCode(new AggregateException(caused)));
         Assert.Null(MappingTheRealmIpc.FailureCode(new InvalidOperationException("other")));
         Assert.Null(MappingTheRealmIpc.FailureCode(null));
     }

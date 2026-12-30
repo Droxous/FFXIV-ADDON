@@ -206,12 +206,15 @@ internal static class Duty
                 return ETaskResult.StillRunning;
 
             bool completed = operation.Status == ExternalOperationStatus.Succeeded;
+            bool entered = operation.EnteredDuty;
             LocalText message = operation.Text;
             operation.TryClearFinished(_operationId);
             if (!completed)
             {
-                if (Task.Mode == Mode.Players)
+                if (Task.Mode == Mode.Players && entered)
                     groupDuty?.Failed(Task.CfcId);
+                else if (Task.Mode == Mode.Players)
+                    groupDuty?.Refused(Task.CfcId);
                 throw new TaskException(autoDuty.StopReason is { Length: > 0 } reason ? _LE("{0}: {1}", message, reason) : message);
             }
 
@@ -248,7 +251,7 @@ internal static class Duty
                 return true;
 
             // The next try leaves it to the player.
-            groupDuty?.Failed(Task.CfcId);
+            groupDuty?.Refused(Task.CfcId);
             throw new TaskException(_LE("{0} can't queue for this duty: {1}", Brand.Duty, problem));
         }
 

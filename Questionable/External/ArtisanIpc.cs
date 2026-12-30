@@ -150,6 +150,7 @@ internal sealed class ArtisanProvider(
     ILogger<ArtisanProvider> logger) : IOperationProvider
 {
     private readonly Stopwatch _statusPoll = new();
+    private DateTime _nextLeave;
 
     public int Order => 100;
     public string Name => "Artisan";
@@ -209,6 +210,18 @@ internal sealed class ArtisanProvider(
         return true;
     }
 
+    // The character stays seated after a batch that ended early, and nothing can go on like that.
+    internal void LeaveCraftingLog()
+    {
+        if (!operation.NeedsConfirmation || !condition[ConditionFlag.PreparingToCraft] || DateTime.Now < _nextLeave)
+            return;
+
+        _nextLeave = DateTime.Now.AddSeconds(5);
+        artisanIpc.StopCrafting();
+        artisanIpc.TryClearLeftoverStop();
+        Craft.Executor.CloseCraftingLog();
+    }
+
     public string? GetStartBlockReason() => null;
 
     public OperationStatusView? GetStatusView()
@@ -236,7 +249,11 @@ internal sealed class ArtisanProvider(
         _statusPoll.Restart();
         try
         {
-            operation.ObserveStatus(artisanIpc.GetStatus());
+            ArtisanStatus status = artisanIpc.GetStatus();
+            // A plugin that was unloaded doesn't work on anything any more.
+            if (status == ArtisanStatus.Unavailable && operation.NeedsConfirmation && !artisanIpc.IsLoaded())
+                status = ArtisanStatus.Idle;
+            operation.ObserveStatus(status);
         }
         catch (Exception e)
         {

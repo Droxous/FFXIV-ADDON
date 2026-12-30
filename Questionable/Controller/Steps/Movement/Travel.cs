@@ -1069,7 +1069,11 @@ internal static class Travel
             }
 
             if (_route is { IsCanceled: true })
+            {
+                if (!CancelledByPlayer())
+                    throw new TaskException(_LE("The route was cancelled in MappingTheRealm. Press Start to carry on."));
                 throw new NeedsPlayerException(_LE("The route was cancelled in MappingTheRealm. Press Start to carry on.")) { ByPlayer = true };
+            }
 
             if (_toShown)
             {

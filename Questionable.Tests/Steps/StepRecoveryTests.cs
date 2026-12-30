@@ -139,6 +139,24 @@ public sealed class StepRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void FirstCancel_IsNotThePlayers()
+    {
+        // A round of a plan runs like this, and an update of the navigation cancels its walk.
+        TestQuestController.Set(_controller, "_automationType", EAutomationType.Manual);
+        List<bool> byPlayer = [];
+        _controller.Stopped += (_, e) => byPlayer.Add(e.ByPlayer);
+        for (int i = 0; i < 2; i++)
+        {
+            _queue.Enqueue(new StepRetry.Task(TimeSpan.Zero));
+            Assert.False(_controller.TryRetryStep(new MovementController.PathfindingException(
+                MovementController.PathfindingFailureReason.Cancelled, "cancelled")));
+            _controller.Stop("Pathfinding failed");
+        }
+
+        Assert.Equal([false, true], byPlayer);
+    }
+
+    [Fact]
     public void StopWhileWaiting_EndsWait()
     {
         bool ended = false;

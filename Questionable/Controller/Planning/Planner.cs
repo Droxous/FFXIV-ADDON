@@ -479,7 +479,7 @@ internal sealed class Planner : IDisposable
             return;
         }
 
-        if (Progress!.FailingSince is { } since && now - since > TimeSpan.FromHours(Math.Clamp(_configuration.Recovery.GiveUpHours, 1, 24)))
+        if (!(Loops && Progress!.ComesBack) && Progress!.FailingSince is { } since && now - since > TimeSpan.FromHours(Math.Clamp(_configuration.Recovery.GiveUpHours, 1, 24)))
         {
             Finish(_LF("Plan gave up: nothing worked for {0} hours", _configuration.Recovery.GiveUpHours),
                 // The next character may have more luck.

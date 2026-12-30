@@ -1423,7 +1423,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             : null;
         RunStop run = new(policyReason ?? label, _lastFailure is { } failure ? TaskException.ShownText(failure) : null,
             at?.Quest.Id, at?.Sequence ?? 0, finished,
-            ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure),
+            ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure) && !_firstCancel,
             NeedsPlayer: _lastFailure is NeedsPlayerException, wasSingle, at?.Redo ?? false,
             at != null ? PlaceOf?.Invoke(at) : null, at?.Step ?? 0);
         _lastFailure = null;
@@ -1686,6 +1686,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             return;
 
         if (_gameFunctions.IsOccupied() && provider?.CanUpdateWhileOccupied != true &&
+            _taskQueue.CurrentTaskExecutor is not ITaskExecutor.IWindowWorker { WorksInWindow: true } &&
             // Outcome polling resets its grace timer while occupied.
             _taskQueue.CurrentTaskExecutor is not QuestBattle.WaitForOutcomeExecutor &&
             _taskQueue.CurrentTaskExecutor is not JobGear.TakeExecutor &&
@@ -1772,6 +1773,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     private static readonly TimeSpan NothingWait = TimeSpan.FromSeconds(4);
     private DateTime? _nothingSince;
     private DateTime _cancelledAt = DateTime.MinValue;
+    private bool _firstCancel;
 
     // Another plugin or a reload can cancel a route too, so only a second time in a row counts as the player's wish.
     private bool IsFirstCancel(Exception exception)
@@ -1787,8 +1789,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     internal bool TryRetryStep(Exception exception)
     {
         _lastFailure = exception;
+        _firstCancel = IsFirstCancel(exception);
         if (!_configuration.Recovery.Enabled || !CanRetryDaily(exception) ||
-            StoppedByPlayer(exception) && !IsFirstCancel(exception) || _dailies != null || SimulatedQuest != null ||
+            StoppedByPlayer(exception) && !_firstCancel || _dailies != null || SimulatedQuest != null ||
             AutomationType == EAutomationType.Manual || !_clientState.IsLoggedIn || CurrentQuest is not { } current ||
             HasExternalOperation || !CanPrepareQuestTasks() ||
             (_stepRetries ??= new()).Next((current.Quest.Id, current.Sequence, current.Step),

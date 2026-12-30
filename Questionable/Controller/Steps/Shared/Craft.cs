@@ -399,7 +399,6 @@ internal static class Craft
         private bool StartTracking()
         {
             _startSequence = QuestSequence;
-            // Artisan has no cancel for just our work.
             _elapsed.Restart();
             _madeAt = TimeSpan.Zero;
             _made = MadeOfAnyQuality();
@@ -436,9 +435,10 @@ internal static class Craft
 
             if (MadeOfAnyQuality() is var made && made != _made)
                 (_made, _madeAt) = (made, _elapsed.Elapsed);
-            if (status == ArtisanStatus.Busy && _elapsed.Elapsed - _madeAt > NothingMadeLimit)
+            if (status is ArtisanStatus.Busy or ArtisanStatus.Queued && _elapsed.Elapsed - _madeAt > NothingMadeLimit)
             {
                 artisanIpc.StopCrafting();
+                CloseCraftingLog();
                 throw new TaskException(_LE("Artisan made nothing for {0} minutes", (int)NothingMadeLimit.TotalMinutes));
             }
 
@@ -475,7 +475,13 @@ internal static class Craft
         // A low quality one counts too: it shows that Artisan works.
         private int MadeOfAnyQuality() => _itemTargets.Sum(x => Inventory.Count(x.ItemId));
 
-        public void StopNow() => state.Abandon(_operationId);
+        public void StopNow()
+        {
+            // It would go on with the rest otherwise, and nothing else can start until then.
+            if (_operationId != null && state.Id == _operationId && artisanIpc.GetStatus() is ArtisanStatus.Busy or ArtisanStatus.Queued)
+                artisanIpc.StopCrafting();
+            state.Abandon(_operationId);
+        }
 
         private ETaskResult RetryCraft()
         {
@@ -663,7 +669,7 @@ internal static class Craft
                    inventory->GetInventoryItemCount(itemId, isHq: true, checkEquipped: true, checkArmory: true) > 0;
         }
 
-        private static unsafe bool CloseCraftingLog()
+        internal static unsafe bool CloseCraftingLog()
         {
             AgentRecipeNote* agentRecipeNote = AgentRecipeNote.Instance();
             if (agentRecipeNote != null && agentRecipeNote->IsAgentActive())

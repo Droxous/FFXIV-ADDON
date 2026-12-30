@@ -36,6 +36,9 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     // Set while nothing but failures happen.
     public DateTime? FailingSince { get; private set; }
 
+    // Something that is done for now goes on at a set time, so one goal that fails doesn't end a plan that starts over.
+    public bool ComesBack => Entries.Any(x => x is { Finished: false, IsDoneForNow: true, NotBefore: not null });
+
     public bool AllFinished => Entries.All(x => x.Finished);
 
     // What is left can't be done and waiting didn't change that.

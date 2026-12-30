@@ -86,6 +86,14 @@ public sealed class GroupDutyTests : IDisposable
     }
 
     [Fact]
+    public void RefusedDuty_WaitsForItsOwnOnly()
+    {
+        _duty.Refused(66);
+        Assert.True(_duty.IsRefused(66));
+        Assert.False(_duty.IsRefused(67));
+    }
+
+    [Fact]
     public void AutoDutyRun_HoldsNothing()
     {
         EnterDuty(Territory);

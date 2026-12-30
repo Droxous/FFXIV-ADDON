@@ -350,7 +350,14 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
 
     public string? GetTravelSettings() => IpcInvoke.SafeFunc<string?>(() => _getTravelSettings(), null);
 
-    internal static string? FailureCode(Exception? failure) => failure?.GetBaseException().Data[CodeKey] as string;
+    // The code is on the outermost one of the navigation, which can have a cause of its own.
+    internal static string? FailureCode(Exception? failure)
+    {
+        for (; failure != null; failure = failure.InnerException)
+            if (failure.Data[CodeKey] is string code)
+                return code;
+        return null;
+    }
 
     public Task StopAsync()
     {
