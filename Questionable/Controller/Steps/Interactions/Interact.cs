@@ -98,10 +98,19 @@ internal static class Interact
 
     internal static readonly TimeSpan PeaceWait = TimeSpan.FromSeconds(20);
     internal static readonly TimeSpan ObjectWait = TimeSpan.FromSeconds(6);
+    internal static readonly TimeSpan UsedUpWait = TimeSpan.FromSeconds(10);
 
     // What a killed enemy leaves behind shows up a moment later. Other tasks look for something that may well be gone.
     internal static bool WaitsForObject(EInteractionType type, TimeSpan waited) =>
         type != EInteractionType.None && waited < ObjectWait;
+
+    // A quest object that was used already stays there, but can't be clicked any more. A run that starts over in the middle of a
+    // sequence comes back to it, and would wait forever (1065).
+    internal static bool IsUsedUp(Task task, bool isObject, TimeSpan hidden) =>
+        isObject && task is { InteractionType: EInteractionType.Interact, HasOthers: true, HasCompletionFlags: false } && hidden >= UsedUpWait;
+
+    internal static bool HasOthers(QuestSequence sequence, QuestStep step) =>
+        sequence.Steps.Any(x => x.DataId is { } other && other != step.DataId);
 
     // Nobody talks to a character in combat, and that lasts a few seconds longer than the last enemy.
     // Many objects can be used all the same, so they are only waited for after a refusal.
@@ -186,7 +195,8 @@ internal static class Interact
                 step.PickUpItemId,
                 step.TaxiStandId,
                 step.SkipConditions?.StepIf,
-                step.CompletionQuestVariablesFlags);
+                step.CompletionQuestVariablesFlags,
+                HasOthers(sequence, step));
         }
     }
 
@@ -199,7 +209,8 @@ internal static class Interact
         uint? PickUpItemId = null,
         uint? TaxiStandId = null,
         SkipStepConditions? SkipConditions = null,
-        List<QuestWorkValue?>? CompletionFlags = null) : ITask
+        List<QuestWorkValue?>? CompletionFlags = null,
+        bool HasOthers = false) : ITask
     {
         public List<QuestWorkValue?> CompletionFlags { get; } = CompletionFlags ?? [];
 
@@ -316,6 +327,13 @@ internal static class Interact
                 logger.LogInformation("Can't talk to {DataId} right now, leaving it for later", Task.DataId);
                 AttuneNearby.SkipForNow(Task.DataId);
                 return ETaskResult.RetryStep;
+            }
+
+            if (_untargetableSince is { } hiddenFrom && !condition[ConditionFlag.InCombat] &&
+                IsUsedUp(Task, gameObject.ObjectKind == ObjectKind.EventObj, DateTime.Now - hiddenFrom))
+            {
+                logger.LogInformation("{DataId} can't be used any more, going on to the next step", Task.DataId);
+                return ETaskResult.TaskComplete;
             }
 
             bool hasAnyMarker = HasAnyMarker(gameObject);
