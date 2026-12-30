@@ -21,6 +21,7 @@ internal sealed class QuickAccessComponent
     OwnPluginCheck ownPlugins,
     FightMemory fightMemory,
     ShownBook shownBook,
+    Pauses pauses,
     DailiesController dailiesController,
     Configuration configuration,
     ICommandManager commandManager,
@@ -137,6 +138,8 @@ internal sealed class QuickAccessComponent
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"Last run: {latest.From:yyyy-MM-dd HH:mm} to {latest.To:yyyy-MM-dd HH:mm}, {latest.Problems} problems, {(int)latest.Lost.TotalMinutes} min lost, {RunSummary.Describe(latest.Totals, latest.To - latest.From)}"));
         if (runSummary.Latest?.Spent is { } spent)
             lines.Add($"Time: {TimeUse.Describe(spent)}");
+        if (pauses.Describe() is { } waits)
+            lines.Add(waits);
         if (planner.Status is { } status)
             lines.Add(status);
         foreach (Configuration.PlanGoal goal in plan.Goals)

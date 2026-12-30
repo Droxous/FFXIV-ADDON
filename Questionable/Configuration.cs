@@ -450,6 +450,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool LogBackIn { get; set; }
         public bool KeepAwake { get; set; } = true;
         public bool GuardWhileAway { get; set; } = true;
+        public bool ShortPauses { get; set; } = true;
     }
 
     internal sealed class PlanConfiguration

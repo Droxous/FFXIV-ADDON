@@ -65,6 +65,12 @@ internal sealed class RecoveryConfigComponent(
                 value => Configuration.Recovery.ConfirmIdlePlugins = value,
                 _L("After 90 seconds in which your character does nothing, a plugin that lost track of its work no longer blocks the run. Off: you confirm it by hand."));
 
+        using (QstWidgets.Section(_L("Speed")))
+            DrawCheck(_L("Shorten pauses when the game answers fast"),
+                () => Configuration.Recovery.ShortPauses,
+                value => Configuration.Recovery.ShortPauses = value,
+                _L("Measures how long the game takes to react to you, and waits no longer than that after talking to someone. After a fight or a problem it takes the full pauses for a while."));
+
         using (QstWidgets.Section(_L("When stopped")))
             DrawCheck(_L("Defend you while you're away"),
                 () => Configuration.Recovery.GuardWhileAway,
