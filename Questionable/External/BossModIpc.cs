@@ -19,7 +19,21 @@ internal sealed class BossModIpc : Ipc, IDisposable
         Passive
     }
 
-    private const string PluginName = "BossMod";
+    internal const string PluginName = "BossMod";
+
+    // Tireless Boss answers Boss Mod's IPC names, but leaves them to Boss Mod when both are on.
+    internal static string? FindLoaded(IEnumerable<IExposedPlugin> plugins)
+    {
+        string[] loaded = [.. plugins.Where(x => x.IsLoaded).Select(x => x.InternalName)];
+        return new[] { PluginName, Brand.BossPlugin }.FirstOrDefault(loaded.Contains);
+    }
+
+    public static string? LoadedPlugin => FindLoaded(Svc.PluginInterface.InstalledPlugins);
+    public override bool IsLoaded() => LoadedPlugin != null;
+
+    // Tireless Boss only gets /vbm if Boss Mod wasn't on when it started.
+    public static string ChatCommand => LoadedPlugin == Brand.BossPlugin ? Brand.BossCommand : "/vbm";
+
     private static LocalText ProviderLostReason => _LE("BossMod disappeared. Check its settings and stop its presets, then confirm it is stopped.");
 
     private static readonly ReadOnlyDictionary<EPreset, PresetDefinition> PresetDefinitions = new Dictionary<EPreset, PresetDefinition>
@@ -442,7 +456,7 @@ internal sealed class BossModIpc : Ipc, IDisposable
         _clearPreset() ||
         (_getActivePreset() == null && ActivePresetCount() is null or 0);
 
-    public void ClearObstacleMaps() => _commandManager.ProcessCommand("/vbm clear-maps");
+    public void ClearObstacleMaps() => _commandManager.ProcessCommand($"{ChatCommand} clear-maps");
 
     private bool ProviderAvailable()
     {

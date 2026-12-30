@@ -16,7 +16,7 @@ internal sealed class PluginSwitch : IDisposable
     private readonly ILogger<PluginSwitch> _logger;
     private readonly BossModIpc _bossMod;
     private DateTime _idleSince = DateTime.MinValue;
-    private bool _reloading;
+    private string? _reloading;
     private DateTime _repairedAt = DateTime.MinValue;
 
     public PluginSwitch(QuestController questController, Configuration configuration,
@@ -42,10 +42,10 @@ internal sealed class PluginSwitch : IDisposable
         if (!EzThrottler.Throttle("PluginSwitch", 500))
             return;
 
-        if (_reloading && !IsLoaded("BossMod"))
+        if (_reloading != null && !IsLoaded(_reloading))
         {
-            _commandManager.ProcessCommand("/xlenableplugintemp \"BossMod\"");
-            _reloading = false;
+            _commandManager.ProcessCommand($"/xlenableplugintemp \"{_reloading}\"");
+            _reloading = null;
         }
 
         bool running = _questController.IsRunning ||
@@ -56,11 +56,12 @@ internal sealed class PluginSwitch : IDisposable
             if (IsLoaded(WigglyQuest))
                 SwitchOff();
 
-            if (RepairsBossMod(IsLoaded("BossMod"), !_bossMod.IsSupported(), _reloading, DateTime.Now - _repairedAt))
+            string? bossMod = BossModIpc.FindLoaded(_pluginInterface.InstalledPlugins);
+            if (RepairsBossMod(bossMod != null, !_bossMod.IsSupported(), _reloading != null, DateTime.Now - _repairedAt))
             {
-                _logger.LogWarning("Boss Mod is loaded but its IPC is gone, reloading it");
-                _commandManager.ProcessCommand("/xldisableplugintemp \"BossMod\"");
-                _reloading = true;
+                _logger.LogWarning("{Plugin} is loaded but its IPC is gone, reloading it", bossMod);
+                _commandManager.ProcessCommand($"/xldisableplugintemp \"{bossMod}\"");
+                _reloading = bossMod;
                 _repairedAt = DateTime.Now;
             }
 
@@ -76,7 +77,7 @@ internal sealed class PluginSwitch : IDisposable
             SwitchBackOn();
     }
 
-    // A Boss Mod fork's unload empties the IPC names both use, so Boss Mod has none (2902).
+    // A Boss Mod fork's unload empties the IPC names both use, so Boss Mod has none (2902). Tireless Boss has none if it started next to Boss Mod.
     internal static bool RepairsBossMod(bool bossModLoaded, bool ipcGone, bool reloading, TimeSpan sinceRepair) =>
         bossModLoaded && ipcGone && !reloading && sinceRepair >= RepairEvery;
 

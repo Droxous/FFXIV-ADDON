@@ -1,1 +1,1 @@
-- Fix: When Tireless Navigation keeps looking for a route in the current zone and the character just stands there, Tireless tries a different way after 45 seconds: first without flying, then with other changes, and at last from the aetheryte. Before, it could wait almost four minutes until then, for example on the way to Wedge in "The World of Darkness".
+- Feature: Tireless works with Tireless Boss instead of Boss Mod, also in story fights. You can install it on the Plugins page. If you use it, turn Boss Mod off. Not tested in the game yet.

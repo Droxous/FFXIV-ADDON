@@ -102,9 +102,9 @@ This is the link of [Aethervault](https://github.com/Droxous/Aethervault), which
 
 Tireless decides what to do. Other plugins do the walking, fighting and crafting.
 
-**Required:** [Tireless Navigation](https://github.com/Droxous/FFXIV-NAV) (2.7 or newer) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) for combat.
+**Required:** [Tireless Navigation](https://github.com/Droxous/FFXIV-NAV) (2.7 or newer) for travel, [TextAdvance](https://github.com/NightmareXIV/TextAdvance) for dialogue, and [Boss Mod](https://github.com/awgil/ffxiv_bossmod) (recommended), [Tireless Boss](https://github.com/Droxous/TirelessBoss) or [Wrath Combo](https://github.com/PunishXIV/WrathCombo) for combat.
 
-Forks of Boss Mod are not supported. Tireless won't start while BossMod Reborn is loaded.
+Tireless Boss takes the place of Boss Mod, also in story fights. Turn on only one of the two. Other forks of Boss Mod are not supported, and Tireless won't start while BossMod Reborn is loaded.
 
 | Optional plugin | Used for |
 |---|---|
@@ -156,6 +156,7 @@ These parts depend on things that can only be checked in the game:
 - **Faster fights:** going on to the next enemy at once, and the shorter waits after a fight.
 - **Keeping allies alive:** fighting whoever attacks them, and starting a failed fight again.
 - **Story fights that stand still:** walking to the next enemy when Boss Mod does nothing, such as the shield reactors in "Escape from Castrum Centri".
+- **Tireless Boss instead of Boss Mod:** fights, story fights, and reloading it when it doesn't answer.
 - **Going on inside a story fight:** starting again right there when something stopped the run in the middle of it.
 - **Class quests before a story duty** that needs a higher item level: changing to them and back, opening their gear coffers, and buying gear with company seals.
 - **Story fights that need other players:** preparing for them, making room when the Duty Finder calls you, and going back to the story afterwards. You always join and play these yourself.

@@ -65,13 +65,23 @@ internal sealed class PluginConfigComponent
             }
         }.AsReadOnly();
 
+    // Stands in for Boss Mod.
+    private static readonly PluginInfo TirelessBoss =
+        new(Brand.Boss,
+            Brand.BossPlugin,
+            _L("Combat and boss mechanics, instead of Boss Mod"),
+            new("https://github.com/Droxous/TirelessBoss"),
+            new(Brand.PluginList),
+            Brand.BossCommand,
+            MirrorUrls: ["https://github.com/Droxous/TirelessBoss/releases/latest/download/repo.json"]);
+
     private static readonly IReadOnlyList<PluginInfo> RequiredPlugins =
     [
         new(Brand.Navigation,
             Brand.NavigationPlugin,
             _L("Moving to quest objectives, in any zone"),
             new("https://github.com/Droxous/FFXIV-NAV"),
-            new("https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json"),
+            new(Brand.PluginList),
             Brand.NavigationCommand,
             MirrorUrls: ["https://github.com/Droxous/FFXIV-NAV/releases/latest/download/repo.json"]),
         new("TextAdvance",
@@ -81,7 +91,6 @@ internal sealed class PluginConfigComponent
             new(NightmareXivRepositoryUrl),
             "/at c",
             MirrorUrls: NightmareXivMirrors),
-        CombatPlugins[ECombatModule.BossMod],
     ];
 
     // What the goals of a plan use.
@@ -201,7 +210,7 @@ internal sealed class PluginConfigComponent
     {
         ECombatModule[] modules = [ECombatModule.None, ECombatModule.BossMod, ECombatModule.WrathCombo];
         string[] labels =
-            [.. modules.Select(x => x == ECombatModule.None ? _L("None (fight yourself)") : CombatPlugins[x].DisplayName)];
+            [.. modules.Select(x => x == ECombatModule.None ? _L("None (fight yourself)") : CombatPlugin(x).DisplayName)];
         using (ImRaii.Disabled(_combatController.IsRunning))
         {
             int index = Math.Max(0, Array.IndexOf(modules, _configuration.General.CombatModule));
@@ -220,7 +229,7 @@ internal sealed class PluginConfigComponent
 
         if (!IsCombatPluginReady())
             ImGui.TextColored(QstTheme.Danger, _LF("{0} isn't installed or loaded; install it on the Plugins page.",
-                CombatPlugins[_configuration.General.CombatModule].DisplayName));
+                CombatPlugin(_configuration.General.CombatModule).DisplayName));
     }
 
     private void DrawTable(float width)
@@ -236,7 +245,7 @@ internal sealed class PluginConfigComponent
         List<PluginInfo> required = RequiredWithCombat();
         DrawGroup(_L("Required"), required, needed, _L("Install all required plugins"));
         DrawGroup(_L("For the plan's activities"), GoalPluginInfos, needed, _L("Install all of these"));
-        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Except(required), .. ExtraPlugins], needed);
+        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Except(required), .. ExtraPlugins], needed);
     }
 
     private HashSet<string> NeededByPlan() =>
@@ -404,10 +413,28 @@ internal sealed class PluginConfigComponent
         return _missingRequired;
     }
 
+    // Quest battles need Boss Mod with every combat plugin.
     private List<PluginInfo> RequiredWithCombat()
-        => CombatPlugins.TryGetValue(_configuration.General.CombatModule, out PluginInfo? combat)
-            ? [.. RequiredPlugins.Union([combat])]
-            : [.. RequiredPlugins];
+    {
+        List<PluginInfo> required = [.. RequiredPlugins, CombatPlugin(ECombatModule.BossMod)];
+        if (_configuration.General.CombatModule is not (ECombatModule.None or ECombatModule.BossMod) &&
+            CombatPlugins.TryGetValue(_configuration.General.CombatModule, out PluginInfo? combat))
+            required.Add(combat);
+        return required;
+    }
+
+    private PluginInfo CombatPlugin(ECombatModule module) =>
+        module == ECombatModule.BossMod && HasTirelessBoss(_pluginInterface.InstalledPlugins) ? TirelessBoss : CombatPlugins[module];
+
+    // While neither is on, Boss Mod is the one to turn on if both are installed.
+    internal static bool HasTirelessBoss(IEnumerable<IExposedPlugin> installed)
+    {
+        List<IExposedPlugin> plugins = [.. installed];
+        return BossModIpc.FindLoaded(plugins) is { } loaded
+            ? loaded == Brand.BossPlugin
+            : FindInstalledPlugin(plugins, BossModIpc.PluginName, requireLoaded: false) == null &&
+              FindInstalledPlugin(plugins, Brand.BossPlugin, requireLoaded: false) != null;
+    }
 
     private bool HasMissingRequiredPlugins()
         => RequiredWithCombat().Any(plugin => !IsThere(plugin));
@@ -422,7 +449,7 @@ internal sealed class PluginConfigComponent
     {
         ECombatModule combatModule = _configuration.General.CombatModule;
         return combatModule == ECombatModule.None ||
-               FindInstalledPlugin(CombatPlugins[combatModule], requireLoaded: true) != null;
+               FindInstalledPlugin(CombatPlugin(combatModule), requireLoaded: true) != null;
     }
 
     private void DrawInstallButtons(PluginInfo plugin)

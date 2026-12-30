@@ -7,7 +7,7 @@ internal abstract class Ipc
 {
     public abstract string InternalName { get; }
     public abstract bool IsReady();
-    public bool IsLoaded() => IsPluginLoaded(InternalName);
+    public virtual bool IsLoaded() => IsPluginLoaded(InternalName);
 
     internal static bool IsPluginLoaded(string pluginName) =>
         Svc.PluginInterface.InstalledPlugins.Any(p => p.InternalName == pluginName && p.IsLoaded);

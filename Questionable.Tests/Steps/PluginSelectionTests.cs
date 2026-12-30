@@ -1,6 +1,7 @@
 using Dalamud.Plugin;
 using NSubstitute;
 using Questionable.Controller;
+using Questionable.External;
 using Questionable.Windows.ConfigComponents;
 using Xunit;
 
@@ -48,6 +49,27 @@ public sealed class PluginSelectionTests
         // It fishes with the original and gives back afterwards.
         configuration.NavigationSwappedIn = Environment.ProcessId;
         Assert.True(NavigationSwap.HasNavigation([original], configuration));
+    }
+
+    [Theory]
+    [InlineData(null, null, null, false)]
+    [InlineData(null, true, "TirelessBoss", true)]
+    [InlineData(false, true, "TirelessBoss", true)]
+    [InlineData(null, false, null, true)]
+    [InlineData(false, false, null, false)]
+    [InlineData(true, null, "BossMod", false)]
+    [InlineData(true, false, "BossMod", false)]
+    [InlineData(true, true, "BossMod", false)]
+    public void TirelessBoss_StandsInForBossMod(bool? bossMod, bool? tirelessBoss, string? loaded, bool shown)
+    {
+        List<IExposedPlugin> plugins = [CreatePlugin("BossModReborn", isLoaded: true)];
+        if (tirelessBoss is { } boss)
+            plugins.Add(CreatePlugin("TirelessBoss", boss));
+        if (bossMod is { } original)
+            plugins.Add(CreatePlugin("BossMod", original));
+
+        Assert.Equal(loaded, BossModIpc.FindLoaded(plugins));
+        Assert.Equal(shown, PluginConfigComponent.HasTirelessBoss(plugins));
     }
 
     [Fact]

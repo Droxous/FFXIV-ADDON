@@ -36,7 +36,7 @@ internal sealed class QuickAccessComponent
     private static readonly HashSet<string> ReportedPlugins = new(StringComparer.Ordinal)
     {
         "Artisan", "AutoDuty", "AutoRetainer", "Automaton", "BossMod", "BossModReborn", "GatherChill", "Knightshopper", "Lifestream",
-        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "SelectString", "Stylist", "TextAdvance", "TirelessNavigation", "vnavmesh", "vsatisfy", "WahTools",
+        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "SelectString", "Stylist", "TextAdvance", "TirelessBoss", "TirelessNavigation", "vnavmesh", "vsatisfy", "WahTools",
         "WigglyQuest", "WrathCombo", "YesAlready",
     };
 
@@ -105,7 +105,7 @@ internal sealed class QuickAccessComponent
                 isNavmeshAvailable && ctrl))
             commandManager.ProcessCommand($"{Brand.NavigationCommand} rebuild");
 
-        bool isBossModAvailable = commandManager.Commands.ContainsKey("/vbm");
+        bool isBossModAvailable = commandManager.Commands.ContainsKey(BossModIpc.ChatCommand);
         if (DrawMenuItem(_L("Clear Boss Mod maps (hold Ctrl)"),
                 isBossModAvailable
                     ? _L("Clear Boss Mod obstacle maps to fix pathfinding issues. Hold CTRL to enable this button.")
@@ -194,7 +194,7 @@ internal sealed class QuickAccessComponent
     private static readonly string[] HelperPlugins =
         ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo"];
 
-    private static readonly string[] ProblemPlugins = ["BossMod", "BossModReborn"];
+    private static readonly string[] ProblemPlugins = ["BossMod", "BossModReborn", Brand.BossPlugin];
 
     private async Task WriteReportFile(string report, string summary, IReadOnlyList<string> privateTexts, string? travel,
         bool auto, Upload? upload)

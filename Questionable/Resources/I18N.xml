@@ -7070,6 +7070,15 @@
   </Entry>
   <Entry>
     <!-- Found in: ../Questionable/Windows/ConfigComponents/PluginConfigComponent.cs -->
+    <Key>Combat and boss mechanics, instead of Boss Mod</Key>
+    <Value lang="en">Combat and boss mechanics, instead of Boss Mod</Value>
+    <Value lang="ja-jp">戦闘とボスのギミック（Boss Modの代わり）</Value>
+    <Value lang="zh-cn">战斗与首领机制（代替 Boss Mod）</Value>
+    <Value lang="zh-tw">戰鬥與首領機制（代替 Boss Mod）</Value>
+    <Value lang="ko">전투 및 보스 기믹 (Boss Mod 대신)</Value>
+  </Entry>
+  <Entry>
+    <!-- Found in: ../Questionable/Windows/ConfigComponents/PluginConfigComponent.cs -->
     <Key>Combat rotations, instead of Boss Mod's</Key>
     <Value lang="en">Combat rotations, instead of Boss Mod's</Value>
     <Value lang="ja-jp">スキル回し（Boss Modの代わり）</Value>
@@ -7453,12 +7462,12 @@
   </Entry>
   <Entry>
     <!-- Found in: ../Questionable/Windows/ConfigComponents/QuestBattleConfigComponent.cs -->
-    <Key>Boss Mod fights every quest battle, whichever combat plugin you picked on the Basics page. Boss Mod forks (such as Reborn) don't work with Questionable.</Key>
-    <Value lang="en">Boss Mod fights every quest battle, whichever combat plugin you picked on the Basics page. Boss Mod forks (such as Reborn) don't work with Questionable.</Value>
-    <Value lang="ja-jp">基本ページの戦闘プラグインに関係なく、全クエストバトルをBoss Modで戦います。Rebornなどの派生版はQuestionableに対応しません。</Value>
-    <Value lang="zh-cn">无论基础页面选择何种战斗插件，所有任务战斗均由 Boss Mod 处理。Boss Mod 分支（如 Reborn）不兼容 Questionable。</Value>
-    <Value lang="zh-tw">無論基本頁面選擇何種戰鬥外掛，所有任務戰鬥均由 Boss Mod 處理。Boss Mod 分支（如 Reborn）不相容 Questionable。</Value>
-    <Value lang="ko">'기본' 페이지에서 어떤 전투 플러그인을 골랐든 Boss Mod가 모든 퀘스트 전투를 싸웁니다. Boss Mod 포크(Reborn 등)는 Questionable과 함께 쓸 수 없습니다.</Value>
+    <Key>Boss Mod fights every quest battle, whichever combat plugin you picked on the Basics page. Boss Mod forks other than Tireless Boss (such as Reborn) don't work with Questionable.</Key>
+    <Value lang="en">Boss Mod fights every quest battle, whichever combat plugin you picked on the Basics page. Boss Mod forks other than Tireless Boss (such as Reborn) don't work with Questionable.</Value>
+    <Value lang="ja-jp">基本ページの戦闘プラグインに関係なく、全クエストバトルをBoss Modで戦います。Tireless Boss以外の派生版（Rebornなど）はQuestionableに対応しません。</Value>
+    <Value lang="zh-cn">无论基础页面选择何种战斗插件，所有任务战斗均由 Boss Mod 处理。除 Tireless Boss 外，Boss Mod 分支（如 Reborn）不兼容 Questionable。</Value>
+    <Value lang="zh-tw">無論基本頁面選擇何種戰鬥外掛，所有任務戰鬥均由 Boss Mod 處理。除 Tireless Boss 外，Boss Mod 分支（如 Reborn）不相容 Questionable。</Value>
+    <Value lang="ko">'기본' 페이지에서 어떤 전투 플러그인을 골랐든 Boss Mod가 모든 퀘스트 전투를 싸웁니다. Tireless Boss를 제외한 Boss Mod 포크(Reborn 등)는 Questionable과 함께 쓸 수 없습니다.</Value>
   </Entry>
   <Entry>
     <!-- Found in: ../Questionable/Windows/ConfigComponents/QuestBattleConfigComponent.cs -->

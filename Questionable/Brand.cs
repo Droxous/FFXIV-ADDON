@@ -11,6 +11,10 @@ internal static partial class Brand
     internal const string Navigation = "Tireless Navigation";
     internal const string NavigationPlugin = "TirelessNavigation";
     internal const string NavigationCommand = "/tln";
+    internal const string Boss = "Tireless Boss";
+    internal const string BossPlugin = "TirelessBoss";
+    internal const string BossCommand = "/tboss";
+    internal const string PluginList = "https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json";
     internal const string Repository = "https://github.com/Droxous/FFXIV-ADDON";
 
     // Not in links and channel names.

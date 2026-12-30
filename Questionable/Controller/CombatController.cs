@@ -128,9 +128,12 @@ internal sealed class CombatController : IDisposable
         if (!CombatPlugins.TryGetValue(picked, out var plugin))
             return;
 
-        IExposedPlugin? installed = _pluginInterface.InstalledPlugins.FirstOrDefault(x => x.InternalName == plugin.InternalName);
+        string internalName = picked == ECombatModule.BossMod
+            ? BossModIpc.FindLoaded(_pluginInterface.InstalledPlugins) ?? plugin.InternalName
+            : plugin.InternalName;
+        IExposedPlugin? installed = _pluginInterface.InstalledPlugins.FirstOrDefault(x => x.InternalName == internalName);
         _logger.LogWarning("Combat plugin {Plugin} didn't take the fight: installed {Installed}, loaded {Loaded}, version {Version}",
-            plugin.Name, installed != null, installed?.IsLoaded == true, installed?.Version);
+            internalName, installed != null, installed?.IsLoaded == true, installed?.Version);
     }
     public bool HasPendingCleanup => _pendingCleanup != null;
     private LocalText? _block;
