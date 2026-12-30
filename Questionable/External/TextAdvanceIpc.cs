@@ -19,6 +19,7 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
     [EzIPC("EnableExternalControl")] private readonly Func<string, ExternalTerritoryConfig, bool> _enableExternalControl = null!;
     private readonly IFramework _framework;
     [EzIPC("IsInExternalControl")] private readonly Func<bool> _isInExternalControl = null!;
+    [EzIPC("IsEnabled")] private readonly Func<bool> _isEnabled = null!;
     private const string StopRequestsTag = "TextAdvance.StopRequests";
     private readonly HashSet<string> _stopRequests;
     private readonly IDalamudPluginInterface _pluginInterface;
@@ -36,17 +37,19 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
     private readonly QuestController _questController;
     private readonly IQuestGameState _gameState;
     private readonly QuestData _questData;
+    private readonly TerritoryData _territoryData;
+    private readonly IClientState _clientState;
     private readonly ILogger<TextAdvanceIpc> _logger;
-    private bool _hasControl;
-    private bool _sentDontSkipCutscenes;
-    private bool _sentCompleteQuests;
-    private bool _sentHoldSkip;
+    // Null while Questionable doesn't control it.
+    private Request? _sent;
 
     public TextAdvanceIpc(IDalamudPluginInterface pluginInterface, IFramework framework,
         QuestController questController, Configuration configuration, IChatGui chatGui,
         MappingTheRealmIpc mappingTheRealm, ICondition condition, GameGuiAdapter gameGui, IQuestGameState gameState,
-        QuestData questData, ILogger<TextAdvanceIpc> logger)
+        QuestData questData, TerritoryData territoryData, IClientState clientState, ILogger<TextAdvanceIpc> logger)
     {
+        _territoryData = territoryData;
+        _clientState = clientState;
         _gameState = gameState;
         _questData = questData;
         _logger = logger;
@@ -67,7 +70,7 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
     public void Dispose()
     {
         _framework.Update -= OnUpdate;
-        if (_hasControl)
+        if (_sent != null)
             IpcInvoke.TryOnFrameworkThread(_framework, () => _disableExternalControl(_pluginName));
         DisposeAll(_disposalTokens);
         _pluginInterface.RelinquishData(StopRequestsTag);
@@ -75,59 +78,87 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
 
     private void OnUpdate(IFramework framework)
     {
-        bool hasActiveQuest = _questController.IsRunning ||
-                              _questController.AutomationType != QuestController.EAutomationType.Manual;
-        bool dontSkipCutscenes = _configuration.General.DontSkipCutscenes;
-        QuestController.QuestProgress? progress = _questController.CurrentQuest;
-        bool completeQuests = CompletesQuestHere(progress?.FindStep(),
-            progress?.Quest.Info is QuestInfo { CompletesInstantly: true }) ||
-            (hasActiveQuest && !_configuration.Advanced.PreventQuestCompletion && OffersOtherTurnIn(progress!));
-        bool holdSkip = progress?.FindStep()?.InteractionType == EInteractionType.SinglePlayerDuty && SceneJustStarted();
-        // A missing TextAdvance must not throw from every framework update.
-        if (_configuration.General.ConfigureTextAdvance && hasActiveQuest)
+        Request? wanted = FindRequest();
+        // After a run the player's own settings go first, so this doesn't change over directly.
+        if (wanted == null || (_sent is { ForQuests: true } && !wanted.ForQuests))
         {
-            if (_hasControl && (dontSkipCutscenes != _sentDontSkipCutscenes || completeQuests != _sentCompleteQuests ||
-                holdSkip != _sentHoldSkip))
-            {
-                // Otherwise TextAdvance's own settings take over.
-                if (IpcInvoke.SafeFunc(() => _enableExternalControl(
-                        _pluginName, CreateConfig(dontSkipCutscenes, completeQuests, holdSkip)), fallback: false))
-                {
-                    _sentDontSkipCutscenes = dontSkipCutscenes;
-                    _sentCompleteQuests = completeQuests;
-                    _sentHoldSkip = holdSkip;
-                }
-            }
-            else if (IpcInvoke.SafeFunc<bool?>(() => _isInExternalControl(), fallback: null) == false &&
-                     IpcInvoke.SafeFunc(() => _enableExternalControl(
-                         _pluginName, CreateConfig(dontSkipCutscenes, completeQuests, holdSkip)), fallback: false))
-            {
-                _hasControl = true;
-                _sentDontSkipCutscenes = dontSkipCutscenes;
-                _sentCompleteQuests = completeQuests;
-                _sentHoldSkip = holdSkip;
-                _logger.LogInformation("Took control of TextAdvance (skip cutscenes: {Skip}, turn in quests: {TurnIn})",
-                    !dontSkipCutscenes, completeQuests);
-            }
+            ForgetPauses();
+            GiveBack();
+            return;
+        }
 
-            WarnIfPaused();
-            HandOverInCutscene();
-        }
-        else
+        if (_sent != null)
         {
-            _handOverSince = null;
-            _warnedPaused = false;
-            _pausedSince = null;
-            if (_hasControl)
-            {
-                if (IpcInvoke.SafeFunc(() => _disableExternalControl(_pluginName), fallback: false) ||
-                    IpcInvoke.SafeFunc<bool?>(() => _isInExternalControl(), fallback: null) == false)
-                {
-                    _hasControl = false;
-                    _logger.LogInformation("Gave TextAdvance control back");
-                }
-            }
+            // Otherwise TextAdvance's own settings take over.
+            if (wanted != _sent && Send(wanted))
+                _sent = wanted;
         }
+        else if (IsFree(wanted) && Send(wanted))
+        {
+            _sent = wanted;
+            _logger.LogInformation("Took control of TextAdvance ({Request})", wanted);
+        }
+
+        if (!wanted.ForQuests)
+        {
+            ForgetPauses();
+            return;
+        }
+
+        WarnIfPaused();
+        HandOverInCutscene();
+    }
+
+    private Request? FindRequest()
+    {
+        if (!_configuration.General.ConfigureTextAdvance)
+            return null;
+
+        bool skips = !_configuration.General.DontSkipCutscenes;
+        if (!_questController.IsRunning && _questController.AutomationType == QuestController.EAutomationType.Manual)
+        {
+            return skips && _configuration.General.SkipInDuties && IsGroupDuty(_clientState.TerritoryType)
+                ? new(ForQuests: false, Skips: true, Completes: false, Holds: false)
+                : null;
+        }
+
+        QuestController.QuestProgress? progress = _questController.CurrentQuest;
+        bool completes = CompletesQuestHere(progress?.FindStep(),
+            progress?.Quest.Info is QuestInfo { CompletesInstantly: true }) ||
+            (!_configuration.Advanced.PreventQuestCompletion && progress != null && OffersOtherTurnIn(progress));
+        bool holds = progress?.FindStep()?.InteractionType == EInteractionType.SinglePlayerDuty && SceneJustStarted();
+        return new(ForQuests: true, skips, completes, holds);
+    }
+
+    // Quest battles are story, and skipping their intro too early breaks them.
+    private bool IsGroupDuty(uint territoryId) =>
+        _territoryData.IsDutyInstance(territoryId) && !_territoryData.IsQuestBattleInstance(territoryId);
+
+    // A missing TextAdvance must not throw from every framework update.
+    private bool Send(Request request) =>
+        IpcInvoke.SafeFunc(() => _enableExternalControl(_pluginName, CreateConfig(request)), fallback: false);
+
+    // Turned on by the player, it already does what they set.
+    private bool IsFree(Request request) => request.ForQuests
+        ? IpcInvoke.SafeFunc<bool?>(() => _isInExternalControl(), fallback: null) == false
+        : IpcInvoke.SafeFunc<bool?>(() => _isEnabled(), fallback: null) == false;
+
+    private void GiveBack()
+    {
+        if (_sent == null ||
+            (!IpcInvoke.SafeFunc(() => _disableExternalControl(_pluginName), fallback: false) &&
+             IpcInvoke.SafeFunc<bool?>(() => _isInExternalControl(), fallback: null) != false))
+            return;
+
+        _sent = null;
+        _logger.LogInformation("Gave TextAdvance control back");
+    }
+
+    private void ForgetPauses()
+    {
+        _handOverSince = null;
+        _warnedPaused = false;
+        _pausedSince = null;
     }
 
     // Skipping a quest battle's intro while it fades in cancels it, and the battle then never ends (2588).
@@ -146,7 +177,7 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
     // TextAdvance never presses Hand Over while Dalamud hides plugin windows in a cutscene (2213).
     private unsafe void HandOverInCutscene()
     {
-        if (!_hasControl || _stopRequests.Count > 0 || !_pluginInterface.UiBuilder.CutsceneActive ||
+        if (_sent == null || _stopRequests.Count > 0 || !_pluginInterface.UiBuilder.CutsceneActive ||
             !_gameGui.TryGetAddonByName("Request", out AddonRequest* request) ||
             !AddonUtils.IsAddonReady(&request->AtkUnitBase) ||
             request->HandOverButton == null || !request->HandOverButton->IsEnabled)
@@ -216,18 +247,21 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
     internal static bool OffersOtherTurnIn(uint npc, IEnumerable<QuestInfo> finished) =>
         finished.Any(x => x.TargetEnd == npc && x.AlliedSociety == EAlliedSociety.None);
 
-    private static ExternalTerritoryConfig CreateConfig(bool dontSkipCutscenes, bool completeQuests, bool holdSkip) => new()
+    // Without a run the quests stay with the player.
+    internal static ExternalTerritoryConfig CreateConfig(Request request) => new()
     {
-        EnableQuestAccept = true,
-        EnableQuestComplete = completeQuests,
+        EnableQuestAccept = request.ForQuests,
+        EnableQuestComplete = request.Completes,
         EnableRewardPick = false,
-        EnableRequestHandin = true,
-        EnableCutsceneEsc = !dontSkipCutscenes && !holdSkip,
-        EnableCutsceneSkipConfirm = !dontSkipCutscenes,
-        EnableTalkSkip = !dontSkipCutscenes,
-        EnableRequestFill = true,
+        EnableRequestHandin = request.ForQuests,
+        EnableCutsceneEsc = request.Skips && !request.Holds,
+        EnableCutsceneSkipConfirm = request.Skips,
+        EnableTalkSkip = request.Skips,
+        EnableRequestFill = request.ForQuests,
         EnableAutoInteract = false
     };
+
+    internal sealed record Request(bool ForQuests, bool Skips, bool Completes, bool Holds);
 
     internal sealed class ExternalTerritoryConfig
     {

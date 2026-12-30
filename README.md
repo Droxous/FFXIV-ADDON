@@ -175,6 +175,7 @@ These parts depend on things that can only be checked in the game:
 - **Weekly tomestones:** whether each dungeon with NPCs gives them. It starts with the newest and leaves out one that gave none.
 - **Side quests:** picking quests from a preset one at a time, and 444 routes that are made from the game's own data. Their quests show a comment that says so.
 - **Looking around** for enemies when none are in sight.
+- **Skipping cutscenes and dialogue** in dungeons, trials and raids you play yourself.
 - **Ocean fishing:** catching the boat in time, and other goals making way for it.
 - **Catching fish** as a goal of the plan, and switching between Tireless Navigation and the original MappingTheRealm for it.
 - **Levequests:** taking them, gathering for them and handing them in. The gathering spots come from ChilledLeves and match the game data.
