@@ -14,7 +14,11 @@ internal static class JunkSale
     private static readonly TimeSpan TripEvery = TimeSpan.FromMinutes(40);
     private static readonly TimeSpan SellLimit = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ReadyLimit = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan NothingWait = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PlayerWait = TimeSpan.FromHours(1);
     private static readonly BetweenQuests.Backoff Retry = new();
+    // Not worth a trip right now.
+    private static readonly BetweenQuests.Backoff Useless = new();
     private static int _freeBefore;
 
     // JunkAway answers the windows meanwhile.
@@ -42,6 +46,14 @@ internal static class JunkSale
         _ => open < ReadyLimit ? ENext.AskAgain : ENext.GiveUp,
     };
 
+    // JunkAway's answer before the trip. Null: go; it may still be loading, or too old to say.
+    internal static TimeSpan? SkipFor(JunkAwayAccess.EAnswer answer) => answer switch
+    {
+        JunkAwayAccess.EAnswer.NothingToSell => NothingWait,
+        JunkAwayAccess.EAnswer.NeedsPlayer => PlayerWait,
+        _ => null,
+    };
+
     // Only vendors that open their shop right away, for everybody.
     internal static uint[] FindVendors(IEnumerable<(uint Npc, IReadOnlyList<uint> Offers)> npcs, IReadOnlySet<uint> openShops) =>
         [.. npcs.Where(x => x.Offers is [var only] && openShops.Contains(only)).Select(x => x.Npc)];
@@ -53,7 +65,8 @@ internal static class JunkSale
         GameFunctions gameFunctions,
         ICondition condition,
         IDataManager dataManager,
-        QuestPriorityManager priorityManager) : ITaskFactory
+        QuestPriorityManager priorityManager,
+        ILogger<Factory> logger) : ITaskFactory
     {
         private readonly Lazy<uint[]> _vendors = new(() => FindVendors(
             dataManager.GetExcelSheet<ENpcBase>().Select(x => (x.RowId, (IReadOnlyList<uint>)[.. x.ENpcData.Select(y => y.RowId).Where(y => y != 0)])),
@@ -70,9 +83,24 @@ internal static class JunkSale
         }
 
         public List<ITask> CreateTasks() =>
-            IsWanted(configuration.Plan.SellJunkBelow, Inventory.FreeSlots()) && junkAway.SellsAlone && _vendors.Value.Length > 0
+            IsWanted(configuration.Plan.SellJunkBelow, Inventory.FreeSlots()) && junkAway.SellsAlone && _vendors.Value.Length > 0 &&
+            !Useless.Waiting && IsWorthIt()
                 ? [new Travel.Task(0, null, null, AnyOf: _vendors.Value), new MountStep.UnmountTask(), new Task(_vendors.Value)]
                 : [];
+
+        private bool IsWorthIt()
+        {
+            var (answer, message) = junkAway.Preview();
+            if (SkipFor(answer) is not { } wait)
+                return true;
+
+            Useless.Rest(wait);
+            if (answer == JunkAwayAccess.EAnswer.NeedsPlayer)
+                Report(message);
+            else
+                logger.LogInformation("JunkAway has nothing to sell, so there is no trip to a vendor");
+            return false;
+        }
 
         private static HashSet<uint> OpenShops(IDataManager dataManager)
         {
@@ -206,6 +234,10 @@ internal static class JunkSale
         public override bool ShouldInterruptOnDamage() => false;
     }
 
+    private static void Report(string reason) =>
+        Svc.Chat.Print(_LF("Couldn't sell with JunkAway: {0}. Carrying on; trying again later.", reason.TrimEnd('.')),
+            CommandHandler.MessageTag, CommandHandler.TagColor);
+
     internal sealed record Done : IOptionalGroupEnd
     {
         public bool RetryStep => true;
@@ -214,8 +246,7 @@ internal static class JunkSale
         {
             Active = false;
             Retry.Failed();
-            Svc.Chat.Print(_LF("Couldn't sell with JunkAway: {0}. Carrying on; trying again later.",
-                exception.Message.TrimEnd('.')), CommandHandler.MessageTag, CommandHandler.TagColor);
+            Report(exception.Message);
         }
 
         public override string ToString() => "SellJunkDone";

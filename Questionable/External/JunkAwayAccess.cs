@@ -35,6 +35,7 @@ internal sealed class JunkAwayAccess(IDalamudPluginInterface pluginInterface, IL
     }
 
     private readonly ICallGateSubscriber<(int, string)> _sell = pluginInterface.GetIpcSubscriber<(int, string)>("JunkAway.Sell");
+    private readonly ICallGateSubscriber<(int, int, string)> _preview = pluginInterface.GetIpcSubscriber<(int, int, string)>("JunkAway.PreviewSale");
     private readonly ICallGateSubscriber<(int, int, int, int, string)> _status = pluginInterface.GetIpcSubscriber<(int, int, int, int, string)>("JunkAway.GetStatus");
     private readonly ICallGateSubscriber<bool> _stop = pluginInterface.GetIpcSubscriber<bool>("JunkAway.Stop");
 
@@ -57,6 +58,22 @@ internal sealed class JunkAwayAccess(IDalamudPluginInterface pluginInterface, IL
 
             _nextRead = now + ReadEvery;
             return _mayAsk = AllowsSelling(Read());
+        }
+    }
+
+    // What a sale would find right now, before the way to a vendor. JunkAway can tell since 1.5.
+    public (EAnswer Answer, string Message) Preview()
+    {
+        try
+        {
+            (int answer, _, string message) = _preview.InvokeFunc();
+            return ((EAnswer)answer, message);
+        }
+        catch (Exception e)
+        {
+            if (!IpcInvoke.IsMissing(e))
+                logger.LogDebug(e, "Couldn't ask JunkAway what it would sell");
+            return (EAnswer.Missing, "");
         }
     }
 
