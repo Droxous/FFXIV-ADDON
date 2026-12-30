@@ -1,14 +1,4 @@
-- Fix: Work in the window of an NPC goes on while that window is open. Before, Grand Company missions, promotions, trading collectables and the Wondrous Tails journal stood still as soon as the window opened, and failed after a while.
-- Fix: A plan goes on when an update or a reload of Tireless Navigation cancels a walk. Before, it ended as "Plan stopped by you".
-- Fix: When Artisan ends early, your character gets up from crafting, so the plan goes on. Stopping a crafting round stops Artisan too.
-- Fix: A helper plugin that is unloaded in the middle of its work no longer holds up the run.
-- Fix: Fishing for a quest ends after 40 minutes without a catch, and Artisan is no longer waited for without end.
-- Fix: A dungeon plugin that still runs 10 minutes after the dungeon is stopped. A new dungeon gets the time to build its map.
-- Fix: Leaves a duty when the quest is already further and nothing happens in there.
-- Fix: A plan that starts over no longer ends because of one goal that fails, while others go on tomorrow.
-- Fix: "Log in again" works for a single quest too.
-- Fix: A reward over a currency cap sets that quest aside instead of ending the run.
-- Fix: Buying items for a plan only pays with the kind of currency you picked.
-- Fix: A duty with other players that couldn't be queued for is tried again after an hour.
-- Fix: Goes on after AutoRetainer's pass even when something is in the way at first.
+- Fix: Gathering no longer stands still without a word. Gather & Chill only walks while the plugin vnavmesh is on, so Tireless turns vnavmesh on while gathering and off again afterwards. Without vnavmesh installed, it says so after 90 seconds.
+- Improvement: While vnavmesh makes its first map of a zone, Tireless shows how far it is and waits. Before, it stopped after 5 minutes.
+- Setup: vnavmesh is in the list of plugins for the plan's activities.
 - Not tested in the game yet.

@@ -118,7 +118,7 @@ If you want other rotations, pick [Tireless Combat](https://github.com/Droxous/T
 | Optional plugin | Used for |
 |---|---|
 | [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) can take its place. Uninstall AutoDuty to use it. It can also queue with real players for quest duties that need a group; allow that in the settings of both. |
-| [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions |
+| [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions. It needs [vnavmesh](https://github.com/awgil/ffxiv_navmesh) installed to walk; Tireless turns that on while gathering |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
 | [Tireless Shopper](https://github.com/Droxous/TirelessShopper) | Buying quest items, craft materials and the items of the Buy items goal. [Knightshopper](https://github.com/Knightmore/Knightshopper) works as well: allow Tireless in its IPC settings. Tireless Shopper only takes over once Knightshopper is uninstalled. |
@@ -160,6 +160,7 @@ These parts depend on things that can only be checked in the game:
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
 - **Grand Company missions** and **collectables:** handing them in.
+- **vnavmesh for gathering:** turning it on for Gather & Chill and off again, and waiting for its first map of a zone.
 - **Working in the windows of NPCs:** whether missions, promotions, collectables, the Wondrous Tails journal and FATEs that want items go on while a window is open.
 - **Going on after a helper plugin fails:** getting up from crafting when Artisan ends early, and going on when a plugin is unloaded in the middle of its work.
 - **Rewards over a currency cap:** closing the reward window and setting the quest aside.

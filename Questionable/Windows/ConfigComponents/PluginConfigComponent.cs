@@ -140,6 +140,11 @@ internal sealed class PluginConfigComponent
             new("https://github.com/LeontopodiumNivale14/Gather-Chill"),
             new("https://puni.sh/api/repository/ice"),
             "/gatherchill"),
+        new("vnavmesh",
+            "vnavmesh",
+            _L("Walking for Gather & Chill, which looks for this plugin. It can stay off; Questionable turns it on while gathering"),
+            new("https://github.com/awgil/ffxiv_navmesh"),
+            new("https://puni.sh/api/repository/veyn")),
         new("Knightshopper",
             KnightshopperIpc.PluginName,
             _L("Buying: quest items, craft materials and the plan's shopping (allow Questionable in its settings)"),
@@ -303,7 +308,8 @@ internal sealed class PluginConfigComponent
     // Goals name the original.
     private static bool IsNeeded(IEnumerable<string> needed, PluginInfo plugin) =>
         needed.Contains(plugin == TirelessDuty ? AutoDutyIpc.PluginName
-            : plugin == TirelessShopper ? KnightshopperIpc.PluginName : plugin.InternalName);
+            : plugin == TirelessShopper ? KnightshopperIpc.PluginName
+            : plugin.InternalName == "vnavmesh" ? "GatherChill" : plugin.InternalName);
 
     private HashSet<string> NeededByPlan() =>
         GoalPlugins.For(_configuration, Svc.PlayerState.IsLoaded ? JobLeveling.CurrentJob : Job.ADV);
