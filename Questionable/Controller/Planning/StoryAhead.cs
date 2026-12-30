@@ -22,8 +22,7 @@ internal sealed class StoryAhead(
     {
         int count = 0, levelTo = 0;
         string? first = null;
-        foreach (QuestInfo quest in Order([.. catalog.MainScenarioQuests.Where(x => !questFunctions.IsQuestComplete(x.QuestId) && !questFunctions.IsQuestUnobtainable(x.QuestId))],
-                     x => (QuestId)x.QuestId, x => x.PreviousQuests.Select(y => y.QuestId)).Take(MostQuests))
+        foreach (QuestInfo quest in Next().Take(MostQuests))
         {
             first ??= quest.Name;
             if (FindStop(quest) is { } stop)
@@ -36,6 +35,10 @@ internal sealed class StoryAhead(
 
         return new(count, first, null, levelTo);
     }
+
+    public IEnumerable<QuestInfo> Next() =>
+        Order([.. catalog.MainScenarioQuests.Where(x => !questFunctions.IsQuestComplete(x.QuestId) && !questFunctions.IsQuestUnobtainable(x.QuestId))],
+            x => (QuestId)x.QuestId, x => x.PreviousQuests.Select(y => y.QuestId));
 
     // Each quest comes after the ones it needs. What isn't in the list doesn't hold anything up.
     internal static IEnumerable<T> Order<T>(List<T> left, Func<T, QuestId> idOf, Func<T, IEnumerable<QuestId>> needs)

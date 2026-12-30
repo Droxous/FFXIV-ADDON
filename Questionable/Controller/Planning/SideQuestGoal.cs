@@ -20,14 +20,16 @@ internal sealed class SideQuestGoal(
     LeveBook leveBook,
     MateriaBag materiaBag,
     TrackRecord trackRecord,
-    IClientState clientState) : IGoalRunner
+    IClientState clientState,
+    IObjectTable objectTable) : IGoalRunner
 {
     internal const string AnyQuest = "";
     private const int LooksAhead = 10;
     private static readonly TimeSpan FirstWait = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan LaterWait = TimeSpan.FromHours(3);
 
-    internal sealed record Candidate(ElementId Id, bool Accepted, uint TerritoryId);
+    // Switches: another job has to take it.
+    internal sealed record Candidate(ElementId Id, bool Accepted, uint TerritoryId, bool Switches = false, Vector3? Position = null);
 
     private readonly Dictionary<ElementId, (int Times, DateTime Until)> _failed = [];
 
@@ -68,7 +70,7 @@ internal sealed class SideQuestGoal(
     public GoalOutlook Look(PlanGoal goal)
     {
         List<ElementId> wanted = Wanted(goal);
-        return new(Pick(Candidates(wanted).Take(LooksAhead), clientState.TerritoryType) is { } first && questRegistry.TryGetQuest(first.Id, out Quest? quest)
+        return new(Pick(Candidates(wanted).Take(LooksAhead)) is { } first && questRegistry.TryGetQuest(first.Id, out Quest? quest)
             ? _LF("{0} quests are open, '{1}' comes first. Some may need the main story or a higher level.", wanted.Count, quest.Info.Name)
             : _LF("{0} quests are open.", wanted.Count))
         {
@@ -80,7 +82,7 @@ internal sealed class SideQuestGoal(
 
     internal GoalRound? RoundFor(List<ElementId> wanted)
     {
-        if (Pick(Candidates(Open(wanted)), clientState.TerritoryType) is not { } pick || !questRegistry.TryGetQuest(pick.Id, out Quest? quest))
+        if (Pick(Candidates(Open(wanted))) is not { } pick || !questRegistry.TryGetQuest(pick.Id, out Quest? quest))
             return null;
 
         Job current = JobLeveling.CurrentJob;
@@ -109,12 +111,25 @@ internal sealed class SideQuestGoal(
             Ended = ok => NoteEnd(quest.Id, ok, DateTime.Now),
             Count = () => 1,
             IsTrial = trackRecord.IsUntried(quest),
+            // What another goal can do in this zone goes before the way to the next one.
+            CanYield = !pick.Accepted && pick.TerritoryId != clientState.TerritoryType,
         };
     }
 
-    // One that is already in the journal first, then one that starts in this zone.
-    internal static Candidate? Pick(IEnumerable<Candidate> candidates, uint territoryId) =>
-        candidates.OrderByDescending(x => x.Accepted).ThenByDescending(x => x.TerritoryId == territoryId).FirstOrDefault();
+    public bool HasWorkHere(PlanGoal goal) => Candidates(Wanted(goal)).Any(x => !x.Accepted && x.TerritoryId == clientState.TerritoryType);
+
+    private Candidate? Pick(IEnumerable<Candidate> candidates) => Pick(candidates, clientState.TerritoryType, objectTable[0]?.Position);
+
+    // One that is already in the journal first, then the nearest one in this zone, then the zone with the most of them.
+    internal static Candidate? Pick(IEnumerable<Candidate> candidates, uint territoryId, Vector3? here = null)
+    {
+        List<Candidate> all = [.. candidates];
+        Dictionary<uint, int> starting = all.Where(x => !x.Accepted).CountBy(x => x.TerritoryId).ToDictionary();
+        return all.OrderByDescending(x => x.Accepted).ThenByDescending(x => x.TerritoryId == territoryId).ThenBy(x => x.Switches)
+            .ThenBy(x => x.TerritoryId == territoryId && x.Position is { } start && here is { } from ? Vector3.Distance(start, from) : 0)
+            .ThenByDescending(x => x.TerritoryId == territoryId ? 0 : starting.GetValueOrDefault(x.TerritoryId))
+            .FirstOrDefault();
+    }
 
     internal static bool IsPlainSideQuest(QuestInfo quest) =>
         !quest.IsMainScenarioQuest && !quest.IsRepeatable && !quest.IsSeasonalEvent && quest.AlliedSociety == EAlliedSociety.None;
@@ -196,7 +211,14 @@ internal sealed class SideQuestGoal(
         DateTime now = DateTime.Now;
         foreach (ElementId id in wanted.SelectMany(WithEarlier))
             if (seen.Add(id) && !IsWaiting(id, now) && questRegistry.TryGetQuest(id, out Quest? quest) && CanDo(quest))
-                yield return new(id, questFunctions.IsQuestAccepted(id), quest.FindSequence(0)?.FindStep(0)?.TerritoryId ?? 0);
+                yield return Describe(quest);
+    }
+
+    private Candidate Describe(Quest quest)
+    {
+        bool accepted = questFunctions.IsQuestAccepted(quest.Id);
+        QuestStep? next = quest.FindSequence(accepted ? questFunctions.GetQuestSequence(quest.Id) : (byte)0)?.FindStep(0);
+        return new(quest.Id, accepted, next?.TerritoryId ?? 0, !accepted && JobFor(quest) is { } job && job != JobLeveling.CurrentJob, next?.Position);
     }
 
     // A quest behind the main story has to wait for it.

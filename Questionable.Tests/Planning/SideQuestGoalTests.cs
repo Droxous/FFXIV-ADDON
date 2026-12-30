@@ -25,14 +25,32 @@ public sealed class SideQuestGoalTests
     {
         Candidate[] quests = [new(First, false, 200), new(Second, false, 130), new(Third, false, 130)];
         Assert.Equal(Second, SideQuestGoal.Pick(quests, 130)?.Id);
-        Assert.Equal(First, SideQuestGoal.Pick(quests, 999)?.Id);
+        Assert.Equal(First, SideQuestGoal.Pick(quests[..2], 999)?.Id);
         Assert.Null(SideQuestGoal.Pick([], 130));
+    }
+
+    [Fact]
+    public void Pick_GoesWhereMostQuestsStart()
+    {
+        Candidate[] quests = [new(First, false, 200), new(Second, false, 130), new(Third, false, 130)];
+        Assert.Equal(Second, SideQuestGoal.Pick(quests, 999)?.Id);
+    }
+
+    [Fact]
+    public void Pick_TakesTheNearestWithoutASwitch()
+    {
+        Candidate[] quests =
+        [
+            new(First, false, 130, Switches: true, new(1, 0, 0)), new(Second, false, 130, Position: new(50, 0, 0)), new(Third, false, 130, Position: new(20, 0, 0)),
+        ];
+        Assert.Equal(Third, SideQuestGoal.Pick(quests, 130, new(0, 0, 0))?.Id);
+        Assert.Equal(First, SideQuestGoal.Pick(quests[..1], 130, new(0, 0, 0))?.Id);
     }
 
     [Fact]
     public void FailedQuest_WaitsLongerEachTime()
     {
-        SideQuestGoal goal = new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+        SideQuestGoal goal = new(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
         DateTime now = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Local);
         goal.NoteEnd(First, ok: false, now);
         Assert.True(goal.IsWaiting(First, now.AddMinutes(10)));
