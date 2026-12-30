@@ -1,8 +1,19 @@
-- Fix: Tireless told Boss Mod to delete its maps of the walls before every fight. It keeps them now, so fights know from the start where they can't walk. The button for it is still there.
-- Changed: When the next step is in another zone, Tireless leaves right away instead of waiting for the map of this one. Works best with Tireless Navigation 2.10.
-- Changed: A plan goes on to the next goal at once when a goal is done, blocked or on hold, and no longer waits 15 seconds after a failure when another goal is next.
-- Changed: Before a trip to a vendor, Tireless asks JunkAway whether there is anything to sell. Needs JunkAway 1.5; with an older one it works as before.
-- Changed: With Tireless Shopper, several pieces of gear are bought on one trip.
-- Changed: Shorter pauses after attuning, after getting off a mount and before the first talk of a quest, and steps with nothing to do no longer take a frame each.
-- Changed: Less work per frame while it looks for the next quest, and when the plugin loads.
+- New: Tireless rests before the next enemy when your health is below 60 %, wherever enemies just stand around: kill quests, hunt bills and hunting logs. After a defeat there it rests earlier.
+- New: Enemies it can't get to are left out for a while, and another one is fought first. Before, it walked to the same one again and again, or did the whole step over.
+- New: Tanks also use Vengeance, Sentinel, Shadow Wall, Nebula and Thrill of Battle when health gets low, and Black Mages use Manaward.
+- New: If you picked a food for your plans, it is also eaten before a quest fight that was lost before.
+- New: Materia is also extracted from fully bonded gear in the bags and the Armoury Chest, and before anything is handed in or sold.
+- Changed: In a plan, a quest on your list that needs a much higher level no longer stops the story. It waits, and the story goes on.
+- Changed: A plan that levels for the story uses the fastest way it has, not only dungeons.
+- Changed: When the story can't go on for now, a plan puts it on hold and tries again later, instead of counting it as done.
+- Changed: A quest run in a plan is only left for another goal if that goal can really start.
+- Changed: Gear that a story duty needs is also bought with tomestones before a dungeon is run for it.
+- Changed: Tireless waits for JunkAway's prices before it goes to a vendor. With JunkAway 1.6 that takes about a minute.
+- Changed: FATEs far below your level are picked less often, because they give less.
+- Changed: With Tireless Shopper, purchases start sooner. With version 0.4, gear and supplies are only paid with the currency that was planned.
+- Changed: After an emote or a line in chat, the next step starts as soon as the quest has noticed it, not always after 5 seconds.
+- Changed: Less work per frame in fights.
+- Fix: A sale that brought gil but freed no slot counted as useless, so the next one came only hours later.
+- Fix: After the shop plugin hung once, the rest of a shopping list tried again one by one and hung as long each time.
+- Fix: Crafting a better piece of gear that didn't work counted against the whole goal.
 - Not tested in the game yet.

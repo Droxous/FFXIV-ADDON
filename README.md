@@ -172,6 +172,10 @@ These parts depend on things that can only be checked in the game:
 - **The Hall of the Novice** and **duties with real players** through Tireless Duty.
 - **JunkAway selling between goals:** finding a vendor, waiting for prices, stopping when it's done, and staying put when there is nothing to sell.
 - **Several pieces of gear in one trip** with Tireless Shopper.
+- **Resting between enemies** and **leaving out enemies it can't get to**, in kill quests, hunt bills and hunting logs.
+- **More skills that protect:** Vengeance, Sentinel, Shadow Wall, Nebula, Thrill of Battle and Manaward.
+- **Extracting materia** from gear in the bags and the Armoury Chest.
+- **A story that can't go on for now:** whether the plan holds it and picks it up again later.
 - **Leaving a zone while its map is still being built**, when the next step is in another zone.
 - **The gear goal:** which way to better gear it picks, and when it ends.
 - **The check of all Tireless plugins** on the Plugins page.
