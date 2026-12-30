@@ -12,6 +12,7 @@ internal static class WhatsNew
 
     private static readonly Version Fork = new(17, 0, 0, 0);
     private static readonly Version Shopping = new(17, 15, 0, 0);
+    private static readonly Version Tests = new(17, 27, 0, 0);
 
     internal static string Current { get; } = typeof(WhatsNew).Assembly.GetName().Version!.ToString(4);
 
@@ -77,6 +78,11 @@ internal static class WhatsNew
             () => _L("When you have fewer than 3 useful healing potions, 15 new ones are bought between quests."),
             new(() => _L("Buy new potions when they run out"),
                 x => x.General.BuyPotions, (x, value) => x.General.BuyPotions = value)),
+        new(Tests,
+            () => _L("Shorter pauses"),
+            () => _L("Questionable measures how fast the game reacts to you and no longer waits longer than that after talking to someone. After a fight or a problem it takes the full pauses for a while."),
+            new(() => _L("Shorten pauses when the game answers fast"),
+                x => x.Recovery.ShortPauses, (x, value) => x.Recovery.ShortPauses = value)),
     ];
 
     // No saved version means the user is from before this window.
