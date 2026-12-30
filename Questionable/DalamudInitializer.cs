@@ -54,6 +54,7 @@ internal sealed class DalamudInitializer : IDisposable
         WhatsNewWindow whatsNewWindow,
         RunLogWindow runLogWindow,
         PlanWindow planWindow,
+        TestWindow testWindow,
         QuickAccessComponent quickAccess,
         OwnPluginsComponent ownPlugins,
         IChatGui chatGui,
@@ -96,6 +97,8 @@ internal sealed class DalamudInitializer : IDisposable
         _windowSystem.AddWindow(whatsNewWindow);
         _windowSystem.AddWindow(runLogWindow);
         _windowSystem.AddWindow(planWindow);
+        _windowSystem.AddWindow(testWindow);
+        testWindow.Report = quickAccess.ReportText;
         runLogWindow.Report = quickAccess.ReportText;
         ownPlugins.Report = quickAccess.ReportText;
 

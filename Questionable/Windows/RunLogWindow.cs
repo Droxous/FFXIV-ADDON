@@ -8,12 +8,13 @@ internal sealed class RunLogWindow : LWindow
     private readonly TrackRecord _trackRecord;
     private readonly FightMemory _fightMemory;
     private readonly QuestRegistry _questRegistry;
+    private readonly TestWindow _testWindow;
     private bool _problemsOnly;
     private bool _showsRecord;
 
     internal Func<string>? Report { get; set; }
 
-    public RunLogWindow(RunLog log, RunSummary summary, TrackRecord trackRecord, FightMemory fightMemory, QuestRegistry questRegistry)
+    public RunLogWindow(RunLog log, RunSummary summary, TrackRecord trackRecord, FightMemory fightMemory, QuestRegistry questRegistry, TestWindow testWindow)
         : base(_L("Run Log") + "###QuestionableRunLog")
     {
         _log = log;
@@ -21,6 +22,7 @@ internal sealed class RunLogWindow : LWindow
         _trackRecord = trackRecord;
         _fightMemory = fightMemory;
         _questRegistry = questRegistry;
+        _testWindow = testWindow;
         Size = new Vector2(620, 380);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
@@ -34,6 +36,11 @@ internal sealed class RunLogWindow : LWindow
             ImGui.SetClipboardText(Report());
         if (ImGui.IsItemHovered())
             QstWidgets.Tooltip(_L("Copies this log, where the run got stuck, what worked and what didn't, your plan, changed settings and plugin versions, to paste where you ask for help. Character names are left out."));
+        ImGui.SameLine();
+        if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.Vial, _L("Test page")))
+            _testWindow.IsOpenAndUncollapsed = true;
+        if (ImGui.IsItemHovered())
+            QstWidgets.Tooltip(_L("Tries what a plan can do, one thing at a time, and shows what worked."));
         ImGui.SameLine();
         Genesis.Widgets.Check(_L("Problems only"), ref _problemsOnly);
         ImGui.SameLine();
