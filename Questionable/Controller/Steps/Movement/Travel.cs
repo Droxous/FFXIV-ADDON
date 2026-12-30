@@ -500,10 +500,12 @@ internal static class Travel
             return gap;
         }
 
-        // A route started while the ground mesh is still building can fail.
+        // A route on foot started while the ground mesh is still building can fail. A teleport away doesn't need it.
+        internal static bool NeedsMapHere(uint target, uint here) => target == 0 || target == here;
+
         private void TryGo()
         {
-            if (DateTime.Now < _readyAfter || mappingTheRealm.IsMeshBuilding() ||
+            if (DateTime.Now < _readyAfter || NeedsMapHere(Task.TerritoryId, clientState.TerritoryType) && mappingTheRealm.IsMeshBuilding() ||
                 _spots is { IsCompleted: false } && DateTime.Now - _readyAfter < SpotWait || _needsJumps && AwaitsJumps())
                 return;
             // There is no route out of a duty (261, 1640).
