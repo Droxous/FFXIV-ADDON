@@ -49,9 +49,19 @@ internal static class Gather
         IStoppable
     {
         private Guid? _operationId;
+        private bool _isWaiting;
 
         public override ETaskResult Update()
         {
+            if (_isWaiting)
+            {
+                if (!gatheringController.IsReadyToWalk())
+                    return ETaskResult.StillRunning;
+
+                _isWaiting = false;
+                return Begin() ? ETaskResult.StillRunning : ETaskResult.TaskComplete;
+            }
+
             return gatheringController.Update(_operationId) switch
             {
                 GatheringController.EStatus.Complete => ETaskResult.TaskComplete,
@@ -63,6 +73,13 @@ internal static class Gather
 
         public override bool ShouldInterruptOnDamage() => false;
         protected override bool Start()
+        {
+            _operationId = null;
+            _isWaiting = !gatheringController.IsReadyToWalk();
+            return _isWaiting || Begin();
+        }
+
+        private bool Begin()
         {
             return gatheringController.Start(new(Task.GatheredItem.ItemId, Task.GatheredItem.ItemCount,
                 Task.GatheredItem.Collectability), out _operationId);

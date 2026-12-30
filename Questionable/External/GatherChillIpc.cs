@@ -150,7 +150,7 @@ internal enum GatherStartResult
 }
 
 [RegisterSingleton<IOperationProvider, GatherChillProvider>(Duplicate = DuplicateStrategy.Append)]
-internal sealed class GatherChillProvider(GatherChillIpc gatherChillIpc, GatheringState operation)
+internal sealed class GatherChillProvider(GatherChillIpc gatherChillIpc, GatheringState operation, GatherWalking? walking = null)
     : PluginOperationProvider(operation)
 {
     public override int Order => 300;
@@ -173,7 +173,9 @@ internal sealed class GatherChillProvider(GatherChillIpc gatherChillIpc, Gatheri
 
     public override OperationStatusView? GetStatusView() => StatusView(
         _L("Check Gather & Chill before restarting."),
-        _L("Gathering quest items with Gather & Chill"),
+        walking?.MapProgress is { } progress
+            ? _LF("vnavmesh makes its map of this zone for Gather & Chill ({0}%). It only has to do that once.", (int)(progress * 100))
+            : _L("Gathering quest items with Gather & Chill"),
         _L("I stopped Gather & Chill"),
         _L("Finish or stop gathering in Gather & Chill before confirming."),
         _L("Gather & Chill must remain idle for at least 2 seconds. Confirmation only clears the block; start questing separately."));
@@ -201,7 +203,8 @@ internal sealed class GatheringController(
     GatheringState operation,
     MovementController movementController,
     ICondition condition,
-    IDataManager dataManager)
+    IDataManager dataManager,
+    GatherWalking? walking = null)
 {
     // Gather & Chill can circle nodes it never finds valid.
     internal static readonly TimeSpan NoProgressLimit = TimeSpan.FromMinutes(5);
@@ -216,6 +219,10 @@ internal sealed class GatheringController(
     private long? _shortSince;
     private long _progressSince;
     private int _lastCount;
+    private float? _lastMap;
+
+    // Asked again until it says yes.
+    public bool IsReadyToWalk() => walking?.IsReady() ?? true;
 
     public bool Start(Request request, out Guid? id)
     {
@@ -290,11 +297,21 @@ internal sealed class GatheringController(
     {
         int count = GetItemCount(request);
         bool gathering = condition[ConditionFlag.Gathering];
-        if (count > _lastCount || gathering)
+        // The first map of a big zone takes a while.
+        float? map = walking?.MapProgress;
+        if (count > _lastCount || gathering || map != null && map != _lastMap)
         {
             _lastCount = count;
+            _lastMap = map;
             _progressSince = TimeProvider.System.GetTimestamp();
             return;
+        }
+
+        if (walking?.StandsStill() == true)
+        {
+            gatherChillIpc.CancelWork();
+            _request = null;
+            throw new NeedsPlayerException(GatherWalking.LacksPluginText);
         }
 
         if (!IsStalled(TimeProvider.System.GetElapsedTime(_progressSince), gathering))

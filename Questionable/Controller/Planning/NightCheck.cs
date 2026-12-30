@@ -10,6 +10,7 @@ internal sealed class NightCheck(
     PluginConfigComponent plugins,
     PluginAdvice advice,
     NavigationSwap navigation,
+    GatherWalking gathering,
     IQuestGameState gameState,
     IClientState clientState,
     Configuration configuration)
@@ -61,6 +62,9 @@ internal sealed class NightCheck(
                 .. advice.Find().Select(x => x.Text),
                 .. navigation.LacksOriginal && goals.Any(x => GoalPlugins.For(x, JobLeveling.CurrentJob).Contains("WahTools"))
                     ? [NavigationSwap.LacksOriginalText.Shown]
+                    : Array.Empty<string>(),
+                .. gathering.LacksPlugin && goals.Any(x => GoalPlugins.For(x, JobLeveling.CurrentJob).Contains("GatherChill"))
+                    ? [GatherWalking.LacksPluginText.Shown]
                     : Array.Empty<string>(),
             ]);
     }
