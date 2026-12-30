@@ -75,6 +75,16 @@ internal sealed class PluginConfigComponent
             Brand.BossCommand,
             MirrorUrls: ["https://github.com/Droxous/TirelessBoss/releases/latest/download/repo.json"]);
 
+    // Stands in for AutoDuty.
+    private static readonly PluginInfo TirelessDuty =
+        new(Brand.Duty,
+            Brand.DutyPlugin,
+            _L("Dungeons and trials, instead of AutoDuty. Uninstall AutoDuty to use it."),
+            new("https://github.com/Droxous/TirelessDuty"),
+            new(Brand.PluginList),
+            Brand.DutyCommand,
+            MirrorUrls: ["https://github.com/Droxous/TirelessDuty/releases/latest/download/repo.json"]);
+
     private static readonly IReadOnlyList<PluginInfo> RequiredPlugins =
     [
         new(Brand.Navigation,
@@ -244,9 +254,18 @@ internal sealed class PluginConfigComponent
         HashSet<string> needed = NeededByPlan();
         List<PluginInfo> required = RequiredWithCombat();
         DrawGroup(_L("Required"), required, needed, _L("Install all required plugins"));
-        DrawGroup(_L("For the plan's activities"), GoalPluginInfos, needed, _L("Install all of these"));
-        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Except(required), .. ExtraPlugins], needed);
+        List<PluginInfo> forGoals = ForGoals();
+        DrawGroup(_L("For the plan's activities"), forGoals, needed, _L("Install all of these"));
+        DrawGroup(_L("Optional"), [.. CombatPlugins.Values.Append(TirelessBoss).Append(TirelessDuty).Except(required).Except(forGoals), .. ExtraPlugins], needed);
     }
+
+    private List<PluginInfo> ForGoals() => HasTirelessDuty(_pluginInterface.InstalledPlugins)
+        ? [.. GoalPluginInfos.Select(x => x.InternalName == AutoDutyIpc.PluginName ? TirelessDuty : x)]
+        : [.. GoalPluginInfos];
+
+    // Goals name the original.
+    private static bool IsNeeded(IEnumerable<string> needed, PluginInfo plugin) =>
+        needed.Contains(plugin == TirelessDuty ? AutoDutyIpc.PluginName : plugin.InternalName);
 
     private HashSet<string> NeededByPlan() =>
         GoalPlugins.For(_configuration, Svc.PlayerState.IsLoaded ? JobLeveling.CurrentJob : Job.ADV);
@@ -255,7 +274,7 @@ internal sealed class PluginConfigComponent
     internal void DrawMissing(Configuration.PlanGoal goal)
     {
         IReadOnlyList<string> needed = GoalPlugins.For(goal, JobLeveling.CurrentJob);
-        List<PluginInfo> missing = [.. GoalPluginInfos.Where(x => needed.Contains(x.InternalName) && FindInstalledPlugin(x) == null)];
+        List<PluginInfo> missing = [.. ForGoals().Where(x => IsNeeded(needed, x) && FindInstalledPlugin(x) == null)];
         if (missing.Count == 0)
             return;
 
@@ -293,7 +312,7 @@ internal sealed class PluginConfigComponent
         }
 
         foreach (PluginInfo plugin in plugins)
-            DrawRow(plugin, needed.Contains(plugin.InternalName));
+            DrawRow(plugin, IsNeeded(needed, plugin));
     }
 
     private void DrawRow(PluginInfo plugin, bool isNeeded)
@@ -434,6 +453,14 @@ internal sealed class PluginConfigComponent
             ? loaded == Brand.BossPlugin
             : FindInstalledPlugin(plugins, BossModIpc.PluginName, requireLoaded: false) == null &&
               FindInstalledPlugin(plugins, Brand.BossPlugin, requireLoaded: false) != null;
+    }
+
+    // While AutoDuty is installed, it's the one that has to be on.
+    internal static bool HasTirelessDuty(IEnumerable<IExposedPlugin> installed)
+    {
+        List<IExposedPlugin> plugins = [.. installed];
+        return FindInstalledPlugin(plugins, AutoDutyIpc.PluginName, requireLoaded: false) == null &&
+               FindInstalledPlugin(plugins, Brand.DutyPlugin, requireLoaded: false) != null;
     }
 
     private bool HasMissingRequiredPlugins()

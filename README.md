@@ -108,7 +108,7 @@ Tireless Boss takes the place of Boss Mod, also in story fights. Turn on only on
 
 | Optional plugin | Used for |
 |---|---|
-| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. |
+| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) can take its place, except in the Hall of the Novice. Uninstall AutoDuty to use it. |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
@@ -157,6 +157,7 @@ These parts depend on things that can only be checked in the game:
 - **Keeping allies alive:** fighting whoever attacks them, and starting a failed fight again.
 - **Story fights that stand still:** walking to the next enemy when Boss Mod does nothing, such as the shield reactors in "Escape from Castrum Centri".
 - **Tireless Boss instead of Boss Mod:** fights, story fights, and reloading it when it doesn't answer.
+- **Tireless Duty instead of AutoDuty:** quest dungeons, leveling and the other goals with dungeons, and building their maps ahead.
 - **Going on inside a story fight:** starting again right there when something stopped the run in the middle of it.
 - **Class quests before a story duty** that needs a higher item level: changing to them and back, opening their gear coffers, and buying gear with company seals.
 - **Story fights that need other players:** preparing for them, making room when the Duty Finder calls you, and going back to the story afterwards. You always join and play these yourself.

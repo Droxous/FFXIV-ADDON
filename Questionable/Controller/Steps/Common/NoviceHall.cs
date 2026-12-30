@@ -37,7 +37,8 @@ internal static class NoviceHall
     {
         public unsafe IEnumerable<ITask> CreateAllTasks(Quest quest, QuestSequence sequence, QuestStep step)
         {
-            if (!configuration.General.RunNoviceHall || !quest.Info.IsMainScenarioQuest ||
+            // Tireless Duty has no such mode for other plugins.
+            if (!configuration.General.RunNoviceHall || AutoDutyIpc.UsesTirelessDuty || !quest.Info.IsMainScenarioQuest ||
                 Failed.Contains(CharacterRun.CurrentId) ||
                 !BetweenQuests.CanDetour(quest, step, questFunctions, condition, gameFunctions, priorityManager))
                 return [];

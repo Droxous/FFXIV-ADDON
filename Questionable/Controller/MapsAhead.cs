@@ -58,7 +58,8 @@ internal sealed class MapsAhead(
         if (planning && now >= _nextAsk)
         {
             _nextAsk = now + AskGoalsEvery;
-            _goalZones = Coming(Usable(planner.ZonesAhead(), territoryData.IsDutyInstance, Ipc.IsPluginLoaded("vnavmesh")), here);
+            _goalZones = Coming(Usable(planner.ZonesAhead(), territoryData.IsDutyInstance,
+                Ipc.IsPluginLoaded("vnavmesh") && !AutoDutyIpc.UsesTirelessDuty), here);
         }
 
         // While a goal does something else, the current quest is only the one that was tracked before.
@@ -83,9 +84,9 @@ internal sealed class MapsAhead(
         return ZonesOf(steps);
     }
 
-    // AutoDuty walks with vnavmesh. Without that plugin, the navigation of these maps answers in its place.
-    internal static IEnumerable<uint> Usable(IEnumerable<uint> zones, Func<uint, bool> isDuty, bool hasVnavmesh) =>
-        zones.Where(x => !hasVnavmesh || !isDuty(x));
+    // AutoDuty walks with vnavmesh. Without that plugin, the navigation of these maps answers in its place. Tireless Duty always walks with these maps.
+    internal static IEnumerable<uint> Usable(IEnumerable<uint> zones, Func<uint, bool> isDuty, bool usesVnavmesh) =>
+        zones.Where(x => !usesVnavmesh || !isDuty(x));
 
     internal static IEnumerable<QuestStep> Remaining(IEnumerable<QuestSequence> sequences, byte sequence, int step) =>
         sequences.Where(x => x.Sequence >= sequence).OrderBy(x => x.Sequence)

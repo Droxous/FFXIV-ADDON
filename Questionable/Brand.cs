@@ -14,6 +14,9 @@ internal static partial class Brand
     internal const string Boss = "Tireless Boss";
     internal const string BossPlugin = "TirelessBoss";
     internal const string BossCommand = "/tboss";
+    internal const string Duty = "Tireless Duty";
+    internal const string DutyPlugin = "TirelessDuty";
+    internal const string DutyCommand = "/tirelessduty";
     internal const string PluginList = "https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json";
     internal const string Repository = "https://github.com/Droxous/FFXIV-ADDON";
 

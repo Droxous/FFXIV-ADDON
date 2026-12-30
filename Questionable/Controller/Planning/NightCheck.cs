@@ -53,7 +53,7 @@ internal sealed class NightCheck(
             configuration.Recovery.LogBackIn,
             goals.Any(x => x.Kind is EGoal.Dungeon or EGoal.LevelJob or EGoal.Tomestones or EGoal.Story or EGoal.SideQuests
                 or EGoal.WondrousTails or EGoal.HuntingLog),
-            Ipc.IsPluginLoaded("AutoDuty") && configuration.Duties.RunInstancedContentWithAutoDuty,
+            AutoDutyIpc.LoadedPlugin != null && configuration.Duties.RunInstancedContentWithAutoDuty,
             Inventory.FreeSlots(), configuration.Plan.DeliverGearBelow > 0, gameState.Gil,
             [.. goals.Select(x => (Goal: GoalNames.Of(x), Check: planner.Check(x)))
                 .Where(x => x.Check is { State: GoalCheck.EState.Blocked, IsWait: false }).Select(x => (x.Goal, x.Check.Note ?? _L("can't run now")))],

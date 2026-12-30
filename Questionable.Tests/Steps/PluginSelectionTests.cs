@@ -72,6 +72,27 @@ public sealed class PluginSelectionTests
         Assert.Equal(shown, PluginConfigComponent.HasTirelessBoss(plugins));
     }
 
+    [Theory]
+    [InlineData(null, null, null, false, false)]
+    [InlineData(null, true, "TirelessDuty", true, false)]
+    [InlineData(null, false, null, true, false)]
+    [InlineData(false, true, null, false, true)]
+    [InlineData(false, false, null, false, false)]
+    [InlineData(true, null, "AutoDuty", false, false)]
+    [InlineData(true, true, "AutoDuty", false, false)]
+    public void TirelessDuty_StandsInForAutoDuty(bool? autoDuty, bool? tirelessDuty, string? loaded, bool shown, bool heldBack)
+    {
+        List<IExposedPlugin> plugins = [];
+        if (tirelessDuty is { } duty)
+            plugins.Add(CreatePlugin("TirelessDuty", duty));
+        if (autoDuty is { } original)
+            plugins.Add(CreatePlugin("AutoDuty", original));
+
+        Assert.Equal(loaded, AutoDutyIpc.FindLoaded(plugins));
+        Assert.Equal(shown, PluginConfigComponent.HasTirelessDuty(plugins));
+        Assert.Equal(heldBack, PluginAdvice.IsHeldBack(plugins));
+    }
+
     [Fact]
     public void DisabledCopyOnly_IsSelectedForStatus()
     {

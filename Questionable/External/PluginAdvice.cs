@@ -33,7 +33,16 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, ILog
 
         if (VersionOf(Shopper) != null && (ShopperRefused || !MayAsk(Read($"{Shopper}.json"))))
             found.Add(new(Shopper, ShopperRefused ? ShopperText.Shown : _LF("Knightshopper may not let Questionable buy anything yet: {0} isn't on its list of allowed plugins. Add it there, and turn on both switches that allow purchases by other plugins (IPC).", Brand.Name)));
+
+        if (IsHeldBack(pluginInterface.InstalledPlugins))
+            found.Add(new(Brand.DutyPlugin, _LF("{0} doesn't run anything for Questionable while AutoDuty is installed, even if that is turned off. Uninstall AutoDuty.", Brand.Duty)));
         return _found = found;
+    }
+
+    internal static bool IsHeldBack(IEnumerable<IExposedPlugin> plugins)
+    {
+        IExposedPlugin[] all = [.. plugins];
+        return AutoDutyIpc.FindLoaded(all) == null && all.Any(x => x.InternalName == Brand.DutyPlugin && x.IsLoaded);
     }
 
     internal static LocalText ShopperText =>
