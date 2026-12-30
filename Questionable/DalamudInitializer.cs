@@ -12,6 +12,7 @@ internal sealed class DalamudInitializer : IDisposable
     private readonly AllyCare _allyCare;
     private readonly BattleGuide _battleGuide;
     private readonly RouteCheck _routeCheck;
+    private readonly ShowMe _showMe;
     private readonly IFramework _framework;
     private readonly ILogger<DalamudInitializer> _logger;
     private readonly MapsAhead _mapsAhead;
@@ -38,6 +39,7 @@ internal sealed class DalamudInitializer : IDisposable
         AllyCare allyCare,
         BattleGuide battleGuide,
         RouteCheck routeCheck,
+        ShowMe showMe,
         WindowSystem windowSystem,
         OneTimeSetupWindow oneTimeSetupWindow,
         QuestWindow questWindow,
@@ -69,6 +71,7 @@ internal sealed class DalamudInitializer : IDisposable
         _allyCare = allyCare;
         _battleGuide = battleGuide;
         _routeCheck = routeCheck;
+        _showMe = showMe;
         _windowSystem = windowSystem;
         _oneTimeSetupWindow = oneTimeSetupWindow;
         _questWindow = questWindow;
@@ -134,6 +137,7 @@ internal sealed class DalamudInitializer : IDisposable
         _battleGuide.Update();
         _allyCare.Update();
         _routeCheck.Update();
+        _showMe.Update();
 
         try
         {

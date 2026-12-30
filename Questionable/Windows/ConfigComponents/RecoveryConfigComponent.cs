@@ -6,6 +6,7 @@ internal sealed class RecoveryConfigComponent(
     Configuration configuration,
     TravelMemory travelMemory,
     WallMemory wallMemory,
+    ShownBook shownBook,
     RunLogWindow runLogWindow) : ConfigComponent(pluginInterface, configuration)
 {
     public void Draw()
@@ -74,14 +75,16 @@ internal sealed class RecoveryConfigComponent(
         {
             ImGui.TextUnformatted(_LF("{0} places are reached another way than usual.", travelMemory.Count));
             ImGui.TextUnformatted(_LF("Routes go around {0} invisible walls it ran into.", wallMemory.Count));
+            ImGui.TextUnformatted(_LF("{0} ways and quest steps it learned from you.", shownBook.Count));
             if (ImGuiComponentsLocal.IconButtonWithText(FontAwesomeIcon.ClipboardList, _L("Open the run log")))
                 runLogWindow.IsOpenAndUncollapsed = true;
             ImGui.SameLine();
-            using (ImRaii.Disabled(travelMemory.Count + wallMemory.Count == 0))
+            using (ImRaii.Disabled(travelMemory.Count + wallMemory.Count + shownBook.Count == 0))
                 if (ImGuiComponentsLocal.CtrlIconButtonWithText(FontAwesomeIcon.Undo, _L("Forget these places"), _L("Hold CTRL to enable this button.")))
                 {
                     travelMemory.Clear();
                     wallMemory.Clear();
+                    shownBook.Clear();
                 }
         }
     }

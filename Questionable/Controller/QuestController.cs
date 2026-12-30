@@ -1403,7 +1403,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             at?.Quest.Id, at?.Sequence ?? 0, finished,
             ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure),
             NeedsPlayer: _lastFailure is NeedsPlayerException, wasSingle, at?.Redo ?? false,
-            at != null ? PlaceOf?.Invoke(at) : null);
+            at != null ? PlaceOf?.Invoke(at) : null, at?.Step ?? 0);
         _lastFailure = null;
         _stepRetries?.Reset();
         bool idle = finished && !StartedAnyTask && !ContinuesRun;
