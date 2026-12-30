@@ -22,6 +22,7 @@ internal sealed class PlanWindow : LWindow
     private readonly DutyRuns _dutyRuns;
     private readonly ItemOffers _offers;
     private readonly PluginConfigComponent _plugins;
+    private readonly JunkAwayAccess _junkAway;
     private PlanGoal? _open;
     private string _search = string.Empty;
     private int _ownHighest;
@@ -34,7 +35,7 @@ internal sealed class PlanWindow : LWindow
 
     public PlanWindow(Configuration configuration, Planner planner, ClassJobUtils classJobUtils, TerritoryData territoryData,
         RunLogWindow runLogWindow, GatheringData gatheringData, PriorityPresets presets, NightCheck nightCheck,
-        PlanSchedule schedule, TreasureMaps treasureMaps, DutyRuns dutyRuns, ItemOffers offers, PluginConfigComponent plugins,
+        PlanSchedule schedule, TreasureMaps treasureMaps, DutyRuns dutyRuns, ItemOffers offers, PluginConfigComponent plugins, JunkAwayAccess junkAway,
         IEnumerable<IGoalRunner> runners)
         : base(_L("Plan") + "###QuestionablePlan")
     {
@@ -51,6 +52,7 @@ internal sealed class PlanWindow : LWindow
         _dutyRuns = dutyRuns;
         _offers = offers;
         _plugins = plugins;
+        _junkAway = junkAway;
         _fish = runners.OfType<FishGoal>().FirstOrDefault();
         Size = new Vector2(520, 560);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -721,6 +723,13 @@ internal sealed class PlanWindow : LWindow
             if (ImGui.Selectable(_L("Don't eat"), plan.FoodId == 0))
                 Set(() => plan.FoodId = 0);
             foreach (uint food in _food)
+        int sellBelow = plan.SellJunkBelow;
+        if (Genesis.Widgets.NumberRow(_L("Sell junk below free bag slots"), ref sellBelow, 0, 100,
+                help: _L("Goes to a vendor and lets JunkAway sell by the rules you set there. Turn off JunkAway's practice mode and its question before selling first, and sell once by hand to see what it takes. Also between quests. 0: never.")))
+            Set(() => plan.SellJunkBelow = sellBelow);
+        if (plan.SellJunkBelow > 0 && !_junkAway.SellsAlone)
+            Genesis.Widgets.TextWrapped(_L("JunkAway can't sell by itself yet: it isn't loaded, still practices, or asks before selling."), QstTheme.Amber);
+
                 if (ImGui.Selectable($"{Svc.Data.ItemName(food)}##{food}", plan.FoodId == food))
                     Set(() => plan.FoodId = food);
         }, _L("Eaten between dungeons, FATEs, hunts and gathering, for the extra EXP. Lists the food in your bags."));

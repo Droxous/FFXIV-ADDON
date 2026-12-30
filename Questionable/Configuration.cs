@@ -468,6 +468,8 @@ internal sealed class Configuration : IPluginConfiguration
         public bool ExtractMateria { get; set; }
         // Hand in gear for seals below this many free bag slots. 0: never.
         public int DeliverGearBelow { get; set; }
+        // Sell with JunkAway below this many free bag slots. 0: never.
+        public int SellJunkBelow { get; set; }
         // 0: don't eat.
         public uint FoodId { get; set; }
     }

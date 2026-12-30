@@ -81,6 +81,9 @@ internal static class ServiceCollectionExtensions
         serviceCollection.AddTaskFactory<Supplies.Factory>();
         serviceCollection.AddTaskFactory<GearDelivery.Factory>();
         serviceCollection.AddTaskExecutor<GearDelivery.Done, GearDelivery.DoneExecutor>();
+        serviceCollection.AddTaskFactory<JunkSale.Factory>();
+        serviceCollection.AddTaskExecutor<JunkSale.Task, JunkSale.Executor>();
+        serviceCollection.AddTaskExecutor<JunkSale.Done, JunkSale.DoneExecutor>();
         serviceCollection.AddTaskExecutor<Repair.Take, Repair.TakeExecutor>();
         serviceCollection.AddTaskExecutor<Repair.Done, Repair.DoneExecutor>();
         serviceCollection.AddTaskFactory<Mail.Factory>();

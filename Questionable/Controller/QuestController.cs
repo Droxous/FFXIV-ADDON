@@ -474,7 +474,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
     public bool CanAnswerDialogue => !HasExternalOperation && !JobGear.Active && !Steps.Common.Mail.Active &&
                                      !Steps.Common.SummoningBell.Active && !Repair.Active &&
-                                     !Steps.Activities.GearDelivery.Active;
+                                     !Steps.Activities.GearDelivery.Active && !Steps.Activities.JunkSale.Active;
     internal string? ExternalBlockReason => _externalOperations.BlockReason;
     ITaskExecutor? IExternalOperationHost.CurrentExecutor => _taskQueue.CurrentTaskExecutor;
     bool IExternalOperationHost.IsActive => IsRunning || AutomationType != EAutomationType.Manual;
@@ -1673,7 +1673,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveGather.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveFight.Executor &&
             _taskQueue.CurrentTaskExecutor is not Steps.Activities.LeveHandIn.Executor &&
-            _taskQueue.CurrentTaskExecutor is not Steps.Activities.GearDelivery.Executor)
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.GearDelivery.Executor &&
+            _taskQueue.CurrentTaskExecutor is not Steps.Activities.JunkSale.Executor)
             return;
 
         if (_condition[ConditionFlag.BoundByDuty] && _taskCreator.EnteredEarly(_taskQueue.RemainingTasks))

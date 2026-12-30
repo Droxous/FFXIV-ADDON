@@ -160,6 +160,13 @@ internal sealed class PluginConfigComponent
 
     private static readonly IReadOnlyList<PluginInfo> ExtraPlugins =
     [
+        new("JunkAway",
+            JunkAwayAccess.PluginName,
+            _L("Selling junk by your own rules when the bags fill up during a plan"),
+            new("https://github.com/Droxous/JunkAway"),
+            new(Brand.PluginList),
+            "/junkaway",
+            MirrorUrls: ["https://github.com/Droxous/JunkAway/releases/latest/download/repo.json"]),
         new("MogVault",
             "MogVault",
             _L("Knowing which craft materials your retainers hold (with AutoRetainer)"),

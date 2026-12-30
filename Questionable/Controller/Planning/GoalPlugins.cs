@@ -41,6 +41,8 @@ internal static class GoalPlugins
         if (configuration.Plan.DeliverGearBelow > 0)
             needed.Add(AutoRetainer);
         if (configuration.Recovery.LogBackIn)
+        if (configuration.Plan.SellJunkBelow > 0)
+            needed.Add(JunkAwayAccess.PluginName);
             needed.Add(Lifestream);
         return needed;
     }

@@ -10,6 +10,7 @@ namespace Questionable.Controller.Planning;
 internal sealed class Upkeep(
     Repair.Factory repair,
     Supplies.Factory supplies,
+    JunkSale.Factory junkSale,
     RetainerPass retainers,
     AutoRetainerIpc autoRetainer,
     QuestFunctions questFunctions,
@@ -27,13 +28,14 @@ internal sealed class Upkeep(
     private static readonly TimeSpan UselessWait = TimeSpan.FromHours(3);
 
     private DateTime _nextDelivery;
+    private DateTime _nextSale;
     private DateTime _nextRepair;
     private DateTime _nextFood;
     private DateTime _nextBell;
     private DateTime _nextMateria;
     private DateTime _nextRoom;
 
-    public void Reset() => _nextDelivery = _nextRepair = _nextFood = _nextBell = _nextMateria = _nextRoom = DateTime.MinValue;
+    public void Reset() => _nextDelivery = _nextSale = _nextRepair = _nextFood = _nextBell = _nextMateria = _nextRoom = DateTime.MinValue;
 
     public GoalRound? Next(DateTime now)
     {
@@ -52,6 +54,18 @@ internal sealed class Upkeep(
             {
                 // Nothing in the bags was gear to hand in, so another trip soon wouldn't help either.
                 Ended = ok => _nextDelivery = ok && Inventory.FreeSlots() > free ? _nextDelivery : DateTime.Now + UselessWait,
+            };
+        }
+
+        // After the seals, which are worth more than what a vendor pays.
+        if (now >= _nextSale && junkSale.CreateTasks() is { Count: > 0 } sale)
+        {
+            int before = Inventory.FreeSlots();
+            _nextSale = now + DeliveryWait;
+            return Extra(_L("Selling what you don't need"), sale) with
+            {
+                // Its rules keep what is left.
+                Ended = ok => _nextSale = ok && Inventory.FreeSlots() > before ? _nextSale : DateTime.Now + UselessWait,
             };
         }
 
