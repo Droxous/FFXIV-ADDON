@@ -37,6 +37,7 @@ internal sealed class JunkAwayAccess(IDalamudPluginInterface pluginInterface, IL
     private readonly ICallGateSubscriber<(int, string)> _sell = pluginInterface.GetIpcSubscriber<(int, string)>("JunkAway.Sell");
     private readonly ICallGateSubscriber<(int, int, string)> _preview = pluginInterface.GetIpcSubscriber<(int, int, string)>("JunkAway.PreviewSale");
     private readonly ICallGateSubscriber<(int, int, int, int, string)> _status = pluginInterface.GetIpcSubscriber<(int, int, int, int, string)>("JunkAway.GetStatus");
+    private readonly ICallGateSubscriber<uint[], bool> _keep = pluginInterface.GetIpcSubscriber<uint[], bool>("JunkAway.KeepItems");
     private readonly ICallGateSubscriber<bool> _stop = pluginInterface.GetIpcSubscriber<bool>("JunkAway.Stop");
 
     private DateTime _nextRead;
@@ -74,6 +75,21 @@ internal sealed class JunkAwayAccess(IDalamudPluginInterface pluginInterface, IL
             if (!IpcInvoke.IsMissing(e))
                 logger.LogDebug(e, "Couldn't ask JunkAway what it would sell");
             return (EAnswer.Missing, "");
+        }
+    }
+
+    // It doesn't sell these for the next 10 minutes. False: JunkAway can't do that, which it learned in 1.7.
+    public bool Keep(uint[] items)
+    {
+        try
+        {
+            return _keep.InvokeFunc(items);
+        }
+        catch (Exception e)
+        {
+            if (!IpcInvoke.IsMissing(e))
+                logger.LogDebug(e, "Couldn't tell JunkAway what to keep");
+            return false;
         }
     }
 

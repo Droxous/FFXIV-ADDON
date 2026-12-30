@@ -72,6 +72,7 @@ internal static class JunkSale
     internal sealed class Factory(
         Configuration configuration,
         JunkAwayAccess junkAway,
+        SaleKeeps keeps,
         QuestFunctions questFunctions,
         GameFunctions gameFunctions,
         ICondition condition,
@@ -101,6 +102,13 @@ internal static class JunkSale
 
         private bool IsWorthIt()
         {
+            if (!keeps.Protect())
+            {
+                logger.LogInformation("Not selling, because this JunkAway could sell what the plan still needs. Update it to 1.7");
+                Useless.Rest(NothingWait);
+                return false;
+            }
+
             var (answer, message) = junkAway.Preview();
             if (SkipFor(answer, ++_asks, Inventory.FreeSlots()) is not { } wait)
             {
@@ -119,7 +127,7 @@ internal static class JunkSale
             if (answer == JunkAwayAccess.EAnswer.NeedsPlayer)
                 Report(message);
             else
-                logger.LogInformation("JunkAway has nothing to sell, so there is no trip to a vendor");
+                logger.LogInformation("JunkAway has nothing to sell, so there is no trip to a vendor: {Message}", message);
             return false;
         }
 
@@ -136,7 +144,7 @@ internal static class JunkSale
     }
 
     internal sealed class Executor(GameFunctions gameFunctions, ICondition condition, IObjectTable objectTable, ICommandManager commands,
-        JunkAwayAccess junkAway, ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable
+        JunkAwayAccess junkAway, SaleKeeps keeps, ILogger<Executor> logger) : TaskExecutor<Task>, ITaskExecutor.IStoppable
     {
         private const string Window = "Shop";
         private static readonly TimeSpan OpenLimit = TimeSpan.FromSeconds(45);
@@ -204,6 +212,8 @@ internal static class JunkSale
         private ETaskResult Ask(DateTime now, TimeSpan open)
         {
             _nextTry = now + AskEvery;
+            // It only remembers them for a while.
+            keeps.Protect();
             var (answer, message) = junkAway.Sell();
             switch (After(answer, open))
             {

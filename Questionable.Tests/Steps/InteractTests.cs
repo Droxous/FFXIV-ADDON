@@ -65,6 +65,13 @@ public sealed class InteractTests
     public void InCombat_WaitsToTalk(bool inCombat, bool isNpc, bool refused, int seconds, bool expected) =>
         Assert.Equal(expected, Interact.WaitsForPeace(inCombat, isNpc, refused, TimeSpan.FromSeconds(seconds)));
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void TooFar_FightsFirstInCombat(bool tooFar, bool inCombat, bool fights) =>
+        Assert.Equal(fights, Interact.Executor.FightsFirst(tooFar, inCombat));
+
     [Fact]
     public void Mounted_UnmountsFirst()
     {

@@ -1,18 +1,24 @@
-- New: Tireless rests before the next enemy when your health is below 60 %, wherever enemies just stand around: kill quests, hunt bills and hunting logs. After a defeat there it rests earlier.
-- New: Enemies it can't get to are left out for a while, and another one is fought first. Before, it walked to the same one again and again, or did the whole step over.
-- New: Tanks also use Vengeance, Sentinel, Shadow Wall, Nebula and Thrill of Battle when health gets low, and Black Mages use Manaward.
-- New: If you picked a food for your plans, it is also eaten before a quest fight that was lost before.
-- New: Materia is also extracted from fully bonded gear in the bags and the Armoury Chest, and before anything is handed in or sold.
-- Changed: In a plan, a quest on your list that needs a much higher level no longer stops the story. It waits, and the story goes on.
-- Changed: A plan that levels for the story uses the fastest way it has, not only dungeons.
-- Changed: When the story can't go on for now, a plan puts it on hold and tries again later, instead of counting it as done.
-- Changed: A quest run in a plan is only left for another goal if that goal can start now or soon.
-- Changed: Tireless waits for JunkAway's prices before it goes to a vendor. With JunkAway 1.6 that takes about a minute.
-- Changed: FATEs far below your level are picked less often, because they give less.
-- Changed: With Tireless Shopper, purchases start sooner. With version 0.4, gear and supplies are only paid with the currency that was planned.
-- Changed: After an emote or a line in chat, the next step starts as soon as the quest has noticed it, not always after 5 seconds.
-- Changed: Less work per frame in fights.
-- Fix: A sale that brought gil but freed no slot counted as useless, so the next one came only hours later.
-- Fix: After the shop plugin hung once, the rest of a shopping list tried again one by one and hung as long each time.
-- Fix: Crafting a better piece of gear that didn't work counted against the whole goal.
+- New: Takes over the fixes of Questionable 16.1.0.7 to 16.1.0.9, together with what Tireless already did by itself. They work best with Tireless Navigation 2.12.
+- New: "Preferred combat job" can also be the lowest level that can take the quest.
+- New: Profiles remember which allied societies to do and how many of their dailies, so each character can have its own.
+- New: The minimized window has buttons to stop after this quest, after accepting the next one, before another zone or after the next aetheryte.
+- Changed: If Boss Mod Reborn is on, Tireless switches it off for the run and Boss Mod on. Both change back when it stops.
+- Changed: The log in a problem report only covers the last 2 hours, so the file is much smaller.
+- Changed: In a quest duty, AutoDuty stays until it is complete. Duties also start when AutoDuty is set to its playlist.
+- Fix: On the way to a fight it walks around a cliff instead of jumping down and landing with 1 HP, unless a jump is the only way.
+- Fix: When enemies appear around something you have to use, the step no longer counts as done while they are alive. It fights, gets back up after a defeat and does the step again.
+- Fix: If an enemy pulls you away while you pick something up or talk to someone, it fights back and then finishes the step, instead of stopping with "Too far away".
+- Fix: Places above the ground or out of reach, such as in "A Recipe for Trouble" and "In Pursuit of Knowledge": it goes to the closest ground.
+- Fix: When flying to someone, it first checks that the mount can land there.
+- Fix: While carrying something it can jump or drop again when there is no other way, such as in "Hope Upon a Flower".
+- Fix: Quest items for an enemy that walked off, for a spot on the ground and for targets that hang in the air, such as in "Hot Cross Buns", "Worm Food" and "Endymion Disco".
+- Fix: On a mount from a quest, such as in "Sleigh Bells Ring", it goes right next to the person to talk to.
+- Fix: When something attacks during a shopping trip, it ends the trip, fights back and then goes shopping again. Before, nothing fought back.
+- Fix: JunkAway no longer sells what the plan still needs, such as crafted items for a supply mission. This needs JunkAway 1.7.
+- Fix: It also buys a second ring when the best one is already worn.
+- Fix: If a trip for several pieces of gear only gets some of them, it no longer makes another trip for each of the others.
+- Fix: A chocobokeep who can't be talked to yet no longer stops the story. It comes back later.
+- Fix: A new Arcanist, Archer, Conjurer, Pugilist or Thaumaturge gets the "Close to Home" of the own class.
+- Fix: It no longer waits for a fight when no enemy shows up.
+- Fix: The character list waits until you are out of combat, and the window no longer says "Idle" while it is still busy.
 - Not tested in the game yet.

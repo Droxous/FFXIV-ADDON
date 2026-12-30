@@ -190,6 +190,7 @@ internal sealed class QuickAccessComponent
     };
 
     private static readonly TimeSpan AutoExportGap = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan AutoLogSpan = TimeSpan.FromHours(2);
     private const int AutoExportsKept = 10;
     private DateTime _lastAutoExport = DateTime.MinValue;
     private int _exporting;
@@ -242,11 +243,12 @@ internal sealed class QuickAccessComponent
     private (DirectoryInfo Folder, string File) SaveZip(string report, string summary, IReadOnlyList<string> privateTexts,
         string? travel, bool auto)
     {
+        DateTimeOffset? since = auto ? DateTimeOffset.Now - AutoLogSpan : null;
         string? root = DalamudLog.FindFolder(pluginInterface.ConfigDirectory.Parent?.Parent?.FullName, File.Exists);
         List<string> entries = root == null
             ? ["No dalamud.log was found next to Questionable's settings or in its logs folder; questionable-recent.log has Questionable's own lines."]
             : [.. LogFiles.Select(x => Path.Combine(root, x)).Where(File.Exists)
-                .SelectMany(x => DalamudLog.Read(x, LoggedPlugins, HelperPlugins, ProblemPlugins))];
+                .SelectMany(x => DalamudLog.Read(x, LoggedPlugins, HelperPlugins, ProblemPlugins, since))];
         if (root != null && DalamudLog.IsFull(Path.Combine(root, "dalamud.log")))
             entries.Insert(0, "dalamud.log reached Dalamud's 100 MB limit and stopped growing, so it misses this session's recent lines; questionable-recent.log has Questionable's own. Restarting the game starts a new log.");
         DirectoryInfo folder = pluginInterface.ConfigDirectory.CreateSubdirectory("reports");
@@ -354,6 +356,10 @@ internal sealed class QuickAccessComponent
                 Territory = clientState.TerritoryType,
                 Task = problem?.Task,
                 Error = problem?.Error,
+                MtrVersion = pluginInterface.InstalledPlugins
+                    .FirstOrDefault(x => x is { InternalName: Brand.NavigationPlugin or "MappingTheRealm", IsLoaded: true })?.Version.ToString(),
+                FailureCode = problem?.FailureCode,
+                TargetTerritory = problem?.TargetTerritory,
             },
             Facts = facts.OfType<string>().ToList(),
             Tasks = questController.TaskList(),

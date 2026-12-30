@@ -78,4 +78,11 @@ public sealed class PurchaseTests
     [InlineData(true, true, false)]
     public void InCombat_FightsBeforeBuying(bool started, bool inCombat, bool fights) =>
         Assert.Equal(fights, Purchase.BuyExecutor.FightsFirst(started, inCombat));
+
+    [Theory]
+    [InlineData(4, 1, true)]
+    [InlineData(5, 1, false)]
+    [InlineData(5, 30, true)]
+    public void Attacks_BreakATripOnlySoOften(int breaks, int minutes, bool may) =>
+        Assert.Equal(may, Purchase.BuyExecutor.MayBreak(breaks, TimeSpan.FromMinutes(minutes)));
 }

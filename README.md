@@ -171,7 +171,10 @@ These parts depend on things that can only be checked in the game:
 - **Tireless Duty instead of AutoDuty:** quest dungeons, leveling and the other goals with dungeons, and building their maps ahead.
 - **The Hall of the Novice** and **duties with real players** through Tireless Duty.
 - **JunkAway selling between goals:** finding a vendor, waiting for prices, stopping when it's done, and staying put when there is nothing to sell.
+- **Fixes from Questionable 16.1.0.9:** how they go together with the recovery of Tireless, above all doing the steps of a quest again when the game did not count them.
 - **Several pieces of gear in one trip** with Tireless Shopper.
+- **Being attacked during a shopping trip:** ending the trip, fighting back and going shopping again.
+- **Keeping what the plan needs** when JunkAway sells.
 - **Resting between enemies** and **leaving out enemies it can't get to**, in kill quests, hunt bills and hunting logs.
 - **More skills that protect:** Vengeance, Sentinel, Shadow Wall, Nebula, Thrill of Battle and Manaward.
 - **Extracting materia** from gear in the bags and the Armoury Chest.
