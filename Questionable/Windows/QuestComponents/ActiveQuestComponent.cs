@@ -201,7 +201,9 @@ internal sealed partial class ActiveQuestComponent
             }
 
             DrawRunRow(currentQuest, currentStep, questWork);
-            if (!isMinimized)
+            if (isMinimized)
+                DrawStopIcons();
+            else
             {
                 DrawDebugButtons(currentQuest);
                 questStepsComponent.Draw(currentQuest);
@@ -275,7 +277,9 @@ internal sealed partial class ActiveQuestComponent
         if (questController.CurrentTaskState is { Length: > 0 } taskState)
             return (taskState, true);
         if (!questController.IsRunning)
-            return (questController.DebugState is { Length: > 0 } idleState ? idleState : _L("Not started yet"), false);
+            return questController.DebugState is { Length: > 0 } idleState ? (idleState, false)
+                : IsActive ? (_L("Busy"), true)
+                : (_L("Not started yet"), false);
         if (movementController.IsPathRunning && step != null && questStepsComponent.Where(step) is { Length: > 0 } where)
             return (_LF("Walking to {0}", where), true);
         if (questController.DebugState is { Length: > 0 } debugState)
@@ -851,15 +855,52 @@ internal sealed partial class ActiveQuestComponent
         stopPolicy.CancelEnding();
     }
 
+    private readonly record struct StopOption(FontAwesomeIcon Icon, string Label, string Arm, string Cancel, bool On, Action<bool> Set);
+
+    private StopOption[] StopOptions() =>
+    [
+        new(FontAwesomeIcon.FlagCheckered, _L("After this quest"),
+            _L("Stop after the current quest completes."), _L("Cancel scheduled stop after current quest."),
+            questController.StopAfterCurrentQuest, x => questController.StopAfterCurrentQuest = x),
+        new(FontAwesomeIcon.Exclamation, _L("After accepting the next quest"),
+            _L("Stop after accepting the next quest."), _L("Cancel scheduled stop after accepting the next quest."),
+            questController.StopAfterNextAccept, x => questController.StopAfterNextAccept = x),
+        new(FontAwesomeIcon.Gem, _L("Before going to another zone"),
+            _L("Stop before the next trip to another zone."), _L("Cancel the stop before the next zone trip."),
+            questController.StopBeforeTeleport, x => questController.StopBeforeTeleport = x),
+        new(FontAwesomeIcon.MapMarkerAlt, _L("After the next aetheryte"),
+            _L("Stop after attuning to the next aetheryte."), _L("Cancel scheduled stop after attuning."),
+            questController.StopAfterAttune, x => questController.StopAfterAttune = x),
+    ];
+
+    private void DrawStopIcons()
+    {
+        StopOption[] stops = StopOptions();
+        using (ImRaii.Disabled(!questController.IsRunning))
+        using (QstWidgets.SegmentGroup(stops.Any(x => x.On), stops.Length + 1))
+        {
+            foreach (StopOption stop in stops)
+            {
+                using ImRaii.IdDisposable id = ImRaii.PushId(stop.Label);
+                if (QstWidgets.SegmentToggle(stop.Icon, stop.On, stop.Cancel, stop.Arm))
+                    stop.Set(!stop.On);
+                ImGui.SameLine();
+            }
+
+            string tooltip = _LF("When this run ends: {0}. Click to change it for this run only.",
+                QuestStopPolicy.GetName(questController.EndActionOnce ?? configuration.Stop.EndAction));
+            if (QstWidgets.SegmentToggle(FontAwesomeIcon.PowerOff, questController.EndActionOnce != null, tooltip, tooltip))
+                ImGui.OpenPopup("##EndAction");
+        }
+
+        using ImRaii.PopupDisposable popup = ImRaii.Popup("##EndAction");
+        if (popup)
+            DrawEndActions();
+    }
+
     private void DrawStopRows()
     {
-        (string Label, bool On, Action<bool> Set)[] stops =
-        [
-            (_L("After this quest"), questController.StopAfterCurrentQuest, x => questController.StopAfterCurrentQuest = x),
-            (_L("After accepting the next quest"), questController.StopAfterNextAccept, x => questController.StopAfterNextAccept = x),
-            (_L("Before going to another zone"), questController.StopBeforeTeleport, x => questController.StopBeforeTeleport = x),
-            (_L("After the next aetheryte"), questController.StopAfterAttune, x => questController.StopAfterAttune = x),
-        ];
+        StopOption[] stops = StopOptions();
         string[] on = [.. stops.Where(x => x.On).Select(x => x.Label)];
         int chosen = on.Length + (questController.EndActionOnce != null ? 1 : 0);
         if (!QstWidgets.SavedSection(_L("When to stop"), "Stopping", chosen > 0 ? chosen : null, defaultOpen: false))
@@ -868,11 +909,11 @@ internal sealed partial class ActiveQuestComponent
         using ImRaii.DisabledDisposable disabled = ImRaii.Disabled(!questController.IsRunning);
         Genesis.Widgets.ComboRow(_L("Stop early"), on.Length switch { 0 => _L("No"), 1 => on[0], _ => _LF("{0} chosen", on.Length) }, () =>
         {
-            foreach ((string label, bool isOn, Action<bool> set) in stops)
+            foreach (StopOption stop in stops)
             {
-                bool value = isOn;
-                if (Genesis.Widgets.Check(label, ref value))
-                    set(value);
+                bool value = stop.On;
+                if (Genesis.Widgets.Check(stop.Label, ref value))
+                    stop.Set(value);
             }
         });
 
@@ -974,6 +1015,8 @@ internal sealed partial class ActiveQuestComponent
             (text, color) = (_L("Stopping"), QstTheme.Amber);
         else if (questController.IsRunning)
             (text, color) = (_L("Running"), QstTheme.Success);
+        else if (IsActive)
+            (text, color) = (_L("Busy"), QstTheme.Accent);
         else
             (text, color) = (_L("Idle"), QstTheme.TextMuted);
 

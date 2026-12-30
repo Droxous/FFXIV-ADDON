@@ -7,6 +7,7 @@ namespace Questionable.Controller;
 [RegisterSingleton]
 internal sealed class QuestStarter(
     QuestController questController,
+    PluginSwitch pluginSwitch,
     MovementController movementController,
     QuestProgressTracker tracker,
     QuestData questData,
@@ -50,13 +51,6 @@ internal sealed class QuestStarter(
             return false;
         }
 
-        if (BossModIpc.IsRebornLoaded)
-        {
-            logger.LogWarning("Quest start {Label} blocked: Boss Mod Reborn is loaded", label);
-            chatGui.PrintError(BossModIpc.RebornLoaded.Shown, CommandHandler.MessageTag, CommandHandler.TagColor);
-            return false;
-        }
-
         if (pluginInterface.InstalledPlugins.Any(x => x.InternalName == ConfigImport.OriginalPlugin && x.IsLoaded))
         {
             logger.LogWarning("Quest start {Label} blocked: {Plugin} is loaded", label, ConfigImport.OriginalPlugin);
@@ -76,7 +70,7 @@ internal sealed class QuestStarter(
         if (questController.CanPrepareQuestTasks())
         {
             WarnJumpsOff();
-            return true;
+            return pluginSwitch.PrepareBossMod();
         }
 
         string reason = questController.ExternalBlockReason ?? questController.DebugState ??

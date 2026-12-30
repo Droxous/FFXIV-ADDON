@@ -33,6 +33,7 @@ internal sealed class CombatController : IDisposable
     private const int MostLeftOut = 5;
     private static readonly TimeSpan DistanceEvery = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan AmbushWait = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan SpawnWait = TimeSpan.FromSeconds(4);
     private readonly ChatFunctions _chatFunctions;
     private readonly GameFunctions _gameFunctions;
     private readonly IClientState _clientState;
@@ -318,9 +319,9 @@ internal sealed class CombatController : IDisposable
         if (_wasInCombat)
             return EStatus.Complete;
 
-        if (AmbushIsOver(_currentFight.Data.SpawnType, _targetManager.Target != null, DateTime.Now - _currentFight.StartedAt))
+        if (NobodyComes(_currentFight.Data.SpawnType, _targetManager.Target != null, DateTime.Now - _currentFight.StartedAt, IsCounted(_currentFight.Data)))
         {
-            _logger.LogInformation("Nothing attacked here, so the ambush was already fought on the way");
+            _logger.LogInformation("Nothing attacked here, so there is no fight");
             return EStatus.Complete;
         }
 
@@ -513,8 +514,13 @@ internal sealed class CombatController : IDisposable
     }
 
     // An ambush that starts while still riding in is fought as an interruption and never comes back (939).
-    internal static bool AmbushIsOver(EEnemySpawnType spawnType, bool hasTarget, TimeSpan waited) =>
-        spawnType == EEnemySpawnType.AutoOnEnterArea && !hasTarget && waited >= AmbushWait;
+    // Only some of the objects a quest lists bring an enemy (1235).
+    internal static bool NobodyComes(EEnemySpawnType spawnType, bool hasTarget, TimeSpan waited, bool counted) =>
+        !hasTarget && (counted ? waited >= SpawnWait : spawnType == EEnemySpawnType.AutoOnEnterArea && waited >= AmbushWait);
+
+    private bool IsCounted(CombatData data) =>
+        data.ElementId is { } id && _questFunctions.GetQuestProgressInfo(id) is { } progress &&
+        QuestWorkUtils.Matches(data.CompletionQuestVariablesFlags, progress);
 
     // A fight that never picks a target leaves no trace otherwise (5220).
     private void LogNoTarget()

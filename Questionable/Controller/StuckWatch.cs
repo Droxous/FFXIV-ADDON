@@ -27,8 +27,10 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
         if (_step != step)
         {
             _step = step;
+            if (_redone != (step.QuestId, step.Sequence))
+                _redone = null;
             // Doing the steps again passes through all of them, which must not start the count over.
-            Tries = finished && _redone == (step.QuestId, step.Sequence) ? _redos : 0;
+            Tries = step.Step == QuestStepPlanner.CompletedStep && _redone != null ? _redos : 0;
             Restart(task, position);
             return EResult.None;
         }
@@ -49,9 +51,21 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
             return EResult.Stop;
         }
 
-        if (finished)
+        if (step.Step == QuestStepPlanner.CompletedStep)
             (_redone, _redos) = ((step.QuestId, step.Sequence), Tries);
         return EResult.Retry;
+    }
+
+    // Counts together with the redos after a wait, so both end.
+    public bool TryRedo(ElementId questId, byte sequence, int maxTries)
+    {
+        if (_redone != (questId, sequence))
+            (_redone, _redos) = ((questId, sequence), 0);
+        if (_redos >= maxTries)
+            return false;
+
+        _redos++;
+        return true;
     }
 
     internal static int DelayFor(bool finished, int tries) => finished && tries == 0 ? FinishedDelaySeconds : DelaySeconds;
@@ -79,12 +93,16 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
         if (sequence is not { Steps.Count: > 0 })
             return null;
 
-        int tail = sequence.Steps.FindLastIndex(x => !SafeSteps.Contains(x.InteractionType)) + 1;
+        int tail = sequence.Steps.FindLastIndex(x => !IsSafe(x)) + 1;
         if (tail == sequence.Steps.Count)
             return null;
 
-        return tries > 1 && sequence.Steps.All(x => x.InteractionType == EInteractionType.Combat || SafeSteps.Contains(x.InteractionType)) ? 0 : tail;
+        return tries > 1 && sequence.Steps.All(x => x.InteractionType == EInteractionType.Combat || IsSafe(x)) ? 0 : tail;
     }
+
+    // Walking into an ambush once more does no harm.
+    private static bool IsSafe(QuestStep step) =>
+        SafeSteps.Contains(step.InteractionType) || step.EnemySpawnType == EEnemySpawnType.AutoOnEnterArea;
 
     private static readonly HashSet<EInteractionType> SafeSteps =
     [
@@ -92,6 +110,7 @@ internal sealed class StuckWatch(TimeProvider? timeProvider = null)
         EInteractionType.CompleteQuest, EInteractionType.UnlockTaxiStand, EInteractionType.AttuneAetheryte,
         EInteractionType.AttuneAethernetShard, EInteractionType.AttuneAetherCurrent,
         EInteractionType.RegisterFreeOrFavoredAetheryte, EInteractionType.Say, EInteractionType.Emote,
+        EInteractionType.EquipRecommended,
     ];
 
     private static bool IsInteraction(ITask? task) =>
