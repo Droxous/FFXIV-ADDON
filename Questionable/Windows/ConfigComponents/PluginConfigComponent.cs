@@ -15,6 +15,7 @@ internal sealed class PluginConfigComponent
     ICommandManager commandManager,
     IChatGui chatGui,
     PluginAdvice advice,
+    OwnPluginsComponent ownPlugins,
     MappingTheRealmIpc mappingTheRealm,
     ILogger<PluginConfigComponent> logger) : ConfigComponent(pluginInterface, configuration)
 {
@@ -201,6 +202,7 @@ internal sealed class PluginConfigComponent
 
     public void DrawPage()
     {
+        ownPlugins.Draw();
         using IDisposable section = QstWidgets.Section(_L("Plugins"));
         Draw(out bool allRequiredInstalled);
 

@@ -18,6 +18,7 @@ internal sealed class QuickAccessComponent
     RunLog runLog,
     RunSummary runSummary,
     TrackRecord trackRecord,
+    OwnPluginCheck ownPlugins,
     FightMemory fightMemory,
     DailiesController dailiesController,
     Configuration configuration,
@@ -35,8 +36,8 @@ internal sealed class QuickAccessComponent
 {
     private static readonly HashSet<string> ReportedPlugins = new(StringComparer.Ordinal)
     {
-        "Artisan", "AutoDuty", "AutoRetainer", "Automaton", "BossMod", "BossModReborn", "GatherChill", "Knightshopper", "Lifestream",
-        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "SelectString", "Stylist", "TextAdvance", "TirelessBoss", "TirelessDuty", "TirelessNavigation", "vnavmesh", "vsatisfy", "WahTools",
+        "Artisan", "AutoDuty", "AutoRetainer", "Automaton", "BossMod", "BossModReborn", "GatherChill", JunkAwayAccess.PluginName, "Knightshopper", "Lifestream",
+        "MappingTheRealm", "Mogmail", "MogVault", "PandorasBox", "RotationSolver", "SelectString", "Stylist", "TextAdvance", "TirelessBoss", "TirelessCombat", "TirelessDuty", "TirelessNavigation", "TirelessShopper", "vnavmesh", "vsatisfy", "WahTools",
         "WigglyQuest", "WrathCombo", "YesAlready",
     };
 
@@ -192,7 +193,7 @@ internal sealed class QuickAccessComponent
     private static readonly string[] LoggedPlugins = [Brand.Name, "MappingTheRealm", "TirelessNavigation"];
 
     private static readonly string[] HelperPlugins =
-        ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo", Brand.DutyPlugin];
+        ["Artisan", "AutoDuty", "GatherChill", "Mogmail", "WahTools", "WrathCombo", Brand.DutyPlugin, JunkAwayAccess.PluginName, "TirelessShopper", "TirelessCombat"];
 
     private static readonly string[] ProblemPlugins = ["BossMod", "BossModReborn", Brand.BossPlugin];
 
@@ -353,6 +354,7 @@ internal sealed class QuickAccessComponent
             Tasks = questController.TaskList(),
             StepJson = step == null ? null : StepJson(step),
             Settings = TroubleshootingReport.ChangedSettings(config),
+            Plugins = ownPlugins.Describe(),
             Plan = DescribePlan(),
             TrackRecord = [.. trackRecord.Describe(), .. fightMemory.Describe()],
             RunLog = [.. runLog.Entries.TakeLast(RunLogLines).Select(x => x.Line)],

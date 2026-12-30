@@ -53,6 +53,7 @@ internal sealed class DalamudInitializer : IDisposable
         RunLogWindow runLogWindow,
         PlanWindow planWindow,
         QuickAccessComponent quickAccess,
+        OwnPluginsComponent ownPlugins,
         IChatGui chatGui,
         IToastGui toastGui,
         Configuration configuration,
@@ -93,6 +94,7 @@ internal sealed class DalamudInitializer : IDisposable
         _windowSystem.AddWindow(runLogWindow);
         _windowSystem.AddWindow(planWindow);
         runLogWindow.Report = quickAccess.ReportText;
+        ownPlugins.Report = quickAccess.ReportText;
 
         _pluginInterface.UiBuilder.Draw += _windowSystem.Draw;
         _pluginInterface.UiBuilder.OpenMainUi += ToggleQuestWindow;
