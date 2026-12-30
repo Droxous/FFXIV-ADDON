@@ -59,6 +59,25 @@ public sealed class TravelLadderTests
     }
 
     [Fact]
+    public void LongPlanning_GoesOnGroundNext()
+    {
+        TravelLadder ladder = new(null);
+        TravelLadder.Limits limits = new(HasId: true, HasPosition: true, InZone: true, MayTeleport: true, MayFly: true, Planning: true);
+        List<ETravelTry> ways = [];
+        while (ladder.Next(limits))
+            ways.Add(ladder.Current);
+        Assert.Equal([ETravelTry.OnGround, ETravelTry.OtherTarget, ETravelTry.NoShortcuts, ETravelTry.Nearby, ETravelTry.FromAetheryte], ways);
+    }
+
+    [Theory]
+    [InlineData("Planning", true)]
+    [InlineData("Pathfinding", true)]
+    [InlineData("Flying", false)]
+    [InlineData("WaitingForMesh", false)]
+    [InlineData(null, false)]
+    public void Planning_IsTold(string? status, bool expected) => Assert.Equal(expected, Travel.Executor.IsPlanning(status));
+
+    [Fact]
     public void Apply_KeepsOtherOptions()
     {
         MovementOptions options = new() { StayInZone = true };

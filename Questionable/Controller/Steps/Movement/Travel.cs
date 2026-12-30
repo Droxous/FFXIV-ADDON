@@ -101,6 +101,7 @@ internal static class Travel
         private static readonly TimeSpan StandStill = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan TargetWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(75);
+        private static readonly TimeSpan PlanLimit = TimeSpan.FromSeconds(45);
         private static readonly TimeSpan StrayLimit = TimeSpan.FromMinutes(3);
         private static readonly TimeSpan ZoneLimit = TimeSpan.FromMinutes(12);
         private const float CloserBy = 5;
@@ -185,6 +186,7 @@ internal static class Travel
         private bool _teleportCast;
         private Vector3 _hangAt;
         private DateTime? _hangSince;
+        private DateTime? _planSince;
         private float _closest;
         private DateTime _closerAt;
         private DateTime _cancelledAt;
@@ -218,6 +220,7 @@ internal static class Travel
             _farTried = false;
             _teleportSince = null;
             _hangSince = null;
+            _planSince = null;
             _spot = TravelMemory.Key(Task.TerritoryId, Task.Position, Task.DataId);
             _ladder = new(configuration.Recovery.Enabled ? memory.Get(_spot) : null);
             _zone = clientState.TerritoryType;
@@ -302,6 +305,7 @@ internal static class Travel
             _withoutJumps = false;
             _waiting = true;
             _hangSince = null;
+            _planSince = null;
             _blockedSince = null;
             walls.Reset();
             StartMeasuring();
@@ -315,7 +319,7 @@ internal static class Travel
             return new(Task.DataId != null, Task.Position != null && !Task.Walk, clientState.TerritoryType == Task.TerritoryId,
                 MayTeleport: !tied && !condition.Any(ConditionFlag.InCombat, ConditionFlag.BoundByDuty),
                 MayFly: !tied && !configuration.Advanced.NeverFly && GameFunctions.IsFlyingUnlocked(Task.TerritoryId),
-                AtTeleport: _atTeleport);
+                AtTeleport: _atTeleport, Planning: PlansTooLong);
         }
 
         private bool TryOtherWay(string reason)
@@ -402,6 +406,7 @@ internal static class Travel
                     ConditionFlag.Unconscious, ConditionFlag.Casting, ConditionFlag.Casting87, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51))
             {
                 _hangSince = null;
+                _planSince = null;
                 return false;
             }
 
@@ -409,10 +414,17 @@ internal static class Travel
             {
                 _hangAt = here;
                 _hangSince = DateTime.Now;
+                _planSince = null;
             }
 
-            return DateTime.Now - _hangSince > HangLimit;
+            // Planning to another zone can take longer.
+            _planSince = clientState.TerritoryType == Task.TerritoryId && IsPlanning(mappingTheRealm.GetStatus()) ? _planSince ?? DateTime.Now : null;
+            return DateTime.Now - _hangSince > HangLimit || PlansTooLong;
         }
+
+        private bool PlansTooLong => DateTime.Now - _planSince > PlanLimit;
+
+        internal static bool IsPlanning(string? status) => status is "Planning" or "Pathfinding";
 
         private void StartMeasuring() => (_closest, _closerAt) = (float.MaxValue, DateTime.Now);
 
@@ -822,7 +834,7 @@ internal static class Travel
                 }
 
                 bool hangs = wall == WallWatch.EResult.Enough || Hangs();
-                if ((hangs || Strays()) && !TryOtherWay(hangs ? "no movement" : "getting no closer"))
+                if ((hangs || Strays()) && !TryOtherWay(PlansTooLong ? "still looking for a route" : hangs ? "no movement" : "getting no closer"))
                 {
                     walls.End(arrived: false);
                     mappingTheRealm.Stop();
