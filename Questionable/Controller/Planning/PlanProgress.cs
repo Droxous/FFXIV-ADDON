@@ -49,8 +49,9 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     // The list is in order of importance, so an earlier goal that was on hold goes first again.
     public Entry? Next(DateTime now) => Entries.FirstOrDefault(x => !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
 
-    public bool HasOther(Entry entry, DateTime now) =>
-        Entries.Any(x => x != entry && !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
+    // Only one that can really start is worth leaving this one for.
+    public bool HasOther(Entry entry, DateTime now, Func<PlanGoal, bool> isReady) =>
+        Entries.Any(x => x != entry && !x.Finished && !x.IsLimitReached && (x.NotBefore == null || x.NotBefore <= now) && isReady(x.Goal));
 
     // The running goal, then the ones that could go on now.
     public IEnumerable<Entry> ComingUp(Entry? running, DateTime now) =>

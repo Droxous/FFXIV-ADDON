@@ -48,6 +48,7 @@ internal sealed class Planner : IDisposable
     private readonly QuestStopPolicy _stopPolicy;
     private readonly RunKeeper _runKeeper;
     private readonly GroupDuty _groupDuty;
+    private readonly StoryAhead _storyAhead;
     private readonly RunLog _runLog;
     private readonly TrackRecord _trackRecord;
     private readonly WorkTimes _times;
@@ -92,7 +93,7 @@ internal sealed class Planner : IDisposable
     private bool _offered;
 
     public Planner(IEnumerable<IGoalRunner> runners, JobLeveling leveling, Upkeep upkeep, PlanSave save, ClassJobUtils classJobUtils,
-        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, RunLog runLog, TrackRecord trackRecord, WorkTimes times, TestBook tests, GameFunctions gameFunctions, Configuration configuration,
+        QuestController questController, RunSummary summary, QuestStopPolicy stopPolicy, RunKeeper runKeeper, GroupDuty groupDuty, StoryAhead storyAhead, RunLog runLog, TrackRecord trackRecord, WorkTimes times, TestBook tests, GameFunctions gameFunctions, Configuration configuration,
         IClientState clientState, IObjectTable objectTable, ICondition condition, IFramework framework, IChatGui chatGui, ILogger<Planner> logger)
     {
         _runners = runners.ToDictionary(x => x.Kind);
@@ -105,6 +106,7 @@ internal sealed class Planner : IDisposable
         _stopPolicy = stopPolicy;
         _runKeeper = runKeeper;
         _groupDuty = groupDuty;
+        _storyAhead = storyAhead;
         _runLog = runLog;
         _trackRecord = trackRecord;
         _times = times;
@@ -121,7 +123,7 @@ internal sealed class Planner : IDisposable
         _questController.Stopped += OnStopped;
         _questController.QuestCompleted += OnQuestCompleted;
         _questController.StopWaiting += Cancel;
-        _runKeeper.HasOtherWork = () => IsQuestRun && Progress?.HasOther(_entry!, DateTime.Now) == true;
+        _runKeeper.HasOtherWork = () => IsQuestRun && HasOther(_entry!, DateTime.Now);
         _stopPolicy.HoldsEnd = () => IsRunning;
         _summary.HasPlan = () => IsRunning;
         _framework.Update += Update;
@@ -747,6 +749,14 @@ internal sealed class Planner : IDisposable
         round.Ended?.Invoke(ok);
         if (!_levelingForStory)
             _times.Note(WorkTimes.RoundOf(_entry!.Goal), ok ? round.Count() : 0, now - _roundStart);
+        if (!ok && round.IsTrial && !_isTest)
+        {
+            // There are other ways, and this one isn't tried again soon.
+            _runLog.Add(ERunEvent.Problem, _LF("{0}: {1}", round.Label, missing ?? _stop?.Detail ?? _stop?.Reason ?? _L("It didn't work, carrying on")));
+            Next(now + Settle);
+            return;
+        }
+
         if (!ok)
         {
             Fail(_entry!, missing != null ? _LF("{0}: {1}", round.Label, missing) : _stop?.Detail ?? _stop?.Reason ?? _L("It was cut short, or you were defeated"));
@@ -867,16 +877,27 @@ internal sealed class Planner : IDisposable
             _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
             Next(now + Settle);
         }
-        else if (stop.Reason == QuestController.NoQuestReason && _groupDuty.Waiting is { } duty && Progress!.HasOther(entry, now))
+        else if (stop.Reason == QuestController.NoQuestReason && _groupDuty.Waiting is { } duty && HasOther(entry, now))
         {
             _awaitsDuty = entry;
             PlanProgress.Hold(entry, now + SkippedQuestsWait, _LF("Waiting for you to run '{0}'", duty));
             _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
             Next(now + Settle);
         }
+        else if (stop.Reason == QuestController.NoQuestReason && !_isTest && _storyAhead.Look() is { First: { } first } ahead)
+        {
+            // The story isn't over. Another goal, or some time, may bring what is missing.
+            PlanProgress.Block(entry, now + SkippedQuestsWait, ahead.Quests == 0 && ahead.Stop is { } why ? why : _LF("'{0}' can't go on yet", first));
+            _logger.LogInformation("No quests left, although the story goes on with {Quest}: {Note}", first, entry.Note);
+            _runLog.Add(ERunEvent.Waiting, _LF("{0} is on hold: {1}", GoalNames.Of(entry.Goal), entry.Note ?? ""));
+            Next(now + Settle);
+        }
         else
             Done(entry, stop.Reason == QuestController.NoQuestReason ? _L("No quests left") : _L("Reached your stop condition"), until: null);
     }
+
+    private bool HasOther(Entry entry, DateTime now) =>
+        Progress?.HasOther(entry, now, x => _runners.ContainsKey(x.Kind) && Check(x).State == GoalCheck.EState.Ready) == true;
 
     private void StoryNeedsLevel(Entry entry, int level)
     {

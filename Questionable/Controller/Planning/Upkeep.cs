@@ -46,6 +46,17 @@ internal sealed class Upkeep(
             BagRoom.Make(dataManager);
         }
 
+        // Before anything is handed in or sold, because the materia would be gone with it.
+        if (configuration.Plan.ExtractMateria && now >= _nextMateria && MateriaExtraction.IsNeeded(questFunctions, dataManager))
+        {
+            _nextMateria = now + MateriaWait;
+            return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]) with
+            {
+                Proof = GoalRound.Need(() => !MateriaExtraction.IsNeeded(questFunctions, dataManager), _L("some gear still has its materia")),
+                Ended = ok => _nextMateria = Later(ok, _nextMateria),
+            };
+        }
+
         if (now >= _nextDelivery && Inventory.FreeSlots() is var free && free < configuration.Plan.DeliverGearBelow &&
             autoRetainer.IsReady() && GearDelivery.Tasks() is { } delivery)
         {
@@ -65,7 +76,7 @@ internal sealed class Upkeep(
             return Extra(_L("Selling what you don't need"), sale) with
             {
                 // Its rules keep what is left.
-                Ended = ok => _nextSale = ok && Inventory.FreeSlots() > before ? _nextSale : DateTime.Now + UselessWait,
+                Ended = ok => _nextSale = ok && JunkSale.Helped(JunkSale.Sold, before, Inventory.FreeSlots()) ? _nextSale : DateTime.Now + UselessWait,
             };
         }
 
@@ -86,16 +97,6 @@ internal sealed class Upkeep(
             {
                 Proof = GoalRound.Need(() => !retainers.HasReadyRetainers, _L("some retainers are still waiting")),
                 Ended = ok => _nextBell = Later(ok, _nextBell),
-            };
-        }
-
-        if (configuration.Plan.ExtractMateria && now >= _nextMateria && MateriaExtraction.IsNeeded(questFunctions, dataManager))
-        {
-            _nextMateria = now + MateriaWait;
-            return Extra(_L("Extracting materia"), [new MateriaExtraction.Task()]) with
-            {
-                Proof = GoalRound.Need(() => !MateriaExtraction.IsNeeded(questFunctions, dataManager), _L("some gear still has its materia")),
-                Ended = ok => _nextMateria = Later(ok, _nextMateria),
             };
         }
 
