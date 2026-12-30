@@ -355,6 +355,7 @@ internal sealed class Configuration : IPluginConfiguration
         public bool UsePotions { get; set; } = true;
         public bool BuyPotions { get; set; } = true;
         public bool BuyGear { get; set; } = true;
+        public bool BuyGearForTomestones { get; set; } = true;
         public bool SkipSniping { get; set; } = true;
         public bool ClearTimeManeuvers { get; set; } = true;
         public bool CollectJobGear { get; set; } = true;

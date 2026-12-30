@@ -10,6 +10,7 @@ internal sealed class ItemOffers(IDataManager dataManager)
     internal const uint Gil = 1;
     // The seals of all three companies are listed as those of the first.
     internal const uint Seals = 20;
+    internal const uint Poetics = 28;
     private const byte TomestoneCost = 2;
     private const byte ScripCost = 3;
     private const int TestShop = 5;
@@ -42,9 +43,16 @@ internal sealed class ItemOffers(IDataManager dataManager)
 
     private readonly Lazy<ILookup<uint, Offer>> _offers = new(() => Read(dataManager).Distinct().ToLookup(x => x.CurrencyId));
 
+    // The quests that open each entry of the shops with special currencies.
+    private readonly Lazy<ILookup<(uint ItemId, uint CurrencyId), uint[]>> _quests = new(() => ReadQuests(dataManager));
+
     public IEnumerable<uint> Currencies => _offers.Value.Select(x => x.Key).Order();
 
     public IEnumerable<Offer> For(uint currencyId) => _offers.Value[currencyId];
+
+    // Whether a vendor sells it for this currency, to somebody who has done these quests. Not for gil and seals.
+    public bool IsOpen(Offer offer, Func<uint, bool> questDone) =>
+        ShopData.AnyOpen(_quests.Value[(offer.ItemId, offer.CurrencyId)], questDone);
 
     // The cheapest shop for it. Currency 0: any.
     public Offer? Find(uint itemId, uint currencyId) => _offers.Value.Where(x => currencyId == 0 || x.Key == currencyId)
@@ -64,13 +72,40 @@ internal sealed class ItemOffers(IDataManager dataManager)
             if (entry.Item.RowId != 0 && entry.CostGCSeals > 0)
                 yield return new(entry.Item.RowId, Seals, Purchase.CompanySeals, entry.CostGCSeals, 1, entry.RequiredGrandCompanyRank.RowId);
 
-        Dictionary<uint, uint> tomestones = dataManager.GetExcelSheet<TomestonesItem>().Where(x => x.Tomestones.RowId != 0)
-            .ToDictionary(x => x.Tomestones.RowId, x => x.Item.RowId);
-        foreach (SpecialShop shop in dataManager.GetExcelSheet<SpecialShop>().Where(x => x.UseCurrencyType != TestShop && x.RequiredFestival.RowId == 0))
+        Dictionary<uint, uint> tomestones = Tomestones(dataManager);
+        foreach (SpecialShop shop in SpecialShops(dataManager))
             foreach (SpecialShop.ItemStruct entry in shop.Item)
                 if (Read(entry, tomestones) is { } offer)
                     yield return offer;
     }
+
+    private static Dictionary<uint, uint> Tomestones(IDataManager dataManager) => dataManager.GetExcelSheet<TomestonesItem>()
+        .Where(x => x.Tomestones.RowId != 0).ToDictionary(x => x.Tomestones.RowId, x => x.Item.RowId);
+
+    private static IEnumerable<SpecialShop> SpecialShops(IDataManager dataManager) =>
+        dataManager.GetExcelSheet<SpecialShop>().Where(x => x.UseCurrencyType != TestShop && x.RequiredFestival.RowId == 0);
+
+    private static ILookup<(uint ItemId, uint CurrencyId), uint[]> ReadQuests(IDataManager dataManager)
+    {
+        Dictionary<uint, uint> tomestones = Tomestones(dataManager);
+        HashSet<uint> inMenus = InMenus(dataManager);
+        return SpecialShops(dataManager).Where(x => inMenus.Contains(x.RowId))
+            .SelectMany(shop => shop.Item.Where(x => x.AchievementUnlock.RowId == 0)
+                .Select(x => (Offer: Read(x, tomestones), Quests: (uint[])[.. new[] { shop.Quest.RowId, x.Quest.RowId }.Where(y => y != 0)])))
+            .Where(x => x.Offer != null)
+            .ToLookup(x => (x.Offer!.ItemId, x.Offer.CurrencyId), x => x.Quests);
+    }
+
+    // Old shops that no vendor has any more are still in the game's data, with the names of the newest tomestones.
+    private static HashSet<uint> InMenus(IDataManager dataManager) =>
+    [
+        .. dataManager.GetExcelSheet<ENpcBase>().SelectMany(x => x.ENpcData).Select(x => x.RowId),
+        .. dataManager.GetExcelSheet<TopicSelect>().SelectMany(x => x.Shop).Select(x => x.RowId),
+        .. dataManager.GetExcelSheet<PreHandler>().Select(x => x.Target.RowId),
+        .. dataManager.GetExcelSheet<CustomTalk>().SelectMany(x => x.Script).Select(x => x.ScriptArg),
+        .. dataManager.GetSubrowExcelSheet<InclusionShopSeries>().Flatten().Select(x => x.SpecialShop.RowId),
+        .. dataManager.GetExcelSheet<FateShop>().SelectMany(x => x.SpecialShop).Select(x => x.RowId),
+    ];
 
     // Only what costs one kind of currency and gives one kind of item.
     private static Offer? Read(SpecialShop.ItemStruct entry, Dictionary<uint, uint> tomestones)

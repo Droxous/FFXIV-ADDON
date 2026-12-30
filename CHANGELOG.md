@@ -1,11 +1,4 @@
-- Feature: Test page (/tireless test, or the button in the run log). It tries everything a plan can do, one thing at a time, and shows what worked. The results are in the problem report.
-- Feature: Show me. When a quest step fails, press Show me and do the step yourself once. Tireless remembers the way you went and whom you talked to, and does it like that next time.
-- Feature: Better gear, a new goal for plans. It gets a job to the item level you pick through job quests, vendors, company seals, tomestones, crafting and dungeons with NPCs.
-- Feature: The plan window shows what a plan is going to do before you start it, and about how long it takes.
-- Feature: The Plugins page shows all Tireless plugins in one place: versions, updates, what gets in their way, and one problem report for all of them.
-- Feature: JunkAway can sell what you don't need when your bags fill up. Off at first; it's in the plan's options.
-- Feature: Tireless Duty can queue with real players for quest duties that need a group. Off at first; allow it in the settings of both plugins.
-- Changed: Things that are close to each other are done together. Side quests start with the nearest one, other goals finish what they can do in a zone first, and items for the next quests are bought while their vendor is right there.
-- Changed: Shorter pauses when the game answers fast. After a fight or a problem the full pauses come back for a while. You can turn this off on the Overnight page.
-- Changed: Tireless uses Tireless Duty's own calls, so its reasons are shown when a duty doesn't start, and the Hall of the Novice works with it.
+- Feature: Better gear is also bought with tomestones and hunt currencies when gil buys nothing better. Between quests that's only Allagan Tomestones of Poetics. When a story duty needs a higher item level, other tomestones, Allied Seals, Centurio Seals and Sacks of Nuts can be spent, too. You can turn it off under General.
+- Changed: With Tireless Shopper installed, a purchase no longer stops at once when gil or tomestones are short, because it may pay another way.
+- Fixed: The goal for better gear could ask for old tomestone gear that no vendor sells any more, or whose vendor you can't reach yet.
 - None of this has been tested in the game yet.

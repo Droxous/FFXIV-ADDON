@@ -13,6 +13,7 @@ internal static class WhatsNew
     private static readonly Version Fork = new(17, 0, 0, 0);
     private static readonly Version Shopping = new(17, 15, 0, 0);
     private static readonly Version Tests = new(17, 27, 0, 0);
+    private static readonly Version Exchanges = new(17, 28, 0, 0);
 
     internal static string Current { get; } = typeof(WhatsNew).Assembly.GetName().Version!.ToString(4);
 
@@ -83,6 +84,11 @@ internal static class WhatsNew
             () => _L("Questionable measures how fast the game reacts to you and no longer waits longer than that after talking to someone. After a fight or a problem it takes the full pauses for a while."),
             new(() => _L("Shorten pauses when the game answers fast"),
                 x => x.Recovery.ShortPauses, (x, value) => x.Recovery.ShortPauses = value)),
+        new(Exchanges,
+            () => _L("Better gear is bought with tomestones too"),
+            () => _L("When your gear is far behind your level and gil buys nothing better, Allagan Tomestones of Poetics are spent on it. When a story duty needs a higher item level, other tomestones and hunt currencies can be spent, too."),
+            new(() => _L("Use tomestones and hunt currencies too"),
+                x => x.General.BuyGearForTomestones, (x, value) => x.General.BuyGearForTomestones = value)),
     ];
 
     // No saved version means the user is from before this window.

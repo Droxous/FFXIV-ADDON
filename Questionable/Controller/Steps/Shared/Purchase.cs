@@ -8,6 +8,7 @@ internal static class Purchase
 {
     internal const int CompanySeals = 1;
     internal const int Gil = 2;
+    internal const int Hunt = 3;
     internal const int Tomestone = 7;
 
     // Set when Knightshopper hung, so that shopping that can wait does.
@@ -166,11 +167,9 @@ internal static class Purchase
             if (Task.Quality == EItemQuality.HQ)
                 throw new TaskException(_LE("A shop cannot supply the required HQ quest item"));
 
-            if (Task.Currency == Gil)
-                CheckGil(Task.ItemCount - owned);
-            else if (Task.Price is { } price &&
-                     TomestoneShortage(price.Amount, Task.ItemCount - owned, Inventory.Count(price.ItemId), ItemName(),
-                         ItemName(price.ItemId)) is { } reason)
+            LocalText? shortage = FindShortage(Task.ItemCount - owned);
+            // Tireless Shopper may find another way to pay.
+            if (shortage is { } reason && !KnightshopperIpc.UsesTirelessShopper)
                 throw new NeedsPlayerException(reason);
 
             if (!_knightshopperIpc.IsReady())
@@ -224,6 +223,8 @@ internal static class Purchase
                 _ when WaitsForLoad(result, TimeProvider.System.GetElapsedTime(_loadingSince ??= now)) => true,
                 KnightshopperIpc.EStartResult.EmptyList when CountInInventory(Task) >= Task.ItemCount => false,
                 KnightshopperIpc.EStartResult.NotAllowed => throw new NeedsPlayerException(PluginAdvice.ShopperText),
+                KnightshopperIpc.EStartResult.BelowMinimum or KnightshopperIpc.EStartResult.ItemUnavailable when shortage is { } missing =>
+                    throw new NeedsPlayerException(missing),
                 KnightshopperIpc.EStartResult.BelowMinimum => throw new NeedsPlayerException(
                     _LE("Buying {0} would leave you with less than the minimum balance set in Knightshopper.", ItemName())),
                 KnightshopperIpc.EStartResult.InvalidCurrency when Task.Currency == CompanySeals => throw new TaskException(
@@ -319,15 +320,16 @@ internal static class Purchase
         }
 
         // Knightshopper reports a purchase it couldn't afford as finished.
-        private unsafe void CheckGil(int count)
+        private unsafe LocalText? FindShortage(int count)
         {
+            if (Task.Currency != Gil)
+                return Task.Price is { } cost
+                    ? TomestoneShortage(cost.Amount, count, Inventory.Count(cost.ItemId), ItemName(), ItemName(cost.ItemId))
+                    : null;
+
             uint price = _dataManager?.GetExcelSheet<LuminaItem>().GetRowOrDefault(Task.ItemId)?.PriceMid ?? 0;
             InventoryManager* inventoryManager = InventoryManager.Instance();
-            if (price == 0 || inventoryManager == null)
-                return;
-
-            if (GilShortage(price, count, inventoryManager->GetGil(), ItemName()) is { } reason)
-                throw new NeedsPlayerException(reason);
+            return price == 0 || inventoryManager == null ? null : GilShortage(price, count, inventoryManager->GetGil(), ItemName());
         }
 
         public void StopNow()

@@ -17,6 +17,7 @@ internal static partial class Brand
     internal const string Duty = "Tireless Duty";
     internal const string DutyPlugin = "TirelessDuty";
     internal const string DutyCommand = "/tirelessduty";
+    internal const string ShopPlugin = "TirelessShopper";
     internal const string PluginList = "https://raw.githubusercontent.com/Droxous/Aethervault/main/repo.json";
     internal const string Repository = "https://github.com/Droxous/FFXIV-ADDON";
 
