@@ -50,7 +50,12 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     public DateTime? NextTry => Entries.Where(x => !x.Finished).Min(x => x.NotBefore);
 
     // The list is in order of importance, so an earlier goal that was on hold goes first again.
-    public Entry? Next(DateTime now) => Entries.FirstOrDefault(x => !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
+    public Entry? Next(DateTime now) => Due(now).FirstOrDefault();
+
+    public IEnumerable<Entry> Due(DateTime now) => Entries.Where(x => !x.Finished && (x.NotBefore == null || x.NotBefore <= now));
+
+    // The one that goes on first.
+    public Entry? FirstBack => Entries.Where(x => x is { Finished: false, NotBefore: not null }).MinBy(x => x.NotBefore);
 
     // Only one that can start now or soon is worth leaving this one for.
     public bool HasOther(Entry entry, DateTime now, Func<PlanGoal, bool> isReady) =>
@@ -64,6 +69,13 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     // One goal after the other, so that the later ones aren't looked at once there are enough zones.
     internal static IEnumerable<uint> Zones(IEnumerable<Entry> entries, Func<PlanGoal, IReadOnlyList<uint>> nextZones, Func<PlanGoal, bool> isReady) =>
         entries.SelectMany(x => nextZones(x.Goal) is { Count: > 0 } zones && isReady(x.Goal) ? zones : []);
+
+    // Nothing can be done right now, and nothing is sure to come back.
+    public void NoteIdle(DateTime now)
+    {
+        if (!Entries.Any(x => x is { Finished: false, IsDoneForNow: true } && x.NotBefore > now))
+            FailingSince ??= now;
+    }
 
     // Something worked, even when it brought the goal no further.
     public void NoteWork() => FailingSince = null;

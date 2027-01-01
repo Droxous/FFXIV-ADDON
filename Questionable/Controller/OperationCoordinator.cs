@@ -21,6 +21,10 @@ internal sealed class OperationCoordinator : IOperationContext
     }
 
     public IReadOnlyList<IOperationProvider> Providers => _providers;
+
+    // One that keeps working or doesn't answer, while something goes on that doesn't need it.
+    internal IOperationProvider? Ignored { get; set; }
+
     public bool HasOperation => _providers.Any(x => x.HasOperation);
     public string? BlockReason => _providers.Select(x => x.BlockReason).FirstOrDefault(x => x != null);
 
@@ -77,7 +81,7 @@ internal sealed class OperationCoordinator : IOperationContext
         if (HasOperation)
             return false;
 
-        reason = _providers.Select(x => x.GetStartBlockReason()).FirstOrDefault(x => x != null);
+        reason = _providers.Where(x => x != Ignored).Select(x => x.GetStartBlockReason()).FirstOrDefault(x => x != null);
         return reason == null;
     }
 

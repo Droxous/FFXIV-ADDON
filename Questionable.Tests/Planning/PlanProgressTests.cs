@@ -230,7 +230,34 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
-    public void BlockedGoals_EndThePlan()
+    public void OnlyBlockedGoals_StartTheClock()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.OceanFishing });
+        PlanProgress.Block(plan.Entries[0], Now.AddMinutes(20), "No plugin");
+        PlanProgress.Wait(plan.Entries[1], Now.AddHours(1), "later");
+        // The boat is sure to come.
+        plan.NoteIdle(Now);
+        Assert.Null(plan.FailingSince);
+        Assert.Same(plan.Entries[0], plan.FirstBack);
+
+        PlanProgress.Finish(plan.Entries[1], null);
+        plan.NoteIdle(Now);
+        plan.NoteIdle(Now.AddHours(1));
+        Assert.Equal(Now, plan.FailingSince);
+        plan.NoteWork();
+        Assert.Null(plan.FailingSince);
+    }
+
+    [Fact]
+    public void GoalsInTurn_AreAllDue()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Story }, new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Fates });
+        PlanProgress.Hold(plan.Entries[1], Now.AddMinutes(5), "x");
+        Assert.Equal([plan.Entries[0], plan.Entries[2]], plan.Due(Now));
+    }
+
+    [Fact]
+    public void BlockedGoals_AreStuck()
     {
         PlanProgress plan = Create(new() { Kind = EGoal.Hunts }, new() { Kind = EGoal.Dungeon });
         PlanProgress.Finish(plan.Entries[1], "Done");
@@ -246,11 +273,13 @@ public sealed class PlanProgressTests
     }
 
     [Theory]
-    [InlineData(1000, 1000, 100)]
-    [InlineData(1000, 960, 60)]
-    [InlineData(1000, 500, 0)]
-    [InlineData(1000, 5000, 100)]
-    public void CraftBudget_CountsSpending(long start, long now, long left) => Assert.Equal(left, CraftPick.Budget(start, now));
+    [InlineData(1000, 0, 100)]
+    [InlineData(960, 40, 60)]
+    [InlineData(900, 100, 0)]
+    [InlineData(500, 0, 50)]
+    [InlineData(5000, 0, 500)]
+    [InlineData(0, 500, 0)]
+    public void CraftBudget_CountsOnlyCrafts(long now, long spent, long left) => Assert.Equal(left, CraftPick.Budget(now, spent));
 
     [Fact]
     public void Restart_KeepsHolds()

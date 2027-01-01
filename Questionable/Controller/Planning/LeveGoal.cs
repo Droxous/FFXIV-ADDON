@@ -64,7 +64,7 @@ internal sealed class LeveGoal(
         if (job == Job.FSH && !feesh.IsAvailable())
             return GoalCheck.Blocked(_L("Fishing needs Feesh, which is part of WahTools."));
         if (Inventory.FreeSlots() < GatherGoal.KeepFree)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
 
         int level = JobLeveling.LevelOf(job);
         if (level == 0)

@@ -31,7 +31,7 @@ internal sealed class SupplyGoal(
         if (CompanyRanks.OwnOfficer == null)
             return GoalCheck.Blocked(_L("Join a Grand Company first."));
         if (Inventory.FreeSlots() < GatherGoal.KeepFree)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
         if (supplies.Today == null || Open().Any())
             return GoalCheck.Ready;
 

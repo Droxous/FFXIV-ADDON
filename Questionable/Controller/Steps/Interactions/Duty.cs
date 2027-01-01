@@ -139,6 +139,11 @@ internal static class Duty
                 yield break;
             }
 
+            // Each defeat wears the gear down, and a duty that is tried again has no quest to accept before it.
+            if (!condition.Any(ConditionFlag.InDutyQueue, ConditionFlag.BoundByDuty, ConditionFlag.BoundByDuty56, ConditionFlag.BoundByDuty95))
+                foreach (ITask task in repair.BeforeDungeon())
+                    yield return task;
+
             yield return new StartAutoDutyTask(step.DutyOptions.ContentFinderConditionId, dutyMode, allowUnsync,
                 step.DutyOptions.Enabled, quest.Info.IsMainScenarioQuest || configuration.Duties.LootOutsideMainScenario);
 
@@ -151,14 +156,22 @@ internal static class Duty
             if (duty.RequiredLevel > level)
             {
                 string reason = _LF("'{0}' needs level {1} (you're level {2})", duty.Name, duty.RequiredLevel, level);
-                return storyCatchUp.ClassQuestFirst(quest, reason) ??
-                       (storyCatchUp.Enabled && storyCatchUp.LevelRun(reason, level) is { } run ? [.. run, new StoryCatchUp.Replan()] : null);
+                if (storyCatchUp.ClassQuestFirst(quest, reason) is { } classQuest)
+                    return classQuest;
+
+                // A plan levels for it once the duty is refused.
+                if (quest.IsMainScenarioQuest)
+                    stopPolicy.NeededLevel = duty.RequiredLevel;
+                return storyCatchUp.Enabled && storyCatchUp.LevelRun(reason, level) is { } run ? [.. run, new StoryCatchUp.Replan()] : null;
             }
 
             return storyCatchUp.ItemLevel() is { } itemLevel && duty.RequiredItemLevel > itemLevel
-                ? storyCatchUp.GearUp(quest, duty, level, itemLevel)
+                ? storyCatchUp.GearUp(quest, duty, level, itemLevel, runs: storyCatchUp.Enabled || quest.IsMainScenarioQuest && PlanLevels)
                 : null;
         }
+
+        private bool PlanLevels => stopPolicy.HoldsEnd?.Invoke() == true &&
+                                   configuration is { Plan.LevelForStory: true, Duties.RunInstancedContentWithAutoDuty: true };
     }
 
     internal sealed record StartAutoDutyTask
@@ -188,6 +201,7 @@ internal static class Duty
         private static readonly TimeSpan RefusalLimit = TimeSpan.FromSeconds(30);
         private Guid? _operationId;
         private DateTime? _refusedSince;
+        private bool _leftOut;
 
         public override ETaskResult Update()
         {
@@ -214,8 +228,7 @@ internal static class Duty
                 failedDuties?.Worked(Task.CfcId);
             if (!completed)
             {
-                if (Task.Mode == Mode.Support && entered)
-                    LeaveOut();
+                LeaveOut(entered);
                 if (Task.Mode == Mode.Players && entered)
                     groupDuty?.Failed(Task.CfcId);
                 else if (Task.Mode == Mode.Players)
@@ -226,18 +239,38 @@ internal static class Duty
             return ETaskResult.TaskComplete;
         }
 
-        private void LeaveOut()
+        // For whoever stops it because it gets nowhere.
+        internal void LeaveOut()
         {
-            if (failedDuties?.Failed(Task.CfcId, DateTime.Now) is { } rest)
-                chatGui?.Print(_LF("'{0}' didn't work, so it isn't picked for leveling for the next {1} hours.",
-                    territoryData.GetCfc(Task.CfcId)?.Name ?? Task.CfcId.ToString(CultureInfo.InvariantCulture), (int)rest.TotalHours),
-                    CommandHandler.MessageTag, CommandHandler.TagColor);
+            if (IsRunning)
+                LeaveOut(autoDuty.Operation.EnteredDuty);
+        }
+
+        private bool IsRunning => _operationId != null && autoDuty.Operation.Id == _operationId;
+
+        private void LeaveOut(bool entered)
+        {
+            if (_leftOut || Task.Mode != Mode.Support || failedDuties == null)
+                return;
+
+            _leftOut = true;
+            TimeSpan rest = failedDuties.Failed(Task.CfcId, DateTime.Now, entered);
+            string name = territoryData?.GetCfc(Task.CfcId)?.Name ?? Task.CfcId.ToString(CultureInfo.InvariantCulture);
+            chatGui?.Print(rest < FailedDuties.FirstRest
+                    ? _LF("'{0}' didn't start, so it isn't picked for leveling for the next {1} minutes.", name, (int)rest.TotalMinutes)
+                    : _LF("'{0}' didn't work, so it isn't picked for leveling for the next {1} hours.", name, (int)rest.TotalHours),
+                CommandHandler.MessageTag, CommandHandler.TagColor);
         }
 
         public void StopNow()
         {
-            if (_operationId != null && autoDuty.Operation.Id == _operationId)
-                autoDuty.CancelRun();
+            if (!IsRunning)
+                return;
+
+            // It never got in, or nobody knows what became of it. The run is stopped for that before Update hears of it.
+            if (autoDuty.Operation is { NeedsConfirmation: true, RunRequested: true, EnteredDuty: var entered })
+                LeaveOut(entered);
+            autoDuty.CancelRun();
         }
 
         public override bool ShouldInterruptOnDamage() => _operationId == null;
@@ -249,6 +282,7 @@ internal static class Duty
         {
             _operationId = null;
             _refusedSince = null;
+            _leftOut = false;
             if (!HasToWait && !IsRefused())
                 StartDuty();
             return true;
@@ -303,6 +337,14 @@ internal static class Duty
                         ? _LF("Queueing for '{0}' with other players, through {1}. That can take a while.", cfcData.Name, Brand.Duty)
                         : _LF("Starting '{0}' with AutoDuty. It can take a moment before anything moves.", cfcData.Name),
                     CommandHandler.MessageTag, CommandHandler.TagColor);
+            }
+            catch (TaskException)
+            {
+                // Something else that is still going on says nothing about the duty.
+                if (Task.Mode == Mode.Support && !autoDuty.HasOperation && !autoDuty.MayBeMovingCharacter() &&
+                    autoDuty.FindProblem(Task.CfcId, dutyMode) != null)
+                    LeaveOut(entered: false);
+                throw;
             }
             finally
             {

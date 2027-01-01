@@ -54,7 +54,7 @@ internal sealed class CollectablesGoal(
         if (FindAppraiser() == null)
             return GoalCheck.Blocked(_L("Appraisers trade with you after the quests \"Inscrutable Tastes\" in Mor Dhona or \"Go West, Craftsman\" in Idyllshire, and you need the aetheryte there."));
         if (Inventory.FreeSlots() < Batch + GatherGoal.KeepFree && Ready(goal, job) == null)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
         if (Fitting(goal, job).FirstOrDefault() is null)
             return shop.For(job, JobLeveling.LevelOf(job), goal.CurrencyId).Any()
                 ? GoalCheck.Done(_L("You can't hold more of these scrips. A goal that buys items can spend them."), DateTime.Now + LookAgain)

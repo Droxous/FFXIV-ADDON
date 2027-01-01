@@ -40,7 +40,7 @@ internal sealed class BuyGoal(
         if (!knightshopper.IsReady())
             return GoalCheck.Blocked(_L("Buying needs the Knightshopper plugin."));
         if (Room(goal.ItemId) == 0)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
 
         int held = Held(offer.CurrencyId);
         string currency = NameOf(offer.CurrencyId);

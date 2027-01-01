@@ -34,6 +34,20 @@ public sealed class StoryCatchUpTests
         Assert.Null(StoryCatchUp.PickDungeon(Duties, 10, _ => true, _ => true));
 
     [Fact]
+    public void Retry_TakesTheOldestFailure()
+    {
+        Dictionary<uint, DateTime> failed = new() { [1] = new(2026, 1, 1, 20, 0, 0), [2] = new(2026, 1, 1, 19, 0, 0), [5] = new(2026, 1, 1, 18, 0, 0) };
+        DateTime? At(uint x) => failed.TryGetValue(x, out DateTime at) ? at : null;
+
+        Assert.Equal(2u, StoryCatchUp.PickRetry(Duties, 33, At, _ => true)?.Id);
+        Assert.Equal(1u, StoryCatchUp.PickRetry(Duties, 33, At, x => x != 2)?.Id);
+    }
+
+    [Fact]
+    public void Retry_OnlyWhatFailed() =>
+        Assert.Null(StoryCatchUp.PickRetry(Duties, 33, _ => null, _ => true));
+
+    [Fact]
     public void Accessories_BestPerSlotIfBetter()
     {
         Accessory[] offered = [new(10, 8, 130), new(11, 8, 120), new(20, 9, 100), new(30, 11, 130)];
