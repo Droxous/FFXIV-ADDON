@@ -106,7 +106,8 @@ internal sealed class ArtisanIpc : Ipc, IDisposable
     {
         if (!_stopWanted || DateTime.Now < _nextStop)
             return;
-        if (!_operation.HasOperation)
+        // Once it has stopped, whatever it does next is the player's.
+        if (!_operation.HasOperation || _operation.CanConfirmIdle)
         {
             _stopWanted = false;
             return;
@@ -180,6 +181,8 @@ internal sealed class ArtisanProvider(
 {
     private readonly Stopwatch _statusPoll = new();
     private DateTime _nextLeave;
+    private Guid? _leaving;
+    private Guid? _left;
 
     public int Order => 100;
     public string Name => "Artisan";
@@ -244,9 +247,20 @@ internal sealed class ArtisanProvider(
     // The character stays seated after a batch that ended early, and nothing can go on like that.
     private void LeaveCraftingLog()
     {
-        if (!condition[ConditionFlag.PreparingToCraft] || DateTime.Now < _nextLeave)
+        // If it's opened again after that, the player did it.
+        if (_left == operation.Id)
+            return;
+        if (!condition[ConditionFlag.PreparingToCraft])
+        {
+            if (!condition[ConditionFlag.Crafting] && (_leaving == operation.Id || operation.CanConfirmIdle))
+                _left = operation.Id;
+            return;
+        }
+
+        if (DateTime.Now < _nextLeave)
             return;
 
+        _leaving = operation.Id;
         _nextLeave = DateTime.Now.AddSeconds(5);
         artisanIpc.StopCrafting();
         artisanIpc.TryClearLeftoverStop();

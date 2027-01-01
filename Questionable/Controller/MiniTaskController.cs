@@ -191,7 +191,7 @@ internal abstract class MiniTaskController<T> : IDisposable
 
             case ETaskResult.End:
                 _logger.LogInformation("{Task} → {Result}", _taskQueue.CurrentTaskExecutor.CurrentTask, result);
-                Stop("Task end");
+                Stop(currentExecutor.CurrentTask is QuestBattle.WaitForOutcome ? "Battle lost" : "Task end");
                 return;
         }
     }

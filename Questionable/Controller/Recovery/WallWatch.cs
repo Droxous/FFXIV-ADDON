@@ -25,6 +25,8 @@ internal sealed class WallWatch(
 
     internal const int MaxHits = 3;
     private const float SamePlace = 15;
+    // Between two corners it could go back and forth all night.
+    private const int MaxInAll = 12;
     // Even walking slowly gets farther than this. Sliding along a wall doesn't.
     internal const float PinnedRadius = 4;
     internal static readonly TimeSpan PinnedLimit = TimeSpan.FromSeconds(8);
@@ -57,6 +59,7 @@ internal sealed class WallWatch(
     private readonly List<WallMemory.Wall> _found = [];
     private (uint TerritoryId, Vector3 Position)? _goal;
     private int _hits;
+    private int _hitsInAll;
     private (uint TerritoryId, Vector3 Position) _hitAt;
     private DateTime? _movedAt;
     private bool _jumpsNeeded;
@@ -73,7 +76,7 @@ internal sealed class WallWatch(
     {
         End(arrived: false);
         _goal = goal is { } position ? (territoryId, position) : null;
-        _hits = 0;
+        _hits = _hitsInAll = 0;
         _movedAt = null;
         SkipsJumps = false;
         _jumpsNeeded = false;
@@ -86,7 +89,7 @@ internal sealed class WallWatch(
     // The same one, in another way.
     public void TryAnew()
     {
-        _hits = 0;
+        _hits = _hitsInAll = 0;
         Reset();
     }
 
@@ -229,10 +232,11 @@ internal sealed class WallWatch(
             runLog.Add(ERunEvent.Rerouted, _hits == 0
                 ? _L("Got caught on something, walking back and going around it")
                 : _L("Still caught on something after several ways around it"));
-        if (_hits >= MaxHits)
+        if (_hits >= MaxHits || _hitsInAll >= MaxInAll)
             return EResult.Enough;
 
         _hits++;
+        _hitsInAll++;
         SkipsJumps = !_jumpsNeeded && LeavesOutJumps(_hits, _goal is { } goal && goal.TerritoryId == territoryId &&
             Vector3.Distance(goal.Position, player.Position) <= GoalRadius);
         WallMemory.Wall wall = WallMemory.Ahead(territoryId, player.Position, player.Rotation, condition[ConditionFlag.InFlight], level);

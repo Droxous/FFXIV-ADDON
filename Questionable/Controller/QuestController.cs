@@ -351,6 +351,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
     // Answers whether the run goes on by itself after this stop.
     internal Func<RunStop, bool>? KeepsGoing { get; set; }
+    internal Func<bool>? WaitsToGoOn { get; set; }
 
     // A route nobody has been through yet gets fewer tries.
     internal Func<Quest, bool>? IsUntried { get; set; }
@@ -1415,6 +1416,16 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
     internal void StopForPass(string label) => Stop(label, clearQuest: true, pass: true);
 
+    // What the player chose for this run only.
+    internal void ForgetOnce()
+    {
+        EndActionOnce = null;
+        StopAfterCurrentQuest = false;
+        StopAfterNextAccept = false;
+        StopBeforeTeleport = false;
+        StopAfterAttune = false;
+    }
+
     private void Stop(string label, bool clearQuest, string? policyReason = null, bool finished = false,
         bool requested = false, bool pass = false)
     {
@@ -1438,14 +1449,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         _lastFailure = null;
         _stepRetries?.Reset();
         bool idle = finished && !StartedAnyTask && !ContinuesRun;
-        if (!pass && (wasRunning || run.ByPlayer))
-        {
-            EndActionOnce = null;
-            StopAfterCurrentQuest = false;
-            StopAfterNextAccept = false;
-            StopBeforeTeleport = false;
-            StopAfterAttune = false;
-        }
+        // A run that only waits to go on keeps them.
+        if (!pass && (wasRunning || run.ByPlayer || WaitsToGoOn?.Invoke() != true))
+            ForgetOnce();
         AttuneStopDue = false;
         ClearAcceptStalls();
         _restarts = default;

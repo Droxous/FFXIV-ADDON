@@ -19,6 +19,7 @@ internal sealed class RunKeeper : IDisposable
     internal const int MaxBattleTries = 5;
     private const string LoggedOut = "Logged out";
     private const string TaskEnd = "Task end";
+    private const string BattleLost = "Battle lost";
     private const string DutyStop = "Making room for your duty";
     private static readonly TimeSpan AfterDuty = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> PlayerStops =
@@ -48,6 +49,7 @@ internal sealed class RunKeeper : IDisposable
     private readonly TrackRecord _trackRecord;
     private readonly TerritoryData _territoryData;
     private readonly GroupDuty _groupDuty;
+    private readonly FailedDuties _failedDuties;
     private readonly ILogger<RunKeeper> _logger;
     private readonly KeepPolicy _policy = new();
     private readonly IdleWatch _idle = new();
@@ -71,7 +73,7 @@ internal sealed class RunKeeper : IDisposable
     public RunKeeper(QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         OperationCoordinator operations, MovementController movement, MappingTheRealmIpc mappingTheRealm, Configuration configuration,
         QuestRegistry questRegistry, GameFunctions gameFunctions, IClientState clientState, IObjectTable objectTable,
-        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, GroupDuty groupDuty, ILogger<RunKeeper> logger)
+        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, GroupDuty groupDuty, FailedDuties failedDuties, ILogger<RunKeeper> logger)
     {
         _questController = questController;
         _questStarter = questStarter;
@@ -91,11 +93,13 @@ internal sealed class RunKeeper : IDisposable
         _trackRecord = trackRecord;
         _territoryData = territoryData;
         _groupDuty = groupDuty;
+        _failedDuties = failedDuties;
         _logger = logger;
 
         _runLog.Place = Here;
         _stopPolicy.WaitsForDuty = () => _configuration.Recovery.Enabled && DutyToWaitFor != null;
         _questController.KeepsGoing = OnStop;
+        _questController.WaitsToGoOn = () => IsWaiting;
         _questController.StopWaiting += Cancel;
         _questController.AutomationTypeChanged += OnAutomationChanged;
         _framework.Update += Update;
@@ -188,6 +192,7 @@ internal sealed class RunKeeper : IDisposable
         _policy.Reset();
         _runLog.Add(ERunEvent.Stopped, text);
         _stopPolicy.ApplyLoggedOut(text);
+        _questController.ForgetOnce();
     }
 
     internal static EStopCause CauseOf(string reason, bool finished, bool byPlayer, bool needsPlayer) =>
@@ -203,6 +208,8 @@ internal sealed class RunKeeper : IDisposable
         _next = stop is { Finished: false, ByPlayer: false } ? stop.Next : null;
         if (stop is { Reason: TaskEnd, Detail: null })
             stop = stop with { Detail = _L("no plugin here can do this duty or battle, so it needs you") };
+        if (stop is { Reason: BattleLost, Detail: null })
+            stop = stop with { Detail = _L("the quest battle was lost too often") };
         if (stop.Reason == DutyStop)
             return GoesOnAfterDuty(stop);
         if (GoesOnInBattle(stop))
@@ -420,8 +427,12 @@ internal sealed class RunKeeper : IDisposable
         _next = null;
         _policy.Begin();
         // The player may have dealt with what made them fail.
-        if (InPlan?.Invoke() != true && !_stopPolicy.IsListRun)
+        if (InPlan?.Invoke() != true && !_stopPolicy.IsListRun && !_questController.ContinuesRun)
+        {
             SetAsideQuests.ReleaseFailed();
+            _failedDuties.Clear();
+        }
+
         if (e.AutomationType == EAutomationType.Automatic)
             _runLog.Add(ERunEvent.Started, _L("Run started"));
     }

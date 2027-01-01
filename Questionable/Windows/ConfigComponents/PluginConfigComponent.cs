@@ -489,9 +489,15 @@ internal sealed class PluginConfigComponent
             _seenLoaded.Clear();
 
         List<PluginInfo> required = RequiredWithCombat();
-        _seenLoaded.UnionWith(required.Where(IsThere).Select(x => x.InternalName));
-        _lost = string.Join(", ", required.Where(x => _seenLoaded.Contains(x.InternalName) && !IsThere(x)).Select(x => x.DisplayName));
+        _seenLoaded.UnionWith(required.Where(IsThere).Select(RoleOf));
+        _lost = string.Join(", ", required.Where(x => _seenLoaded.Contains(RoleOf(x)) && !IsThere(x)).Select(x => x.DisplayName));
     }
+
+    // Once the own plugin is gone, the original that is turned off is the one that's asked for.
+    private static string RoleOf(PluginInfo plugin) =>
+        plugin == TirelessBoss ? CombatPlugins[ECombatModule.BossMod].InternalName
+        : plugin == TirelessCombat ? CombatPlugins[ECombatModule.WrathCombo].InternalName
+        : plugin.InternalName;
 
     // Quest battles need Boss Mod with every combat plugin.
     private List<PluginInfo> RequiredWithCombat()

@@ -446,8 +446,9 @@ internal static class Travel
         // MappingTheRealm can keep a route open without moving the player any more.
         private bool Hangs()
         {
+            // In a duty MappingTheRealm waits for the jumps of its map before it gives up.
             if (!configuration.Recovery.Enabled || objectTable[0]?.Position is not { } here ||
-                mappingTheRealm.IsMeshBuilding() || mappingTheRealm.WaitsForOthers() || mappingTheRealm.WaitsForSprint() || gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat,
+                condition[ConditionFlag.BoundByDuty] && mappingTheRealm.GetMeshBuild() != null || mappingTheRealm.IsMeshBuilding() || mappingTheRealm.WaitsForOthers() || mappingTheRealm.WaitsForSprint() || gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat,
                     ConditionFlag.Unconscious, ConditionFlag.Casting, ConditionFlag.Casting87, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51))
             {
                 _hangSince = null;
@@ -881,12 +882,17 @@ internal static class Travel
         private void SkipPause()
         {
             DateTime now = DateTime.Now;
-            if (now - _updatedAt > PauseLimit)
+            TimeSpan pause = now - _updatedAt;
+            if (_updatedAt != default && pause > PauseLimit)
             {
                 walls.Reset();
-                StartMeasuring();
-                _hangSince = _planSince = _blockedSince = _leaderGoneSince = _missingSince = null;
-                _leaderMoved = now;
+                _closerAt += pause;
+                _hangSince += pause;
+                _planSince += pause;
+                _blockedSince += pause;
+                _leaderGoneSince += pause;
+                _missingSince += pause;
+                _leaderMoved += pause;
             }
 
             _updatedAt = now;
