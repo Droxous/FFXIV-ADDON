@@ -37,8 +37,8 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, Conf
         if (ForShopper(pluginInterface.InstalledPlugins, ShopperRefused, () => Read($"{Brand.ShopPlugin}.json")) is { } shopper)
             found.Add(new(Brand.ShopPlugin, shopper));
 
-        if (IsHeldBack(pluginInterface.InstalledPlugins))
-            found.Add(new(Brand.DutyPlugin, _LF("{0} doesn't run anything for Questionable while AutoDuty is installed, even if that is turned off. Uninstall AutoDuty.", Brand.Duty)));
+        if (IsHeldBack(pluginInterface.InstalledPlugins, () => Read($"{Brand.DutyPlugin}.json")))
+            found.Add(new(Brand.DutyPlugin, _LF("{0} doesn't run any duty, because the switch for that is off. Turn on 'Run duties for {1}' in its settings.", Brand.Duty, Brand.Name)));
 
         if (configuration.General.CombatModule == ECombatModule.WrathCombo && WrathComboModule.IsHeldBack(pluginInterface.InstalledPlugins))
             found.Add(new(Brand.CombatPlugin, _LF("{0} doesn't fight for Questionable while the original Wrath Combo is installed, even if that is turned off. Uninstall the original Wrath Combo.", Brand.Combat)));
@@ -48,35 +48,32 @@ internal sealed class PluginAdvice(IDalamudPluginInterface pluginInterface, Conf
         return _found = found;
     }
 
-    internal static bool IsHeldBack(IEnumerable<IExposedPlugin> plugins)
-    {
-        IExposedPlugin[] all = [.. plugins];
-        return AutoDutyIpc.FindLoaded(all) == null && all.Any(x => x.InternalName == Brand.DutyPlugin && x.IsLoaded);
-    }
+    // Without these, dungeons, fights or purchases fail one after the other.
+    internal static bool KeepsFromWorking(string plugin) =>
+        plugin is Navigation or Shopper or Brand.DutyPlugin or Brand.CombatPlugin or Brand.ShopPlugin;
+
+    internal static bool IsHeldBack(IEnumerable<IExposedPlugin> plugins, Func<string?> settings) =>
+        AutoDutyIpc.FindLoaded(plugins) == Brand.DutyPlugin && !IsOn(settings(), "AnswerForAutoDuty");
 
     // Null: nothing keeps Tireless Shopper from buying, or Knightshopper does it.
     internal static string? ForShopper(IEnumerable<IExposedPlugin> plugins, bool refused, Func<string?> settings)
     {
         IExposedPlugin[] all = [.. plugins];
-        if (!all.Any(x => x.InternalName == Brand.ShopPlugin && x.IsLoaded))
+        if (!KnightshopperIpc.IsTirelessShopper(all))
             return null;
-        if (KnightshopperIpc.IsInstalled(all))
-            return all.Any(x => x.InternalName == Shopper && x.IsLoaded)
-                ? null
-                : _LF("{0} doesn't buy anything for Questionable while the original Knightshopper is installed, even if that is turned off. Uninstall the original Knightshopper.", Brand.Shop);
-        if (!Answers(settings()))
+        if (!IsOn(settings(), "AnswerForKnightshopper"))
             return _LF("{0} doesn't buy anything for Questionable, because the switch to answer in place of the original Knightshopper is off. Turn it on in its settings, under Other plugins.", Brand.Shop);
         return refused ? OwnShopperText.Shown : null;
     }
 
     // Without a file it still has its defaults.
-    internal static bool Answers(string? settings)
+    private static bool IsOn(string? settings, string name)
     {
         try
         {
             using JsonDocument json = JsonDocument.Parse(settings ?? "{}");
             return json.RootElement.ValueKind != JsonValueKind.Object ||
-                   !json.RootElement.TryGetProperty("AnswerForKnightshopper", out JsonElement value) || value.ValueKind != JsonValueKind.False;
+                   !json.RootElement.TryGetProperty(name, out JsonElement value) || value.ValueKind != JsonValueKind.False;
         }
         catch (JsonException)
         {

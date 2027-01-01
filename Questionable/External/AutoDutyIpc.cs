@@ -19,12 +19,12 @@ internal sealed class AutoDutyIpc : Ipc, IDisposable
 
     internal const string PluginName = "AutoDuty";
 
-    // Tireless Duty answers AutoDuty's IPC names, but not while AutoDuty is installed, even if that is off.
+    // Tireless Duty answers AutoDuty's IPC names while that one is off.
     internal static string? FindLoaded(IEnumerable<IExposedPlugin> plugins)
     {
         IExposedPlugin[] all = [.. plugins];
-        if (all.Any(x => x.InternalName == PluginName))
-            return all.Any(x => x.InternalName == PluginName && x.IsLoaded) ? PluginName : null;
+        if (all.Any(x => x.InternalName == PluginName && x.IsLoaded))
+            return PluginName;
         return all.Any(x => x.InternalName == Brand.DutyPlugin && x.IsLoaded) ? Brand.DutyPlugin : null;
     }
 

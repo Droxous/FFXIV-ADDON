@@ -73,14 +73,14 @@ public sealed class PluginSelectionTests
     }
 
     [Theory]
-    [InlineData(null, null, null, false, false)]
-    [InlineData(null, true, "TirelessDuty", true, false)]
-    [InlineData(null, false, null, true, false)]
-    [InlineData(false, true, null, false, true)]
-    [InlineData(false, false, null, false, false)]
-    [InlineData(true, null, "AutoDuty", false, false)]
-    [InlineData(true, true, "AutoDuty", false, false)]
-    public void TirelessDuty_StandsInForAutoDuty(bool? autoDuty, bool? tirelessDuty, string? loaded, bool shown, bool heldBack)
+    [InlineData(null, null, null, false)]
+    [InlineData(null, true, "TirelessDuty", true)]
+    [InlineData(null, false, null, true)]
+    [InlineData(false, true, "TirelessDuty", true)]
+    [InlineData(false, false, null, false)]
+    [InlineData(true, null, "AutoDuty", false)]
+    [InlineData(true, true, "AutoDuty", false)]
+    public void TirelessDuty_StandsInForAutoDuty(bool? autoDuty, bool? tirelessDuty, string? loaded, bool shown)
     {
         List<IExposedPlugin> plugins = [];
         if (tirelessDuty is { } duty)
@@ -90,21 +90,24 @@ public sealed class PluginSelectionTests
 
         Assert.Equal(loaded, AutoDutyIpc.FindLoaded(plugins));
         Assert.Equal(shown, PluginConfigComponent.HasTirelessDuty(plugins));
-        Assert.Equal(heldBack, PluginAdvice.IsHeldBack(plugins));
+        Assert.Equal(loaded == "TirelessDuty", PluginAdvice.IsHeldBack(plugins, () => """{"AnswerForAutoDuty": false}"""));
+        Assert.False(PluginAdvice.IsHeldBack(plugins, () => null));
     }
 
     [Theory]
-    [InlineData(null, true, true)]
-    [InlineData(null, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, true, false)]
-    public void TirelessShopper_StandsIn(bool? knightshopper, bool tirelessShopper, bool expected)
+    [InlineData(null, true, true, true)]
+    [InlineData(null, false, false, true)]
+    [InlineData(false, true, true, true)]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, true, false, false)]
+    public void TirelessShopper_StandsIn(bool? knightshopper, bool tirelessShopper, bool expected, bool shown)
     {
         List<IExposedPlugin> plugins = [CreatePlugin("TirelessShopper", tirelessShopper)];
         if (knightshopper is { } original)
             plugins.Add(CreatePlugin("Knightshopper", original));
 
         Assert.Equal(expected, KnightshopperIpc.IsTirelessShopper(plugins));
+        Assert.Equal(shown, KnightshopperIpc.PrefersTirelessShopper(plugins));
     }
 
     [Theory]
@@ -127,7 +130,7 @@ public sealed class PluginSelectionTests
     [InlineData(null, null, true, true)]
     [InlineData(null, "{\"AnswerForKnightshopper\": false}", false, true)]
     [InlineData(null, "{\"Answer", false, false)]
-    [InlineData(false, null, false, true)]
+    [InlineData(false, null, false, false)]
     [InlineData(true, null, true, false)]
     public void ShopperAdvice_TellsWhatStopsIt(bool? knightshopper, string? settings, bool refused, bool expected)
     {

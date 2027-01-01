@@ -23,7 +23,7 @@ internal sealed class OwnPlugins : IDisposable
         Brand.UsesTirelessDuty = AutoDutyIpc.FindLoaded(plugins) == Brand.DutyPlugin;
         Brand.UsesTirelessBoss = BossModIpc.FindLoaded(plugins) == Brand.BossPlugin;
         // These two also before they are installed, because they are the ones to install then.
-        Brand.UsesTirelessShopper = !KnightshopperIpc.IsInstalled(plugins);
+        Brand.UsesTirelessShopper = KnightshopperIpc.PrefersTirelessShopper(plugins);
         Brand.UsesTirelessCombat = !WrathComboModule.IsInstalled(plugins);
     }
 }

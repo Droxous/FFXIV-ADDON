@@ -117,11 +117,11 @@ If you want other rotations, pick [Tireless Combat](https://github.com/Droxous/T
 
 | Optional plugin | Used for |
 |---|---|
-| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) can take its place. Uninstall AutoDuty to use it. It can also queue with real players for quest duties that need a group; allow that in the settings of both. |
+| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) takes its place while AutoDuty is turned off. It can also queue with real players for quest duties that need a group; allow that in the settings of both. |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions. It needs [vnavmesh](https://github.com/awgil/ffxiv_navmesh) installed to walk; Tireless turns that on while gathering |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
-| [Tireless Shopper](https://github.com/Droxous/TirelessShopper) | Buying quest items, craft materials and the items of the Buy items goal. [Knightshopper](https://github.com/Knightmore/Knightshopper) works as well: allow Tireless in its IPC settings. Tireless Shopper only takes over once Knightshopper is uninstalled. |
+| [Tireless Shopper](https://github.com/Droxous/TirelessShopper) | Buying quest items, craft materials and the items of the Buy items goal. [Knightshopper](https://github.com/Knightmore/Knightshopper) works as well: allow Tireless in its IPC settings. Tireless Shopper takes over while Knightshopper is turned off. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
 | [JunkAway](https://github.com/Droxous/JunkAway) | Selling what you don't need when your bags fill up |
