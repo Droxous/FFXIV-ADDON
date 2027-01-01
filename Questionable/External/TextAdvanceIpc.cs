@@ -95,8 +95,12 @@ internal sealed class TextAdvanceIpc : Ipc, IDisposable
         }
         else if (_sent != null)
         {
+            // After a reload TextAdvance has forgotten it.
+            if (EzThrottler.Throttle("TextAdvanceIpc.Check", 1000) &&
+                IpcInvoke.SafeFunc<bool?>(() => _isInExternalControl(), fallback: null) == false)
+                _sent = null;
             // Otherwise TextAdvance's own settings take over.
-            if (wanted != _sent)
+            else if (wanted != _sent)
             {
                 if (Send(wanted))
                     _sent = wanted;

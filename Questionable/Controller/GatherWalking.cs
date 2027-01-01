@@ -96,6 +96,10 @@ internal sealed class GatherWalking : IDisposable
         if (!_turnedOn || !EzThrottler.Throttle("GatherWalking", 1000))
             return;
 
+        // The run was stopped while it waited.
+        if (DateTime.Now - _askedAt > TurnOnLimit * 2)
+            _askedAt = null;
+
         if (_operation.HasOperation || _askedAt != null || _vnavmesh.IsWalking)
         {
             _idleSince = null;
