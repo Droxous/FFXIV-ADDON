@@ -57,6 +57,8 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     private const string CodeKey = "MappingTheRealm.Code";
 
     internal const string AtTeleport = "Teleporting";
+    // It stands still on purpose before a part that only works while sprinting.
+    private const string AtSprint = "WaitingForSprint";
     private const string OwnWindow = "MappingTheRealm.UI";
     private static readonly TimeSpan PluginCheck = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan JumpsAgain = TimeSpan.FromHours(2);
@@ -93,6 +95,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
     public bool? GetPathing() => IpcInvoke.SafeFunc<bool?>(() => _isPathing(), null);
     public bool? GetMoving() => IpcInvoke.SafeFunc<bool?>(() => _isMoving(), null);
     public bool WaitsForOthers() => GetPathing() == true && !IsOwnRouteRunning();
+    public bool WaitsForSprint() => GetStatus() == AtSprint;
     public string? GetStatus() => IpcInvoke.SafeFunc<string?>(() => _getNavigationStatus(), null);
     public string? RouteText() => WaitsForOthers() ? WaitingText() : StatusText(GetStatus());
 
@@ -136,6 +139,7 @@ internal sealed class MappingTheRealmIpc : Ipc, IDisposable
         "Pathfinding" or "Planning" => _L("Finding a route"),
         "WaitingForMesh" => _L("Waiting for the zone map"),
         AtTeleport => _L("Teleporting"),
+        AtSprint => _L("Waiting for Sprint"),
         "WaitingForTerritory" => _L("Changing zones"),
         "UseAethernet" => _L("Using the aethernet"),
         "UseChocoboPorter" => _L("Taking a chocobo porter"),
