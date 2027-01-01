@@ -11,7 +11,7 @@ internal sealed class PathDataUpdater : IDisposable, IAsyncDisposable
         "github.com",
     ];
     private static readonly HashSet<string> AllowedHosts = new(Domains, StringComparer.OrdinalIgnoreCase);
-    private const string RepositoryPath = "/PunishXIV/Questionable";
+    private const string RepositoryPath = "/Droxous/FFXIV-ADDON";
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly Configuration _configuration;
