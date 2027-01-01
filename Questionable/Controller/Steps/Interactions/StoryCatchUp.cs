@@ -30,6 +30,8 @@ internal sealed class StoryCatchUp(
     private const int MaxQuestTries = 2;
     private static readonly TimeSpan SwitchWait = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan OpenAgain = TimeSpan.FromHours(1);
+    // After that it looks again at what is possible.
+    private static readonly TimeSpan LongestPause = TimeSpan.FromMinutes(5);
     // One gives up to five pieces.
     private const int RoomForCoffer = 5;
     private const int EarSlot = 8, NeckSlot = 9, WristSlot = 10, RingSlot = 11, OtherRingSlot = 12;
@@ -37,6 +39,7 @@ internal sealed class StoryCatchUp(
     private readonly Dictionary<(ulong Character, ElementId Quest), int> _questTries = [];
     private readonly Dictionary<(ulong Character, uint Item), DateTime> _openedAt = [];
     private string? _toldWhy;
+    private (uint Duty, DateTime At)? _toldRetry;
     private readonly Dictionary<(ulong Character, Job Job, uint Duty), (int Runs, int ItemLevel, int Tomestones)> _gearRuns = [];
 
     // Only for the dungeons and what costs a lot. Class quests and small buys don't need it.
@@ -44,14 +47,26 @@ internal sealed class StoryCatchUp(
 
     internal static TerritoryData.CfcData? PickDungeon(IEnumerable<TerritoryData.CfcData> duties, int playerLevel,
         Func<uint, bool> hasSupport, Func<uint, bool> hasPath, int? itemLevel = null) =>
-        duties
-            .Where(x => x.ContentType == EContentType.Dungeons && x.RequiredLevel > 0 && x.RequiredLevel <= playerLevel &&
-                        (itemLevel == null || x.RequiredItemLevel <= itemLevel) && hasSupport(x.Id))
+        ForLevel(duties, playerLevel, itemLevel)
+            .Where(x => hasSupport(x.Id))
             .OrderByDescending(x => x.RequiredLevel)
             .ThenByDescending(x => x.ClassJobLevelSync)
             // At the level cap this is the newest one.
             .ThenByDescending(x => x.RequiredItemLevel)
             .FirstOrDefault(x => hasPath(x.Id));
+
+    // The one that failed longest ago.
+    internal static TerritoryData.CfcData? PickRetry(IEnumerable<TerritoryData.CfcData> duties, int playerLevel,
+        Func<uint, DateTime?> failedAt, Func<uint, bool> canRun, int? itemLevel = null) =>
+        ForLevel(duties, playerLevel, itemLevel)
+            .Where(x => failedAt(x.Id) != null)
+            .OrderBy(x => failedAt(x.Id))
+            .ThenByDescending(x => x.RequiredLevel)
+            .FirstOrDefault(x => canRun(x.Id));
+
+    private static IEnumerable<TerritoryData.CfcData> ForLevel(IEnumerable<TerritoryData.CfcData> duties, int playerLevel, int? itemLevel) =>
+        duties.Where(x => x.ContentType == EContentType.Dungeons && x.RequiredLevel > 0 && x.RequiredLevel <= playerLevel &&
+                          (itemLevel == null || x.RequiredItemLevel <= itemLevel));
 
     internal sealed record Accessory(uint ItemId, int Slot, int ItemLevel);
 
@@ -69,8 +84,27 @@ internal sealed class StoryCatchUp(
     {
         if (FindDungeon(playerLevel) is not { } dungeon)
         {
-            logger.LogInformation("No dungeon to level in at level {Level}", playerLevel);
-            return null;
+            if (FindRetry(playerLevel) is not { } retry)
+            {
+                logger.LogInformation("No dungeon to level in at level {Level}", playerLevel);
+                return null;
+            }
+
+            dungeon = retry.Duty;
+            if (retry.At - DateTime.Now is var left && left > TimeSpan.Zero)
+            {
+                if (_toldRetry != (dungeon.Id, retry.At))
+                {
+                    _toldRetry = (dungeon.Id, retry.At);
+                    string text = _LF("{0}: every dungeon to catch up in just failed. '{1}' gets another try at {2}.", reason, dungeon.Name,
+                        retry.At.ToString("t", CultureInfo.CurrentCulture));
+                    runLog.Add(ERunEvent.Waiting, text);
+                    chatGui.Print(text, CommandHandler.MessageTag, CommandHandler.TagColor);
+                }
+
+                // Whoever asked for it asks again after the pause.
+                return [new WaitAtEnd.WaitDelay(left < LongestPause ? left : LongestPause) { InterruptOnDamage = true }];
+            }
         }
 
         chatGui.Print(_LF("{0}: running '{1}' with AutoDuty to catch up.", reason, dungeon.Name),
@@ -80,7 +114,19 @@ internal sealed class StoryCatchUp(
 
     internal TerritoryData.CfcData? FindDungeon(int playerLevel, Func<uint, bool>? avoid = null) =>
         PickDungeon(territoryData.AllCfcs, playerLevel,
-            x => territoryData.HasDutySupport(x) && IsUnlocked(x) && !failedDuties.Rests(x, DateTime.Now) && avoid?.Invoke(x) != true, autoDuty.HasPath, ItemLevel());
+            x => CanRun(x) && !failedDuties.Rests(x, DateTime.Now) && avoid?.Invoke(x) != true, autoDuty.HasPath, ItemLevel());
+
+    // For when only dungeons are left that just failed: which one comes next, and when. FailedAt: failures that only the caller knows.
+    internal (TerritoryData.CfcData Duty, DateTime At)? FindRetry(int playerLevel, Func<uint, DateTime?>? failedAt = null)
+    {
+        DateTime? At(uint x) => failedAt?.Invoke(x) is { } own && !(failedDuties.FailedAt(x) > own) ? own : failedDuties.FailedAt(x);
+        return PickRetry(territoryData.AllCfcs, playerLevel, At, x => CanRun(x) && autoDuty.HasPath(x), ItemLevel()) is { } duty
+            ? (duty, At(duty.Id)!.Value + FailedDuties.RetryWait)
+            : null;
+    }
+
+    private bool CanRun(uint cfcId) =>
+        territoryData.HasDutySupport(cfcId) && IsUnlocked(cfcId) && !configuration.Duties.BlacklistedDutyCfcIds.Contains(cfcId);
 
     // From the newest to the oldest.
     internal static IEnumerable<TerritoryData.CfcData> AtLevel(IEnumerable<TerritoryData.CfcData> duties, int level, int? itemLevel) =>
@@ -89,7 +135,13 @@ internal sealed class StoryCatchUp(
 
     internal TerritoryData.CfcData? FindNewest(int level, Func<uint, bool> avoid) =>
         AtLevel(territoryData.AllCfcs, level, ItemLevel())
-            .FirstOrDefault(x => territoryData.HasDutySupport(x.Id) && !failedDuties.Rests(x.Id, DateTime.Now) && !avoid(x.Id) && IsUnlocked(x.Id) && autoDuty.HasPath(x.Id));
+            .FirstOrDefault(x => CanRun(x.Id) && !failedDuties.Rests(x.Id, DateTime.Now) && !avoid(x.Id) && autoDuty.HasPath(x.Id));
+
+    // When the first of them may run again. Null: none of them rests.
+    internal DateTime? NewestRestsUntil(int level, Func<uint, bool> avoid) =>
+        AtLevel(territoryData.AllCfcs, level, ItemLevel())
+            .Where(x => failedDuties.Rests(x.Id, DateTime.Now) && CanRun(x.Id) && !avoid(x.Id) && autoDuty.HasPath(x.Id))
+            .Min(x => failedDuties.RestsUntil(x.Id));
 
     // AutoDuty keeps clicking forever on a duty that Duty Support doesn't list yet.
     internal bool IsUnlocked(uint cfcId) =>
@@ -142,7 +194,8 @@ internal sealed class StoryCatchUp(
             new WaitAtEnd.WaitDelay(), new EquipRecommended.EquipTask()];
     }
 
-    public List<ITask>? GearUp(IQuestInfo quest, TerritoryData.CfcData duty, int playerLevel, short itemLevel)
+    // Runs: whether it may run dungeons for it.
+    public List<ITask>? GearUp(IQuestInfo quest, TerritoryData.CfcData duty, int playerLevel, short itemLevel, bool runs)
     {
         string reason = _LF("'{0}' needs item level {1} (you have {2})", duty.Name, duty.RequiredItemLevel, itemLevel);
         if (Coffers() is { Count: > 0 } coffers)
@@ -150,13 +203,13 @@ internal sealed class StoryCatchUp(
         if (ClassQuestFirst(quest, reason) is { } classQuest)
             return classQuest;
 
-        if (!Enabled)
+        if (!runs)
             return Shop(reason);
 
         int tomestones = Tomestones();
         // Another character or job starts with its own gear.
         var key = (CharacterRun.CurrentId ?? 0, CurrentJob, duty.Id);
-        List<ITask> buys = AccessoryBuys(playerLevel);
+        List<ITask> buys = Enabled ? AccessoryBuys(playerLevel) : [];
         if (buys.Count > 0 && _boughtAt.GetValueOrDefault(key, -1) != tomestones)
         {
             _boughtAt[key] = tomestones;
@@ -169,16 +222,18 @@ internal sealed class StoryCatchUp(
         if (Shop(reason) is { } shopping)
             return shopping;
 
-        (int runs, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(key, (0, itemLevel, tomestones));
+        (int tries, int lastItemLevel, int lastTomestones) = _gearRuns.GetValueOrDefault(key, (0, itemLevel, tomestones));
         if (Gained(itemLevel, lastItemLevel, buys.Count > 0, tomestones, lastTomestones))
-            runs = 0;
-        if (runs >= MaxRunsWithoutGain)
+            tries = 0;
+        if (tries >= MaxRunsWithoutGain)
             return null;
 
         if (LevelRun(reason, playerLevel) is not { } run)
             return null;
 
-        _gearRuns[key] = (runs + 1, itemLevel, tomestones);
+        // A pause before the next one is no run.
+        if (run.OfType<Duty.StartAutoDutyTask>().Any())
+            _gearRuns[key] = (tries + 1, itemLevel, tomestones);
         return [.. run, new Replan()];
     }
 

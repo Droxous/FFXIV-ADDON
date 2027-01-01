@@ -295,13 +295,16 @@ internal sealed class SafetyNet : IDisposable
     // AutoDuty can get stuck on the way, and the duty itself lasts another hour or more.
     private void WatchDungeon()
     {
-        ITask? task = _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask;
+        ITaskExecutor? executor = _questController.TaskQueue.CurrentTaskExecutor;
+        ITask? task = executor?.CurrentTask;
         // Waiting for the others is part of it.
         bool busy = !RunsDungeon || !IsInDuty || IsBusyInDuty || task is Duty.StartAutoDutyTask { Mode: Duty.Mode.Players };
         if (!_dungeon.Update(task, _objectTable[0]!.Position, busy, _condition[ConditionFlag.InCombat] ? BossLimit : DungeonLimit))
             return;
 
         _runLog.Add(ERunEvent.Retry, _L("AutoDuty stood still in the duty, leaving it to try again"));
+        // Otherwise the same one is picked again right away.
+        (executor as Duty.StartAutoDutyExecutor)?.LeaveOut();
         _questController.Stop("Duty stood still");
     }
 

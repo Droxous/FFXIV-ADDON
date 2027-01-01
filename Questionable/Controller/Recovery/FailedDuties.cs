@@ -6,19 +6,29 @@ internal sealed class FailedDuties
 {
     internal static readonly TimeSpan FirstRest = TimeSpan.FromHours(2);
     internal static readonly TimeSpan LongestRest = TimeSpan.FromHours(16);
-    private readonly Dictionary<uint, (TimeSpan Pause, DateTime Until)> _failed = [];
+    // For one that was never entered. That is often over soon.
+    internal static readonly TimeSpan ShortRest = TimeSpan.FromMinutes(30);
+    // When nothing else is left, one that still rests may be tried again after this.
+    internal static readonly TimeSpan RetryWait = TimeSpan.FromMinutes(15);
+    private readonly Dictionary<uint, (TimeSpan Pause, DateTime At)> _failed = [];
 
     // Every failure in a row makes it wait twice as long.
-    public TimeSpan Failed(uint cfcId, DateTime now)
+    public TimeSpan Failed(uint cfcId, DateTime now, bool entered = true)
     {
-        TimeSpan rest = _failed.TryGetValue(cfcId, out var before) ? before.Pause * 2 : FirstRest;
-        if (rest > LongestRest)
-            rest = LongestRest;
-        _failed[cfcId] = (rest, now + rest);
+        (TimeSpan first, TimeSpan longest) = entered ? (FirstRest, LongestRest) : (ShortRest, FirstRest);
+        TimeSpan rest = _failed.TryGetValue(cfcId, out var before) ? before.Pause * 2 : first;
+        rest = rest < first ? first : rest > longest ? longest : rest;
+        _failed[cfcId] = (rest, now);
         return rest;
     }
 
     public void Worked(uint cfcId) => _failed.Remove(cfcId);
 
-    public bool Rests(uint cfcId, DateTime now) => _failed.TryGetValue(cfcId, out var failed) && now < failed.Until;
+    public void Clear() => _failed.Clear();
+
+    public bool Rests(uint cfcId, DateTime now) => RestsUntil(cfcId) is { } until && now < until;
+
+    public DateTime? RestsUntil(uint cfcId) => _failed.TryGetValue(cfcId, out var failed) ? failed.At + failed.Pause : null;
+
+    public DateTime? FailedAt(uint cfcId) => _failed.TryGetValue(cfcId, out var failed) ? failed.At : null;
 }
