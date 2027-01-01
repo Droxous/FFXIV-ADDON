@@ -123,6 +123,7 @@ internal sealed class Planner : IDisposable
         _questController.Stopped += OnStopped;
         _questController.QuestCompleted += OnQuestCompleted;
         _questController.StopWaiting += Cancel;
+        _runKeeper.InPlan = () => IsRunning;
         _runKeeper.HasOtherWork = () => IsQuestRun && HasOther(_entry!, DateTime.Now);
         _stopPolicy.HoldsEnd = () => IsRunning;
         _summary.HasPlan = () => IsRunning;
@@ -350,6 +351,7 @@ internal sealed class Planner : IDisposable
         _questController.Stopped -= OnStopped;
         _questController.QuestCompleted -= OnQuestCompleted;
         _questController.StopWaiting -= Cancel;
+        _runKeeper.InPlan = null;
         _runKeeper.HasOtherWork = null;
         _stopPolicy.HoldsEnd = null;
         _summary.HasPlan = null;

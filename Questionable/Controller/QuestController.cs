@@ -76,6 +76,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
     private EAutomationType _automationType;
     private bool _manualTasks;
     private bool _planTasks;
+    private QuestProgress? _beforeLogout;
     private readonly RedoCounter _redoCounter = new();
     private IDailiesRun? _dailies;
     private HashSet<ElementId>? _dailyAccepted;
@@ -389,6 +390,9 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         {
             if (value == _automationType)
                 return;
+
+            // Otherwise the plan's last errand keeps every quest run waiting.
+            _planTasks = false;
 
             if (_automationType == EAutomationType.Automatic && value != EAutomationType.Automatic)
                 FinishDailies(false);
@@ -762,6 +766,8 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
 
             if (!_clientState.IsLoggedIn)
             {
+                if (AutomationType is EAutomationType.SingleQuestA or EAutomationType.SingleQuestB)
+                    _beforeLogout ??= NextQuest ?? StartedQuest;
                 ResetState();
                 _priorityManager.ForgetRedoing();
                 DebugState = _L("Not logged in");
@@ -1419,17 +1425,20 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         bool wasSingle = AutomationType is EAutomationType.SingleQuestA or EAutomationType.SingleQuestB;
         QuestProgress? at = KeepsGoing == null || SimulatedQuest != null ? null
             : AutomationType == EAutomationType.Automatic ? CurrentQuest
-            : wasSingle ? NextQuest ?? StartedQuest
+            : wasSingle ? NextQuest ?? StartedQuest ?? _beforeLogout
             : null;
         RunStop run = new(policyReason ?? label, _lastFailure is { } failure ? TaskException.ShownText(failure) : null,
             at?.Quest.Id, at?.Sequence ?? 0, finished,
             ByPlayer: requested || policyReason != null || !clearQuest || SimulatedQuest != null || StoppedByPlayer(_lastFailure) && !_firstCancel,
             NeedsPlayer: _lastFailure is NeedsPlayerException, wasSingle, at?.Redo ?? false,
-            at != null ? PlaceOf?.Invoke(at) : null, at?.Step ?? 0);
+            at != null ? PlaceOf?.Invoke(at) : null, at?.Step ?? 0,
+            wasSingle || SimulatedQuest != null || NextQuest is not { } next ? null : (next.Quest.Id, next.Redo));
+        bool wasRunning = IsRunning || AutomationType != EAutomationType.Manual;
+        _beforeLogout = null;
         _lastFailure = null;
         _stepRetries?.Reset();
         bool idle = finished && !StartedAnyTask && !ContinuesRun;
-        if (!pass)
+        if (!pass && (wasRunning || run.ByPlayer))
         {
             EndActionOnce = null;
             StopAfterCurrentQuest = false;
@@ -1443,7 +1452,6 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
         _recovery.Reset();
         _highlightObject.SetHighlight([]);
         using IDisposable? scope = _logger.BeginScope($"Stop/{label}");
-        bool wasRunning = IsRunning || AutomationType != EAutomationType.Manual;
         bool wasAutomatic = AutomationType == EAutomationType.Automatic;
         QuestProgress? stoppedAt = wasRunning && IsQuestRun() && SimulatedQuest == null ? StartedQuest : null;
         bool waitingOnPlayer = stoppedAt != null && IsWaitingOnPlayer;
@@ -1933,6 +1941,7 @@ internal sealed class QuestController : MiniTaskController<QuestController>, IEx
             return;
         }
 
+        _planTasks = false;
         if (_dailies != null && !ChooseDaily())
             return;
 

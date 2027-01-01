@@ -62,4 +62,18 @@ public sealed class QuestRecoveryIntegrationTests
         Assert.False(recovery.Update(recoveringHost));
         recoveringHost.DidNotReceive().RetryCurrentStep();
     }
+
+    [Fact]
+    public void QuestRun_IsNoPlanErrand()
+    {
+        using var operations = new ExternalOperationFixture();
+        using var highlight = new HighlightObject(operations.Framework, new(), operations.Condition, operations.Objects);
+        var controller = TestQuestController.Create(operations: operations, highlight: highlight);
+        Assert.True(controller.TryRunPlanTasks([new WaitAtEnd.WaitDelay()]));
+        Assert.True(controller.RunsPlanTasks);
+
+        controller.AutomationType = QuestController.EAutomationType.Automatic;
+        Assert.True(controller.IsRunning);
+        Assert.False(controller.RunsPlanTasks);
+    }
 }

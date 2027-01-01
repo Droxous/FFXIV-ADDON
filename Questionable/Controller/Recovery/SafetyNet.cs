@@ -26,6 +26,8 @@ internal sealed class SafetyNet : IDisposable
     private static readonly TimeSpan PluginWait = TimeSpan.FromSeconds(45);
     internal static readonly TimeSpan TellAfter = TimeSpan.FromMinutes(8);
     internal static readonly TimeSpan LeaveAfter = TimeSpan.FromMinutes(2);
+    // Somebody may be in there on purpose.
+    internal static readonly TimeSpan LeaveOwnAfter = TimeSpan.FromMinutes(10);
     internal static readonly TimeSpan AnswerAfter = TimeSpan.FromSeconds(60);
     internal static readonly TimeSpan CloseAfter = TimeSpan.FromSeconds(150);
     internal static readonly TimeSpan CallAfter = TimeSpan.FromMinutes(6);
@@ -37,6 +39,7 @@ internal sealed class SafetyNet : IDisposable
 
     private readonly QuestController _questController;
     private readonly RunKeeper _runKeeper;
+    private readonly PluginConfigComponent _plugins;
     private readonly Planner _planner;
     private readonly InteractionUiController _dialogues;
     private readonly GameFunctions _gameFunctions;
@@ -66,7 +69,8 @@ internal sealed class SafetyNet : IDisposable
     private readonly AwayWatch _away = new();
     private (ulong Id, uint Health) _target;
     private bool _guards;
-    private readonly Timer _inDuty = new();
+    private readonly IdleWatch _inDuty = new();
+    private bool _enteredDuty;
     private readonly Timer _occupied = new();
     private readonly Timer _progress = new();
     private DateTime _nextCheck;
@@ -83,6 +87,7 @@ internal sealed class SafetyNet : IDisposable
     {
         _questController = questController;
         _runKeeper = runKeeper;
+        _plugins = plugins;
         _planner = planner;
         _dialogues = dialogues;
         _gameFunctions = gameFunctions;
@@ -100,7 +105,7 @@ internal sealed class SafetyNet : IDisposable
         _targetManager = targetManager;
         _purchase = purchase;
         _logger = logger;
-        _runKeeper.MissingPlugins = plugins.MissingRequiredPlugins;
+        _runKeeper.MissingPlugins = plugins.LostPlugins;
         _framework.Update += Update;
     }
 
@@ -142,6 +147,7 @@ internal sealed class SafetyNet : IDisposable
             return;
 
         _nextCheck = now + CheckEvery;
+        _plugins.NoteLoaded(anew: !IsInCharge);
         GuardPlayer(now);
         if (_configuration.Recovery is { Enabled: true, KeepAwake: true } && _clientState.IsLoggedIn &&
             (IsInCharge || _configuration.Plan.StartDaily || _questController.AutomationType != EAutomationType.Manual))
@@ -154,7 +160,7 @@ internal sealed class SafetyNet : IDisposable
             _attacked.Update(active: false, now);
             _blocked.Update(active: false, now);
             _missing.Update(active: false, now);
-            _inDuty.Update(active: false, now);
+            _inDuty.Reset();
             _occupied.Update(active: false, now);
             _progress.Update(active: false, now);
             return;
@@ -170,7 +176,7 @@ internal sealed class SafetyNet : IDisposable
         }
 
         WatchPlugins(now);
-        WatchDuty(now);
+        WatchDuty();
         WatchDungeon();
         WatchBattle();
         WatchFight(now);
@@ -270,18 +276,21 @@ internal sealed class SafetyNet : IDisposable
     }
 
     // AutoDuty stopped inside, and nothing goes on until the duty's time is up.
-    private void WatchDuty(DateTime now)
+    private void WatchDuty()
     {
+        _enteredDuty = IsInDuty && (_enteredDuty || RunsDungeon ||
+                                    _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask is QuestBattle.WaitForExit);
         // AutoDuty's work only counts as finished outside, so waiting for that in here would never end.
         bool nobody = !_questController.HasExternalOperation || !_autoDuty.MayBeMovingCharacter();
         bool left = (IsBetweenRuns || RunsDungeon || WaitsToTravel) && IsInDuty && nobody && !_condition[ConditionFlag.InCombat] && !IsBusyInDuty;
-        if (_inDuty.Update(left, now) < LeaveAfter)
+        if (!_inDuty.Update(task: null, _objectTable[0]!.Position, !left, LeaveLimit(_enteredDuty)))
             return;
 
-        _inDuty.Update(active: false, now);
         _runLog.Add(ERunEvent.Retry, _L("Left a duty that nothing was running any more"));
         EventFramework.LeaveCurrentContent(forced: false);
     }
+
+    internal static TimeSpan LeaveLimit(bool entered) => entered ? LeaveAfter : LeaveOwnAfter;
 
     // The quest went on before its battle ended, and there is no way out of a duty.
     private bool WaitsToTravel => _questController.TaskQueue.CurrentTaskExecutor?.CurrentTask is Steps.Movement.Travel.Task { TerritoryId: > 0 } travel &&

@@ -94,6 +94,7 @@ public sealed class KeepPolicyTests
     [InlineData("Task failed to update", false, false, true, nameof(EStopCause.Hopeless))]
     [InlineData("Logged out", false, false, false, nameof(EStopCause.Player))]
     [InlineData("Unknown step", false, false, false, nameof(EStopCause.Hopeless))]
+    [InlineData("Task end", false, false, false, nameof(EStopCause.Hopeless))]
     [InlineData(QuestController.NoQuestReason, true, false, false, nameof(EStopCause.NothingLeft))]
     [InlineData("Level stop condition reached [50]", true, false, false, nameof(EStopCause.Finished))]
     public void CauseOf_ReadsStop(string reason, bool finished, bool byPlayer, bool needsPlayer, string expected) =>
