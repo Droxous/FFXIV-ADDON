@@ -47,6 +47,9 @@ internal sealed class PlanProgress(IEnumerable<PlanGoal> goals)
     // Goals that come back tomorrow or can't be done don't keep the others from starting over.
     public bool CanRestart => Entries.Any(x => x.Finished) && Entries.All(x => x.Finished || x.IsDoneForNow || x.Blocks >= MaxBlocks);
 
+    // Only a plan that repeats does finished goals again.
+    public bool StartsOver(bool loops) => loops && CanRestart;
+
     public DateTime? NextTry => Entries.Where(x => !x.Finished).Min(x => x.NotBefore);
 
     // The list is in order of importance, so an earlier goal that was on hold goes first again.

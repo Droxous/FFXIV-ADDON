@@ -572,8 +572,14 @@ internal sealed class RunKeeper : IDisposable
         }
 
         if (_questController.AutomationType != EAutomationType.Manual)
+        {
             _runLog.Add(ERunEvent.Resumed, _L("Carried on"));
-        else if (!_stoppedAgain)
+            return;
+        }
+
+        // The next start may be the player's.
+        _questController.ContinuesRun = false;
+        if (!_stoppedAgain)
             // Something still blocks a start, such as a plugin that hasn't finished.
             _resumeAt = DateTime.Now.AddMinutes(1);
     }

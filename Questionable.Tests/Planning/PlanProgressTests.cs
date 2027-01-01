@@ -215,6 +215,18 @@ public sealed class PlanProgressTests
     }
 
     [Fact]
+    public void FinishedGoal_RepeatsOnlyInALoop()
+    {
+        PlanProgress plan = Create(new() { Kind = EGoal.Cactpot }, new() { Kind = EGoal.Dungeon, Count = 1 });
+        PlanProgress.Finish(plan.Entries[1], "Done");
+        for (int i = 0; i < PlanProgress.MaxBlocks; i++)
+            PlanProgress.Block(plan.Entries[0], Now.AddMinutes(20), "x");
+
+        Assert.True(plan.StartsOver(loops: true));
+        Assert.False(plan.StartsOver(loops: false));
+    }
+
+    [Fact]
     public void DoneToday_DoesNotStopTheRepeat()
     {
         PlanProgress plan = Create(new() { Kind = EGoal.Dailies }, new() { Kind = EGoal.Dungeon, Count = 1 });

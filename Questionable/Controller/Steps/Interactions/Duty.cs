@@ -165,6 +165,8 @@ internal static class Duty
                 return storyCatchUp.Enabled && storyCatchUp.LevelRun(reason, level) is { } run ? [.. run, new StoryCatchUp.Replan()] : null;
             }
 
+            if (stopPolicy.NeededLevel <= level)
+                stopPolicy.NeededLevel = null;
             return storyCatchUp.ItemLevel() is { } itemLevel && duty.RequiredItemLevel > itemLevel
                 ? storyCatchUp.GearUp(quest, duty, level, itemLevel, runs: storyCatchUp.Enabled || quest.IsMainScenarioQuest && PlanLevels)
                 : null;

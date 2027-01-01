@@ -67,11 +67,14 @@ public sealed class OperationCoordinatorTests
         busy.Order.Returns(1000);
         busy.BlockReason.Returns((string?)null);
         busy.GetStartBlockReason().Returns("busy");
+        busy.MayBeMovingCharacter().Returns(true);
         using var fixture = new ExternalOperationFixture(extraProviders: [busy]);
 
         Assert.False(fixture.Coordinator.CanPrepareQuestTasks(out string? reason));
         Assert.Equal("busy", reason);
+        Assert.True(fixture.Coordinator.MayBeMovingCharacter());
         fixture.Coordinator.Ignored = busy;
+        Assert.False(fixture.Coordinator.MayBeMovingCharacter());
         Assert.True(fixture.Coordinator.CanPrepareQuestTasks(out _));
 
         // Its own work for this plugin still has to end first.

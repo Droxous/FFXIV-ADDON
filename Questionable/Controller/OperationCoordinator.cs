@@ -22,7 +22,7 @@ internal sealed class OperationCoordinator : IOperationContext
 
     public IReadOnlyList<IOperationProvider> Providers => _providers;
 
-    // One that keeps working or doesn't answer, while something goes on that doesn't need it.
+    // One that says it's working or doesn't answer, but hasn't moved the character for a long time. What doesn't need it goes on.
     internal IOperationProvider? Ignored { get; set; }
 
     public bool HasOperation => _providers.Any(x => x.HasOperation);
@@ -30,7 +30,7 @@ internal sealed class OperationCoordinator : IOperationContext
 
     public bool HasMovingOperation => _providers.Any(x => x.MovesCharacter && x.HasOperation);
 
-    public bool MayBeMovingCharacter() => _providers.Any(x => x.MayBeMovingCharacter());
+    public bool MayBeMovingCharacter() => _providers.Any(x => x != Ignored && x.MayBeMovingCharacter());
 
     public IOperationProvider? GetProvider(ITaskExecutor? executor) => _providers.FirstOrDefault(x => x.HandlesExecutor(executor));
 

@@ -542,7 +542,7 @@ internal sealed class Planner : IDisposable
                 return;
             }
 
-            if (!Progress.CanRestart)
+            if (!Progress.StartsOver(Loops))
             {
                 Progress.NoteIdle(now);
                 return;
@@ -644,7 +644,9 @@ internal sealed class Planner : IDisposable
         if (reason == null)
             return false;
 
-        if (_busy.IsPast && Progress!.Due(now).FirstOrDefault(x => CanGoWithout(x, plugin!)) is { } other)
+        // Only one can be left out.
+        if (_busy.IsPast && _operations.Providers.All(x => x == plugin || x.GetStartBlockReason() == null) &&
+            Progress!.Due(now).FirstOrDefault(x => CanGoWithout(x, plugin!)) is { } other)
         {
             _operations.Ignored = plugin;
             entry = other;
