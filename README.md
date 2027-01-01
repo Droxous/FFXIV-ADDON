@@ -160,7 +160,12 @@ These parts depend on things that can only be checked in the game:
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
 - **Grand Company missions** and **collectables:** handing them in.
-- **Dungeons that didn't work:** whether another one is picked right after a failed run.
+- **Dungeons that didn't work:** whether another one is picked right after a failed run, and whether it waits for the next try when no other is left.
+- **Goals that can't be done for now:** going on with the others, showing the reason, and coming back to them later.
+- **A story duty above your level or item level** in a plan: leveling or running dungeons for gear first.
+- **Crafting after a stop:** letting Artisan finish its item, closing the crafting log, and starting the next craft.
+- **Originals that are only turned off:** using Tireless Duty and Tireless Shopper next to AutoDuty and Knightshopper.
+- **Long ways with cutscenes or several obstacles:** going on instead of giving up.
 - **vnavmesh for gathering:** turning it on for Gather & Chill and off again, and waiting for its first map of a zone.
 - **Working in the windows of NPCs:** whether missions, promotions, collectables, the Wondrous Tails journal and FATEs that want items go on while a window is open.
 - **Going on after a helper plugin fails:** getting up from crafting when Artisan ends early, and going on when a plugin is unloaded in the middle of its work.
