@@ -6,7 +6,8 @@ namespace Questionable.Controller.Planning;
 [RegisterSingleton<IGoalRunner, LevelGoal>(Duplicate = DuplicateStrategy.Append)]
 internal sealed class LevelGoal(JobLeveling leveling, JobStart starts, ClassJobUtils classJobUtils) : IGoalRunner
 {
-    private const int MaxTries = 2;
+    // More than it takes to change to another dungeon or to FATEs.
+    internal const int MaxTries = 4;
     private const int MaxReasons = 3;
     private static readonly TimeSpan RestFor = TimeSpan.FromHours(1);
 
@@ -162,15 +163,21 @@ internal sealed class LevelGoal(JobLeveling leveling, JobStart starts, ClassJobU
             return GoalCheck.Done(done);
 
         GoalCheck first = all.OrderByDescending(x => x.IsWait).ThenBy(x => x.Until ?? DateTime.MaxValue).First();
-        // Each job can have a reason of its own.
-        return first.Until != null ? first : first with { Note = string.Join(" ", all.Select(x => x.Note).Distinct().Take(MaxReasons)) };
+        // Each job can have a reason of its own. Another one may go on before the boat leaves.
+        return first.Until != null
+            ? first with { Until = all.Min(x => x.Until) }
+            : first with { Note = string.Join(" ", all.Select(x => x.Note).Distinct().Take(MaxReasons)), IsShort = all.Any(x => x.IsShort) };
     }
 
     // Changing to the job proves nothing about leveling it.
     internal void Note(Job job, bool ok, bool isStep, DateTime now)
     {
         if (!ok)
-            _failed[job] = (_failed.GetValueOrDefault(job).Fails + 1, now);
+        {
+            (int fails, DateTime at) = _failed.GetValueOrDefault(job);
+            // After its rest it gets all of its tries again.
+            _failed[job] = (fails >= MaxTries && at + RestFor <= now ? 1 : fails + 1, now);
+        }
         else if (!isStep)
             _failed.Remove(job);
     }

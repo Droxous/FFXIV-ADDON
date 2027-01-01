@@ -29,17 +29,15 @@ internal sealed class TreasureGoal(
 
     public void Begin() => (_failed, _noMapUntil) = (default, default);
 
-    private Job FighterOf(PlanGoal goal) => goal.JobId == 0 ? jobLeveling.StartJob ?? JobLeveling.CurrentJob : (Job)goal.JobId;
-
     public GoalCheck Check(PlanGoal goal)
     {
-        Job job = FighterOf(goal);
+        Job job = jobLeveling.FighterFor(goal);
         if (CombatController.CantFight(job))
             return GoalCheck.Blocked(_L("Pick a job that fights. Coffers are guarded."));
         if (job != JobLeveling.CurrentJob && classJobUtils.GetJobGearSets().All(x => x.ClassJob != job))
             return GoalCheck.Blocked(_LF("No gearset found for {0}", job));
         if (Inventory.FreeSlots() < GatherGoal.KeepFree)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
 
         int level = JobLeveling.LevelOf(job);
         if (maps.Open is { } spot)
@@ -62,7 +60,7 @@ internal sealed class TreasureGoal(
 
     public GoalRound? CreateRound(PlanGoal goal)
     {
-        Job job = FighterOf(goal);
+        Job job = jobLeveling.FighterFor(goal);
         int level = JobLeveling.LevelOf(job);
         if (maps.Open == null && Held(goal, level) is { } held)
             return new(_LF("Deciphering {0}", held.Name)) { Tasks = [new MapDecipher.Task(held)], IsStep = true };

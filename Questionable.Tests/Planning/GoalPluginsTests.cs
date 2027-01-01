@@ -1,5 +1,7 @@
 using ECommons.ExcelServices;
 using Questionable.Controller.Planning;
+using Questionable.External;
+using Questionable.Tests.Steps;
 using Xunit;
 using PlanGoal = Questionable.Configuration.PlanGoal;
 
@@ -22,6 +24,17 @@ public sealed class GoalPluginsTests
     public void Professions_NeedAllTheirPlugins() =>
         Assert.Equal(["Artisan", "GatherChill", "Knightshopper", "WahTools"],
             GoalPlugins.For(new PlanGoal { Kind = EGoal.LevelJob, Jobs = EJobGroup.Professions }, Job.WHM).Order());
+
+    [Fact]
+    public void BusyPlugins_HaveTheSameNames()
+    {
+        using var operations = new ExternalOperationFixture();
+        HashSet<string> used = [.. Enum.GetValues<EGoal>().SelectMany(x => GoalPlugins.For(new PlanGoal { Kind = x }, Job.CUL))];
+        Assert.Contains(GoalPlugins.NameOf(operations.Provider<AutoDutyProvider>()), used);
+        Assert.Contains(GoalPlugins.NameOf(operations.Provider<GatherChillProvider>()), used);
+        Assert.Contains(GoalPlugins.NameOf(operations.Provider<KnightshopperProvider>()), used);
+        Assert.Contains(GoalPlugins.NameOf(operations.Provider<FeeshProvider>()), used);
+    }
 
     [Fact]
     public void OceanFishing_NeedsWahTools() =>

@@ -37,7 +37,11 @@ internal sealed class TomestoneGoal(
             return GoalCheck.Blocked(_L("Running duties with AutoDuty is turned off in the settings."));
         if (job != JobLeveling.CurrentJob && classJobUtils.GetJobGearSets(combatOnly: true).All(x => x.ClassJob != job))
             return GoalCheck.Blocked(_LF("No gearset found for {0}", job));
-        return Decide(earned, limit, Held(), job != JobLeveling.CurrentJob || Find(job) != null);
+        bool hasDungeon = job != JobLeveling.CurrentJob || Find(job) != null;
+        GoalCheck check = Decide(earned, limit, Held(), hasDungeon);
+        return !hasDungeon && check.State == GoalCheck.EState.Blocked && storyCatchUp.NewestRestsUntil(JobLeveling.LevelOf(job), IsOut) is { } until
+            ? GoalCheck.Blocked(_L("The dungeon for these tomestones just failed and gets another try later."), until)
+            : check;
     }
 
     internal static GoalCheck Decide(int earned, int limit, int held, bool hasDungeon) =>
@@ -77,7 +81,9 @@ internal sealed class TomestoneGoal(
     }
 
     private TerritoryData.CfcData? Find(Job job) =>
-        storyCatchUp.FindNewest(JobLeveling.LevelOf(job), x => _empty.Contains(x) || configuration.Duties.BlacklistedDutyCfcIds.Contains(x));
+        storyCatchUp.FindNewest(JobLeveling.LevelOf(job), IsOut);
+
+    private bool IsOut(uint cfcId) => _empty.Contains(cfcId) || configuration.Duties.BlacklistedDutyCfcIds.Contains(cfcId);
 
     private static unsafe (int Earned, int Limit) Week()
     {
