@@ -191,7 +191,7 @@ internal abstract class MiniTaskController<T> : IDisposable
 
             case ETaskResult.End:
                 _logger.LogInformation("{Task} → {Result}", _taskQueue.CurrentTaskExecutor.CurrentTask, result);
-                Stop("Task end");
+                Stop(currentExecutor.CurrentTask is QuestBattle.WaitForOutcome ? "Battle lost" : "Task end");
                 return;
         }
     }
@@ -399,11 +399,9 @@ internal abstract class MiniTaskController<T> : IDisposable
         if (_taskQueue.CurrentTaskExecutor is Steps.Movement.Travel.Executor)
             return;
 
+        // Another plugin is at work, so the message is about what it does, and it tries again itself.
         if (!CanStartNextTask())
-        {
-            Stop("Interruption blocked");
             return;
-        }
 
         if (_taskQueue.CurrentTaskExecutor is { } executor && IsCancelledTooOften(DateTime.Now))
         {

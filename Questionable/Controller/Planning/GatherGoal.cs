@@ -16,7 +16,7 @@ internal sealed class GatherGoal(GatherChillIpc gatherChill, IDataManager dataMa
         !gatherChill.IsAvailable() ? GoalCheck.Blocked(_L("Gathering needs the Gather & Chill plugin."))
         : goal.ItemId == 0 || goal.ItemCount <= 0 ? GoalCheck.Blocked(_L("Pick an item first."))
         : Inventory.Count(goal.ItemId) >= goal.ItemCount ? GoalCheck.Done(_LF("You have {0}", Inventory.Count(goal.ItemId)))
-        : Inventory.FreeSlots() < KeepFree ? GoalCheck.Blocked(_L("Your inventory is nearly full."))
+        : Inventory.FreeSlots() < KeepFree ? GoalCheck.FullBags
         : !gatherChill.CanGather(goal.ItemId) ? GoalCheck.Blocked(_LF("Gather & Chill can't gather {0}.", dataManager.ItemName(goal.ItemId)))
         : GoalCheck.Ready;
 

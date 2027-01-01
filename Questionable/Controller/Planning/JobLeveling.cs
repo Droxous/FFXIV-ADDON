@@ -41,6 +41,13 @@ internal sealed class JobLeveling(
     private static readonly TimeSpan AvoidFor = TimeSpan.FromHours(2);
     private readonly Dictionary<(EWay Way, uint Id), (int Fails, DateTime At)> _failed = [];
 
+    // What a fighter lacked when it was last looked at. Otherwise two jobs without a way would take turns forever.
+    private static readonly TimeSpan KeepLack = TimeSpan.FromMinutes(20);
+    private readonly Dictionary<Job, (int Level, GoalCheck Check)> _lacks = [];
+    // Asking Gather & Chill about every item takes a moment.
+    private static readonly TimeSpan SearchAgain = TimeSpan.FromMinutes(1);
+    private readonly Dictionary<Job, (int Level, DateTime At)> _noSpots = [];
+
     private readonly XpRates _rates = new();
     private EWay _told;
 
@@ -69,8 +76,20 @@ internal sealed class JobLeveling(
     {
         StartJob = startedOn is null or Job.ADV ? CurrentJob : startedOn;
         _told = EWay.None;
+        _lacks.Clear();
         craftPick.Begin();
     }
+
+    // The player may have fixed what was wrong.
+    public void ForgetFailures()
+    {
+        _failed.Clear();
+        _noSpots.Clear();
+        craftPick.Forget();
+    }
+
+    // Counts what a round of crafting costs.
+    public Action WatchGil() => craftPick.WatchGil();
 
     // The job a goal fights with. An earlier goal may have left the player on a crafter.
     public Job FighterFor(Configuration.PlanGoal goal)
@@ -79,7 +98,7 @@ internal sealed class JobLeveling(
             return (Job)goal.JobId;
 
         Job start = StartJob ?? CurrentJob;
-        return !CombatController.CantFight(start) ? start
+        return !CombatController.CantFight(start) && (start == CurrentJob || ClassJobUtils.CanEquip(start)) ? start
             : !CombatController.CantFight(CurrentJob) ? CurrentJob
             : classJobUtils.StoryJobToSwitchTo() ?? start;
     }
@@ -105,7 +124,7 @@ internal sealed class JobLeveling(
         if (gathers && !gatherChill.IsAvailable())
             return GoalCheck.Blocked(_L("Gathering needs the Gather & Chill plugin."));
         if (gathers && Inventory.FreeSlots() < GatherGoal.KeepFree)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
         return null;
     }
 
@@ -121,9 +140,48 @@ internal sealed class JobLeveling(
         if (level >= Math.Min(target, MaxLevel))
             return GoalCheck.Done(_LF("{0} is level {1}", job, level));
         return job == CurrentJob || classJobUtils.GetJobGearSets(combatOnly: false).Any(x => x.ClassJob == job)
-            ? (job == Job.FSH ? boat.Check() : null) ?? GoalCheck.Ready
+            ? CheckWay(job, level)
             : GoalCheck.Blocked(_LF("No gearset found for {0}", job));
     }
+
+    // Whether there is anything to level in, and if not, why.
+    private GoalCheck CheckWay(Job job, int level)
+    {
+        if (job == Job.FSH)
+            return boat.Check() ?? GoalCheck.Ready;
+        if (job.IsCrafter())
+            return craftPick.For(job, level).ToList() is not { Count: > 0 } items ? GoalCheck.Blocked(craftPick.Lack(job, level))
+                : items.All(x => ShouldAvoid((EWay.Craft, x.ItemId))) ? Failing(job, items.Min(x => AvoidedUntil((EWay.Craft, x.ItemId))))
+                : GoalCheck.Ready;
+        if (IsGatherer(job))
+            return HasSpot(job, level) ? GoalCheck.Ready
+                : gatheringData.SpotsFor(job, level).Min(x => AvoidedUntil((EWay.Gather, x.ItemId))) is { } until ? Failing(job, until)
+                : GoalCheck.Blocked(_LF("There is nothing {0} can gather at level {1} in a zone you can go to.", job, level));
+        // The dungeon depends on the job's gear, so it's only known for the current one.
+        if (job != CurrentJob)
+            return _lacks.TryGetValue(job, out var lack) && lack.Level == level && lack.Check.Until > DateTime.Now ? lack.Check : GoalCheck.Ready;
+        if (PickWay(job, level).Way != EWay.None)
+        {
+            _lacks.Remove(job);
+            return GoalCheck.Ready;
+        }
+
+        GoalCheck check = CheckFighter(job, level);
+        _lacks[job] = (level, check with { Until = check.Until ?? DateTime.Now + KeepLack });
+        return check;
+    }
+
+    // Why it has no dungeon and no FATEs now.
+    private GoalCheck CheckFighter(Job job, int level) =>
+        FindRetry(job, level) is { } retry
+            ? GoalCheck.Blocked(_LF("Every dungeon {0} can level in just failed. '{1}' gets another try at {2}.", job, retry.Duty.Name,
+                retry.At.ToString("t", CultureInfo.CurrentCulture)), retry.At)
+            : GoalCheck.Blocked(configuration.Duties.RunInstancedContentWithAutoDuty
+                ? _LF("There is no dungeon with NPCs and no zone with FATEs for {0} at level {1}.", job, level)
+                : _L("Running duties with AutoDuty is turned off in the settings."));
+
+    private static GoalCheck Failing(Job job, DateTime? until) =>
+        GoalCheck.Blocked(_LF("Everything {0} can level with just failed and gets another try later.", job), until);
 
     public static GoalRound SwitchRound(Job job) => new(_LF("Switching to {0}", job))
     {
@@ -158,9 +216,17 @@ internal sealed class JobLeveling(
             : storyCatchUp.FindDungeon(level, x => configuration.Duties.BlacklistedDutyCfcIds.Contains(x) || ShouldAvoid((EWay.Dungeon, x)));
         double? dungeonRate = _rates.PerHour(RateKey(job, EWay.Dungeon), level);
         double? fateRate = _rates.PerHour(RateKey(job, EWay.Fates), level);
-        return new(Faster(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0), dungeonRate, fateRate),
-            dungeon, dungeonRate, fateRate);
+        EWay way = Faster(level, dungeon?.RequiredLevel, configuration.Plan.LevelInFates && fates.CanRun(level, 0), dungeonRate, fateRate);
+        // One that failed is better than nothing, after a while.
+        return way == EWay.None && FindRetry(job, level) is { } retry && retry.At <= DateTime.Now
+            ? new(EWay.Dungeon, retry.Duty, dungeonRate, fateRate)
+            : new(way, dungeon, dungeonRate, fateRate);
     }
+
+    private (TerritoryData.CfcData Duty, DateTime At)? FindRetry(Job job, int level) =>
+        IsLimited(job) || !configuration.Duties.RunInstancedContentWithAutoDuty
+            ? null
+            : storyCatchUp.FindRetry(level, x => _failed.TryGetValue((EWay.Dungeon, x), out var failed) ? failed.At : null);
 
     public GoalRound? CreateRound(Job wanted)
     {
@@ -256,11 +322,23 @@ internal sealed class JobLeveling(
     internal static bool IsGatherer(Job job) => job is Job.MIN or Job.BTN;
 
     // The highest item the job can gather gives the most.
+    private GatheringData.Spot? FindSpot(Job job, int level) => gatheringData.SpotsFor(job, level)
+        .FirstOrDefault(x => zoneEntry.CanEnter(x.TerritoryId) && !ShouldAvoid((EWay.Gather, x.ItemId)) && gatherChill.CanGather(x.ItemId));
+
+    private bool HasSpot(Job job, int level)
+    {
+        if (_noSpots.TryGetValue(job, out var none) && none.Level == level && DateTime.Now - none.At < SearchAgain)
+            return false;
+        if (FindSpot(job, level) != null)
+            return true;
+
+        _noSpots[job] = (level, DateTime.Now);
+        return false;
+    }
+
     private GoalRound? CreateGathering(Job job, int level)
     {
-        GatheringData.Spot? spot = gatheringData.SpotsFor(job, level)
-            .FirstOrDefault(x => zoneEntry.CanEnter(x.TerritoryId) && !ShouldAvoid((EWay.Gather, x.ItemId)) && gatherChill.CanGather(x.ItemId));
-        if (spot == null)
+        if (FindSpot(job, level) is not { } spot)
             return null;
 
         string name = dataManager.ItemName(spot.ItemId);
@@ -287,8 +365,10 @@ internal sealed class JobLeveling(
         };
     }
 
-    private bool ShouldAvoid((EWay, uint) key) =>
-        _failed.TryGetValue(key, out var failed) && failed.Fails >= MaxTries && DateTime.Now - failed.At < AvoidFor;
+    private bool ShouldAvoid((EWay, uint) key) => AvoidedUntil(key) != null;
+
+    private DateTime? AvoidedUntil((EWay, uint) key) =>
+        _failed.TryGetValue(key, out var failed) && failed.Fails >= MaxTries && DateTime.Now - failed.At < AvoidFor ? failed.At + AvoidFor : null;
 
     private void Remember((EWay, uint) key, string name, bool ok)
     {

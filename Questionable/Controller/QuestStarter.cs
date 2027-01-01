@@ -22,6 +22,7 @@ internal sealed class QuestStarter(
     IDalamudPluginInterface pluginInterface,
     IChatGui chatGui,
     PluginAdvice advice,
+    OperationCoordinator operations,
     ILogger<QuestStarter> logger)
 {
     private ElementId? _single;
@@ -67,6 +68,10 @@ internal sealed class QuestStarter(
                 CommandHandler.MessageTag, CommandHandler.TagColor);
         }
 
+        // It has stopped by now, so the player needn't say so.
+        foreach (IOperationProvider provider in operations.Providers.Where(x => x.GetStatusView()?.Recovery?.CanConfirm == true).ToList())
+            questController.TryConfirmIdle(provider);
+
         if (questController.CanPrepareQuestTasks())
         {
             WarnJumpsOff();
@@ -92,7 +97,7 @@ internal sealed class QuestStarter(
 
         _warnedJumpsOff = off;
 
-        foreach (PluginAdvice.Advice hint in advice.Find().Where(x => x.Plugin == PluginAdvice.Navigation && _advised.Add(x.Text)))
+        foreach (PluginAdvice.Advice hint in advice.Find().Where(x => PluginAdvice.KeepsFromWorking(x.Plugin) && _advised.Add(x.Text)))
             chatGui.Print(hint.Text, CommandHandler.MessageTag, CommandHandler.TagColor);
     }
 

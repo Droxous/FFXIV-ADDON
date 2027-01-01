@@ -18,6 +18,8 @@ internal sealed class RunKeeper : IDisposable
     private static readonly TimeSpan BattleWait = TimeSpan.FromSeconds(2);
     internal const int MaxBattleTries = 5;
     private const string LoggedOut = "Logged out";
+    private const string TaskEnd = "Task end";
+    private const string BattleLost = "Battle lost";
     private const string DutyStop = "Making room for your duty";
     private static readonly TimeSpan AfterDuty = TimeSpan.FromSeconds(10);
     private static readonly HashSet<string> PlayerStops =
@@ -27,7 +29,7 @@ internal sealed class RunKeeper : IDisposable
     ];
     // No path or too many deaths: the next try ends the same way.
     private static readonly HashSet<string> HopelessStops =
-        ["Unknown sequence", "Unknown step", "Died too many times", "Turn-in blocked", "Delivery item missing", "Aether currents missing", "Currency over cap"];
+        ["Unknown sequence", "Unknown step", "Died too many times", "Turn-in blocked", "Delivery item missing", "Aether currents missing", "Currency over cap", TaskEnd];
 
     private readonly QuestController _questController;
     private readonly QuestStarter _questStarter;
@@ -47,6 +49,7 @@ internal sealed class RunKeeper : IDisposable
     private readonly TrackRecord _trackRecord;
     private readonly TerritoryData _territoryData;
     private readonly GroupDuty _groupDuty;
+    private readonly FailedDuties _failedDuties;
     private readonly ILogger<RunKeeper> _logger;
     private readonly KeepPolicy _policy = new();
     private readonly IdleWatch _idle = new();
@@ -62,6 +65,7 @@ internal sealed class RunKeeper : IDisposable
     private bool _nudged;
     private bool _stoppedAgain;
     private RunStop? _single;
+    private (ElementId Quest, bool Redo)? _next;
     private Func<Quest?>? _singleChain;
     private int _singleTries;
     private int _battleTries;
@@ -69,7 +73,7 @@ internal sealed class RunKeeper : IDisposable
     public RunKeeper(QuestController questController, QuestStarter questStarter, QuestStopPolicy stopPolicy,
         OperationCoordinator operations, MovementController movement, MappingTheRealmIpc mappingTheRealm, Configuration configuration,
         QuestRegistry questRegistry, GameFunctions gameFunctions, IClientState clientState, IObjectTable objectTable,
-        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, GroupDuty groupDuty, ILogger<RunKeeper> logger)
+        ICondition condition, IFramework framework, IChatGui chatGui, RunLog runLog, TrackRecord trackRecord, TerritoryData territoryData, GroupDuty groupDuty, FailedDuties failedDuties, ILogger<RunKeeper> logger)
     {
         _questController = questController;
         _questStarter = questStarter;
@@ -89,11 +93,13 @@ internal sealed class RunKeeper : IDisposable
         _trackRecord = trackRecord;
         _territoryData = territoryData;
         _groupDuty = groupDuty;
+        _failedDuties = failedDuties;
         _logger = logger;
 
         _runLog.Place = Here;
         _stopPolicy.WaitsForDuty = () => _configuration.Recovery.Enabled && DutyToWaitFor != null;
         _questController.KeepsGoing = OnStop;
+        _questController.WaitsToGoOn = () => IsWaiting;
         _questController.StopWaiting += Cancel;
         _questController.AutomationTypeChanged += OnAutomationChanged;
         _framework.Update += Update;
@@ -101,6 +107,9 @@ internal sealed class RunKeeper : IDisposable
 
     // While a plan runs, it moves on to its next goal instead of waiting for a skipped quest.
     internal Func<bool>? HasOtherWork { get; set; }
+
+    // A goal of a plan starts many runs.
+    internal Func<bool>? InPlan { get; set; }
 
     // After a disconnect, while something is trying to log in again.
     internal Func<bool>? WaitsForLogin { get; set; }
@@ -183,6 +192,7 @@ internal sealed class RunKeeper : IDisposable
         _policy.Reset();
         _runLog.Add(ERunEvent.Stopped, text);
         _stopPolicy.ApplyLoggedOut(text);
+        _questController.ForgetOnce();
     }
 
     internal static EStopCause CauseOf(string reason, bool finished, bool byPlayer, bool needsPlayer) =>
@@ -195,6 +205,11 @@ internal sealed class RunKeeper : IDisposable
     {
         _stoppedAgain = true;
         _awaitsDuty = false;
+        _next = stop is { Finished: false, ByPlayer: false } ? stop.Next : null;
+        if (stop is { Reason: TaskEnd, Detail: null })
+            stop = stop with { Detail = _L("no plugin here can do this duty or battle, so it needs you") };
+        if (stop is { Reason: BattleLost, Detail: null })
+            stop = stop with { Detail = _L("the quest battle was lost too often") };
         if (stop.Reason == DutyStop)
             return GoesOnAfterDuty(stop);
         if (GoesOnInBattle(stop))
@@ -409,7 +424,15 @@ internal sealed class RunKeeper : IDisposable
 
         _resumeAt = null;
         _single = null;
+        _next = null;
         _policy.Begin();
+        // The player may have dealt with what made them fail.
+        if (InPlan?.Invoke() != true && !_stopPolicy.IsListRun && !_questController.ContinuesRun)
+        {
+            SetAsideQuests.ReleaseFailed();
+            _failedDuties.Clear();
+        }
+
         if (e.AutomationType == EAutomationType.Automatic)
             _runLog.Add(ERunEvent.Started, _L("Run started"));
     }
@@ -452,7 +475,12 @@ internal sealed class RunKeeper : IDisposable
         }
 
         if (_resumeAt is not { } at)
+        {
+            // Nobody presses the button for it, and the next start would be refused.
+            if (_clientState.IsLoggedIn && !_questController.IsRunning)
+                ConfirmPlugins();
             return;
+        }
 
         // Logging in again hours later must not start anything.
         if (!_clientState.IsLoggedIn)
@@ -531,7 +559,12 @@ internal sealed class RunKeeper : IDisposable
             if (_single is { } single)
                 ResumeSingle(single);
             else
+            {
+                if (_next is { } next && _questController.NextQuest == null && _questRegistry.TryGetQuest(next.Quest, out Quest? quest) &&
+                    !SetAsideQuests.All.ContainsKey(next.Quest))
+                    _questController.SetNextQuest(quest, next.Redo);
                 _questStarter.Start("Carry on");
+            }
         }
         finally
         {
@@ -539,8 +572,14 @@ internal sealed class RunKeeper : IDisposable
         }
 
         if (_questController.AutomationType != EAutomationType.Manual)
+        {
             _runLog.Add(ERunEvent.Resumed, _L("Carried on"));
-        else if (!_stoppedAgain)
+            return;
+        }
+
+        // The next start may be the player's.
+        _questController.ContinuesRun = false;
+        if (!_stoppedAgain)
             // Something still blocks a start, such as a plugin that hasn't finished.
             _resumeAt = DateTime.Now.AddMinutes(1);
     }
@@ -558,10 +597,6 @@ internal sealed class RunKeeper : IDisposable
     // A lost reply from AutoDuty or Artisan otherwise waits for a click that nobody makes at night.
     internal void ConfirmPlugins()
     {
-        if (_configuration.Recovery.ConfirmIdlePlugins)
-            foreach (ArtisanProvider artisan in _operations.Providers.OfType<ArtisanProvider>())
-                artisan.LeaveCraftingLog();
-
         if (!_configuration.Recovery.ConfirmIdlePlugins || !_questController.HasExternalOperation || !IsQuiet() ||
             _movement.IsPathRunning || _condition[ConditionFlag.InCombat])
         {

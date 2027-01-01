@@ -117,11 +117,11 @@ If you want other rotations, pick [Tireless Combat](https://github.com/Droxous/T
 
 | Optional plugin | Used for |
 |---|---|
-| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) can take its place. Uninstall AutoDuty to use it. It can also queue with real players for quest duties that need a group; allow that in the settings of both. |
+| [AutoDuty](https://github.com/erdelf/AutoDuty) | Dungeons and trials. **Needed to level in dungeons**, for Wondrous Tails and for the dungeon enemies in hunting logs. [Tireless Duty](https://github.com/Droxous/TirelessDuty) takes its place while AutoDuty is turned off. It can also queue with real players for quest duties that need a group; allow that in the settings of both. |
 | [Gather & Chill](https://github.com/LeontopodiumNivale14/Gather-Chill) | Gathering, also for materials, treasure maps, collectables and Grand Company missions. It needs [vnavmesh](https://github.com/awgil/ffxiv_navmesh) installed to walk; Tireless turns that on while gathering |
 | [Artisan](https://github.com/PunishXIV/Artisan) | Crafting, also to level crafters, for collectables and for Grand Company missions |
 | [WahTools](https://git.wahapp.com/wah/WahTools) | Fishing, also in quests, through its Feesh module. It doesn't walk with Tireless Navigation, so with that one, also install the original MappingTheRealm and leave it turned off: Tireless switches to it while fishing and back afterwards. |
-| [Tireless Shopper](https://github.com/Droxous/TirelessShopper) | Buying quest items, craft materials and the items of the Buy items goal. [Knightshopper](https://github.com/Knightmore/Knightshopper) works as well: allow Tireless in its IPC settings. Tireless Shopper only takes over once Knightshopper is uninstalled. |
+| [Tireless Shopper](https://github.com/Droxous/TirelessShopper) | Buying quest items, craft materials and the items of the Buy items goal. [Knightshopper](https://github.com/Knightmore/Knightshopper) works as well: allow Tireless in its IPC settings. Tireless Shopper takes over while Knightshopper is turned off. |
 | [Satisfy](https://github.com/awgil/ffxiv_satisfy) | Custom deliveries |
 | [AutoRetainer](https://github.com/PunishXIV/AutoRetainer) | Several characters in a row, sending out retainers, and handing in dungeon gear for seals |
 | [JunkAway](https://github.com/Droxous/JunkAway) | Selling what you don't need when your bags fill up |
@@ -160,7 +160,12 @@ These parts depend on things that can only be checked in the game:
 - **Hunting logs:** finding every enemy, whether kills with Duty Support count, and the promotion at the Grand Company.
 - **Wondrous Tails:** getting the journal, collecting stickers and handing it in.
 - **Grand Company missions** and **collectables:** handing them in.
-- **Dungeons that didn't work:** whether another one is picked right after a failed run.
+- **Dungeons that didn't work:** whether another one is picked right after a failed run, and whether it waits for the next try when no other is left.
+- **Goals that can't be done for now:** going on with the others, showing the reason, and coming back to them later.
+- **A story duty above your level or item level** in a plan: leveling or running dungeons for gear first.
+- **Crafting after a stop:** letting Artisan finish its item, closing the crafting log, and starting the next craft.
+- **Originals that are only turned off:** using Tireless Duty and Tireless Shopper next to AutoDuty and Knightshopper.
+- **Long ways with cutscenes or several obstacles:** going on instead of giving up.
 - **vnavmesh for gathering:** turning it on for Gather & Chill and off again, and waiting for its first map of a zone.
 - **Working in the windows of NPCs:** whether missions, promotions, collectables, the Wondrous Tails journal and FATEs that want items go on while a window is open.
 - **Going on after a helper plugin fails:** getting up from crafting when Artisan ends early, and going on when a plugin is unloaded in the middle of its work.

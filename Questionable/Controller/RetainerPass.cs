@@ -285,8 +285,10 @@ internal sealed class RetainerPass : IDisposable
                 Quest? next = _nextQuest;
                 _questController.SetNextQuest(next);
                 End();
+                _questController.ContinuesRun = true;
                 if (!_questStarter.Start("AutoRetainer"))
                 {
+                    _questController.ContinuesRun = false;
                     (State, _home, _nextQuest) = (EState.Starting, home, next);
                     _nextTry = now + StartAgain;
                 }

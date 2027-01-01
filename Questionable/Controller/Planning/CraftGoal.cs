@@ -35,6 +35,6 @@ internal sealed class CraftGoal(ArtisanIpc artisan, CraftPick pick, IDataManager
 
     internal static GoalCheck? CheckArtisan(ArtisanIpc artisan) =>
         !artisan.IsLoaded() ? GoalCheck.Blocked(_L("Crafting needs the Artisan plugin."))
-        : Inventory.FreeSlots() < GatherGoal.KeepFree ? GoalCheck.Blocked(_L("Your inventory is nearly full."))
+        : Inventory.FreeSlots() < GatherGoal.KeepFree ? GoalCheck.FullBags
         : null;
 }

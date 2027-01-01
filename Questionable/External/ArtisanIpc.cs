@@ -10,6 +10,8 @@ internal sealed class ArtisanIpc : Ipc, IDisposable
     private readonly CraftingState _operation;
     private readonly ICondition _condition;
     private readonly EzIPCDisposalToken[] _disposalTokens;
+    private bool _stopWanted;
+    private DateTime _nextStop;
 
     [EzIPC("CraftItem")] private readonly Action<ushort, int> _craftItem = null!;
     [EzIPC("GetStopRequest")] private readonly Func<bool> _getStopRequest = null!;
@@ -70,6 +72,7 @@ internal sealed class ArtisanIpc : Ipc, IDisposable
             _logger.LogInformation("Submitting {Crafts} crafts with recipe {RecipeId} to Artisan", crafts,
                 recipeId);
             operationId = _operation.BeginRequest();
+            _stopWanted = false;
             _craftItem(recipeId, crafts);
             return ArtisanStartResult.Sent;
         }
@@ -90,8 +93,35 @@ internal sealed class ArtisanIpc : Ipc, IDisposable
     }
 
     // Only for work that Tireless started.
-    public void StopCrafting() =>
-        IpcInvoke.SafeAction(() => _setEnduranceStatus(false), _logger, "Could not stop Artisan");
+    public void StopCrafting()
+    {
+        _stopWanted = true;
+        _nextStop = DateTime.MinValue;
+        StopWhenReady();
+    }
+
+    // Artisan doesn't press another button after this, so an item that is being made has to be finished first.
+    // It also ignores this until it has begun, so it's asked until it stops.
+    internal void StopWhenReady()
+    {
+        if (!_stopWanted || DateTime.Now < _nextStop)
+            return;
+        // Once it has stopped, whatever it does next is the player's.
+        if (!_operation.HasOperation || _operation.CanConfirmIdle)
+        {
+            _stopWanted = false;
+            return;
+        }
+
+        if (IsMakingItem(_condition[ConditionFlag.Crafting], _condition[ConditionFlag.PreparingToCraft]))
+            return;
+
+        _nextStop = DateTime.Now.AddMilliseconds(250);
+        if (GetStatus() is ArtisanStatus.Busy or ArtisanStatus.Queued)
+            IpcInvoke.SafeAction(() => _setEnduranceStatus(false), _logger, "Could not stop Artisan");
+    }
+
+    internal static bool IsMakingItem(bool crafting, bool preparing) => crafting && !preparing;
 
     private ArtisanStartResult? CheckReady() => _operation.HasOperation ? ArtisanStartResult.Busy : GetStatus() switch
     {
@@ -151,6 +181,8 @@ internal sealed class ArtisanProvider(
 {
     private readonly Stopwatch _statusPoll = new();
     private DateTime _nextLeave;
+    private Guid? _leaving;
+    private Guid? _left;
 
     public int Order => 100;
     public string Name => "Artisan";
@@ -183,12 +215,14 @@ internal sealed class ArtisanProvider(
         if (host.CurrentExecutor is not Craft.Executor)
             operation.Abandon();
 
+        artisanIpc.StopWhenReady();
         if (!operation.NeedsConfirmation)
             return false;
 
         if (host.IsActive)
             host.Stop("Artisan needs checking");
 
+        LeaveCraftingLog();
         host.Status = operation.BlockReason;
         return true;
     }
@@ -211,11 +245,22 @@ internal sealed class ArtisanProvider(
     }
 
     // The character stays seated after a batch that ended early, and nothing can go on like that.
-    internal void LeaveCraftingLog()
+    private void LeaveCraftingLog()
     {
-        if (!operation.NeedsConfirmation || !condition[ConditionFlag.PreparingToCraft] || DateTime.Now < _nextLeave)
+        // If it's opened again after that, the player did it.
+        if (_left == operation.Id)
+            return;
+        if (!condition[ConditionFlag.PreparingToCraft])
+        {
+            if (!condition[ConditionFlag.Crafting] && (_leaving == operation.Id || operation.CanConfirmIdle))
+                _left = operation.Id;
+            return;
+        }
+
+        if (DateTime.Now < _nextLeave)
             return;
 
+        _leaving = operation.Id;
         _nextLeave = DateTime.Now.AddSeconds(5);
         artisanIpc.StopCrafting();
         artisanIpc.TryClearLeftoverStop();

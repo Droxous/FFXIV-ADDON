@@ -15,6 +15,14 @@ internal static class GoalPlugins
     private const string Satisfy = "vsatisfy";
     private const string WahTools = "WahTools";
 
+    // The name used here for one that can be busy.
+    internal static string NameOf(IOperationProvider provider) => provider switch
+    {
+        GatherChillProvider => GatherChill,
+        FeeshProvider => WahTools,
+        _ => provider.Name,
+    };
+
     internal static IReadOnlyList<string> For(PlanGoal goal, Job currentJob)
     {
         Job job = goal.JobId == 0 ? currentJob : (Job)goal.JobId;

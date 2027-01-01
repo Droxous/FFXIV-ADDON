@@ -1,3 +1,4 @@
+using ECommons.ExcelServices;
 using Questionable.Controller.Steps.Shared;
 using Questionable.Domain;
 using Questionable.Model.Common;
@@ -14,6 +15,19 @@ public sealed class CraftTests
     private static Craft.Need IngotCraft(int owned = 0) => new(Ingot, 12, owned, 1, [(Ore, 3), (Log, 1)]);
 
     private static Craft.Need ScytheCraft(int owned = 0) => new(Scythe, 6, owned, 1, [(Ingot, 2), (Log, 1)]);
+
+    [Theory]
+    [InlineData(Job.DRG, 30, 50, Job.BSM)]
+    [InlineData(Job.DRG, 50, 30, Job.CRP)]
+    [InlineData(Job.DRG, 0, 21, Job.BSM)]
+    [InlineData(Job.CRP, 30, 50, Job.CRP)]
+    [InlineData(Job.CRP, 5, 50, Job.BSM)]
+    [InlineData(Job.DRG, 0, 0, Job.DRG)]
+    public void CraftJob_IsOneThatCan(Job current, int carpenter, int blacksmith, Job expected)
+    {
+        CraftPlan.Recipe[] recipes = [new(1, Job.CRP, 21, 1, []), new(2, Job.BSM, 21, 1, [])];
+        Assert.Equal(expected, Craft.PickJob(current, recipes, x => x == Job.CRP ? carpenter : x == Job.BSM ? blacksmith : 0));
+    }
 
     [Fact]
     public void HqMiss_TalksToMaterialsNpc()

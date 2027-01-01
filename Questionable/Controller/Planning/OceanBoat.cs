@@ -35,7 +35,7 @@ internal sealed class OceanBoat(FeeshIpc feesh, IQuestGameState gameState)
         if (!gameState.IsQuestComplete(UnlockQuest))
             return GoalCheck.Blocked(_L("Do the quest \"All the Fish in the Sea\" in Limsa Lominsa first."));
         if (Inventory.FreeSlots() < GatherGoal.KeepFree)
-            return GoalCheck.Blocked(_L("Your inventory is nearly full."));
+            return GoalCheck.FullBags;
 
         DateTime now = DateTime.UtcNow;
         return IsDue(now)

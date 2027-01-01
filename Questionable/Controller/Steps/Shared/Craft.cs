@@ -217,6 +217,13 @@ internal static class Craft
         return 1 + (remainingItems - 1) / yield;
     }
 
+    // The character's own job if it can make the item, otherwise the best one that can.
+    internal static Job PickJob(Job current, IReadOnlyList<CraftPlan.Recipe> recipes, Func<Job, int> level)
+    {
+        List<CraftPlan.Recipe> craftable = [.. recipes.Where(x => level(x.Job) >= CraftPlan.UnlockLevel(x.Level))];
+        return craftable.Count == 0 || craftable.Exists(x => x.Job == current) ? current : craftable.MaxBy(x => level(x.Job))!.Job;
+    }
+
     internal static uint SelectRecipe(Job job, IReadOnlyList<uint> recipes)
     {
         int index = (int)job - (int)Job.CRP;
@@ -344,12 +351,11 @@ internal static class Craft
             RecipeLookup recipeLookup = dataManager.GetExcelSheet<RecipeLookup>().GetRowOrDefault(Task.ItemId!.Value) ??
                                          throw new TaskException(_LE("Item {0} is not craftable", Task.ItemId));
             QuestProgressInfo? questWork = questFunctions.GetQuestProgressInfo(Task.Quest.Id);
-            PlayerState* playerState = PlayerState.Instance();
-            if (playerState == null)
+            if (PlayerState.Instance() == null)
                 throw new TaskException(_LE("Player state is unavailable; cannot select a crafting job"));
             Job job = questWork != null && questWork.ClassJob.IsCrafter()
                 ? questWork.ClassJob
-                : Task.Crafter != Job.ADV ? Task.Crafter : (Job)playerState->CurrentClassJobId;
+                : Task.Crafter != Job.ADV ? Task.Crafter : JobForItem();
             uint recipeId = SelectRecipe(job, [.. recipeLookup.ByCrafter().Select(x => x.RowId)]);
 
             if (recipeId == 0)
@@ -529,16 +535,25 @@ internal static class Craft
             ];
         }
 
-        private unsafe List<ITask>? PlanMaterials(IReadOnlyList<CraftingItem> targets, uint? craftedHere)
+        private Dictionary<Job, short> Levels() => classJobUtils.GetJobGearSets(combatOnly: false)
+            .GroupBy(x => x.ClassJob).ToDictionary(x => x.Key, x => x.First().Level);
+
+        private unsafe Job JobForItem()
+        {
+            PlayerState* playerState = PlayerState.Instance();
+            Dictionary<Job, short> levels = Levels();
+            return PickJob(playerState != null ? (Job)playerState->CurrentClassJobId : Job.ADV,
+                Recipes(dataManager, Task.ItemId!.Value), x => levels.GetValueOrDefault(x));
+        }
+
+        private List<ITask>? PlanMaterials(IReadOnlyList<CraftingItem> targets, uint? craftedHere)
         {
             QuestProgressInfo? questWork = questFunctions.GetQuestProgressInfo(Task.Quest.Id);
-            PlayerState* playerState = PlayerState.Instance();
             // Gathering the materials leaves the player on another job.
             Job job = questWork != null && questWork.ClassJob.IsCrafter() ? questWork.ClassJob
                 : Task.Crafter != Job.ADV ? Task.Crafter
-                : playerState != null ? (Job)playerState->CurrentClassJobId : Job.ADV;
-            Dictionary<Job, short> levels = classJobUtils.GetJobGearSets(combatOnly: false)
-                .GroupBy(x => x.ClassJob).ToDictionary(x => x.Key, x => x.First().Level);
+                : JobForItem();
+            Dictionary<Job, short> levels = Levels();
             Func<Job, int> level = x => levels.GetValueOrDefault(x);
             // AutoRetainer only opens the bell on the home world.
             bool useRetainers = !Task.Restocked && SummoningBell.CanRestock && ECommons.GameHelpers.Player.IsInHomeWorld && autoRetainer.CanWithdraw;

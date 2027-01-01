@@ -1,2 +1,19 @@
-- Fix: A dungeon that didn't work is no longer run over and over for leveling. It's left out for 2 hours, and twice as long after every further failure, up to 16 hours. Until then another dungeon is picked. This counts for story levels, jobs, gear and tomestones alike. Before, only the leveling of jobs in a plan remembered it.
+- Fix: A quest run no longer stands still for good after an errand of a plan, such as a repair or a trip to a vendor.
+- Fix: A plugin that was never turned on no longer stops a run. Only one that goes missing in the middle of it does, and the run goes on when it's back.
+- Fix: Cutscenes, loading screens, waiting for Sprint and a map that is still being built no longer count as being stuck. Several obstacles on one long way each get their own tries.
+- Fix: A duty or quest battle that ends badly is told with its real reason, and the next quest isn't forgotten after a stop.
+- Fix: An emote or a message for a quest no longer waits forever for the end of a fight that nobody fights.
+- Fix: Crafting starts again after an earlier stop. Tireless lets Artisan finish the item it's making, closes the crafting log and goes on by itself.
+- Fix: Crafts pick a job that can really make the item, not just the first one with a recipe for it.
+- Fix: Tireless Duty and Tireless Shopper are used while AutoDuty or Knightshopper is installed, but turned off. Needs Tireless Duty 0.7 and Tireless Shopper 0.5.2.
+- Fix: Newer quest routes come from Tireless itself. Before, those of Questionable replaced the routes that were corrected here.
+- Fix: Every dungeon that fails is remembered, also when it didn't start or stood still. Another one is picked, and when only such dungeons are left, it waits for the next try instead of running the same one over and over.
+- Changed: Pressing Start gives dungeons that failed another chance.
+- Fix: When the next duty of the story needs a higher level, a plan levels for it. When it needs better gear, it runs dungeons for that.
+- Fix: A plan goes on with its other goals when one can't be done for now, and looks at it again later. It no longer ends early because of that.
+- Fix: A helper plugin that is busy no longer makes a goal fail. After 10 minutes, a goal that doesn't need it gets its turn.
+- Fix: Leveling crafters may spend a tenth of your gil on materials. Teleports and repairs no longer count towards it.
+- Fix: A plan that was started on a crafter or gatherer fights with your combat job.
+- New: The plan shows what it waits for, such as materials that cost too much, a missing plugin, or the time of the next try.
+- New: Gear is repaired before the dungeons of the story too.
 - Not tested in the game yet.

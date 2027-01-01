@@ -120,6 +120,7 @@ internal static class Travel
         : TaskExecutor<Task>, IStoppable, IDebugStateProvider
     {
         private static readonly TimeSpan SpotWait = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan PauseLimit = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan StandStill = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan TargetWait = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(75);
@@ -224,6 +225,7 @@ internal static class Travel
         private int _missingTargets;
         private DateTime? _blockedSince;
         private bool _atTeleport;
+        private DateTime _updatedAt;
 
         protected override bool Start()
         {
@@ -378,6 +380,7 @@ internal static class Travel
                 if (_ladder.Current == ETravelTry.FromAetheryte && !TeleportInZone(Task.TerritoryId, cast: false))
                     continue;
 
+                walls.TryAnew();
                 logger.LogWarning("The route to {Spot} failed, trying it another way ({Way}): {Reason}", _spot, _ladder.Current, reason);
                 mappingTheRealm.Stop();
                 if (_ladder.Current == ETravelTry.FromAetheryte)
@@ -443,8 +446,9 @@ internal static class Travel
         // MappingTheRealm can keep a route open without moving the player any more.
         private bool Hangs()
         {
+            // In a duty MappingTheRealm waits for the jumps of its map before it gives up.
             if (!configuration.Recovery.Enabled || objectTable[0]?.Position is not { } here ||
-                mappingTheRealm.IsMeshBuilding() || mappingTheRealm.WaitsForOthers() || gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat,
+                condition[ConditionFlag.BoundByDuty] && mappingTheRealm.GetMeshBuild() != null || mappingTheRealm.IsMeshBuilding() || mappingTheRealm.WaitsForOthers() || mappingTheRealm.WaitsForSprint() || gameFunctions.IsOccupied() || condition.Any(ConditionFlag.InCombat,
                     ConditionFlag.Unconscious, ConditionFlag.Casting, ConditionFlag.Casting87, ConditionFlag.BetweenAreas, ConditionFlag.BetweenAreas51))
             {
                 _hangSince = null;
@@ -473,7 +477,8 @@ internal static class Travel
         // Running in circles or back and forth never stands still long enough to count as hanging.
         private bool Strays()
         {
-            if (!configuration.Recovery.Enabled || mappingTheRealm.WaitsForOthers() || condition[ConditionFlag.BoundByDuty])
+            if (!configuration.Recovery.Enabled || mappingTheRealm.WaitsForOthers() || mappingTheRealm.IsMeshBuilding() ||
+                condition[ConditionFlag.BoundByDuty])
             {
                 StartMeasuring();
                 return false;
@@ -873,8 +878,29 @@ internal static class Travel
         internal static Vector3? GoalOf(bool escort, Vector3? target, Vector3? spot) =>
             escort ? spot ?? target : target ?? spot;
 
+        // Nothing was watched during a cutscene or a loading screen, so that time doesn't count as standing still.
+        private void SkipPause()
+        {
+            DateTime now = DateTime.Now;
+            TimeSpan pause = now - _updatedAt;
+            if (_updatedAt != default && pause > PauseLimit)
+            {
+                walls.Reset();
+                _closerAt += pause;
+                _hangSince += pause;
+                _planSince += pause;
+                _blockedSince += pause;
+                _leaderGoneSince += pause;
+                _missingSince += pause;
+                _leaderMoved += pause;
+            }
+
+            _updatedAt = now;
+        }
+
         public override ETaskResult Update()
         {
+            SkipPause();
             if (_leftOpening is { } leftAt)
                 return DateTime.Now - leftAt < TimeSpan.FromSeconds(10)
                     ? ETaskResult.StillRunning

@@ -47,13 +47,18 @@ internal sealed class KnightshopperIpc : Ipc, IDisposable
 
     internal const string PluginName = "Knightshopper";
 
-    internal static bool IsInstalled(IEnumerable<IExposedPlugin> plugins) => plugins.Any(x => x.InternalName == PluginName);
+    // While neither is on, Knightshopper is the one to turn on if it is installed.
+    internal static bool PrefersTirelessShopper(IEnumerable<IExposedPlugin> plugins)
+    {
+        IExposedPlugin[] all = [.. plugins];
+        return IsTirelessShopper(all) || !all.Any(x => x.InternalName == PluginName);
+    }
 
-    // Tireless Shopper answers Knightshopper's IPC names, but not while Knightshopper is installed, even if that is off.
+    // Tireless Shopper answers Knightshopper's IPC names while that one is off.
     internal static bool IsTirelessShopper(IEnumerable<IExposedPlugin> plugins)
     {
         IExposedPlugin[] all = [.. plugins];
-        return !IsInstalled(all) && all.Any(x => x.InternalName == Brand.ShopPlugin && x.IsLoaded);
+        return !all.Any(x => x.InternalName == PluginName && x.IsLoaded) && all.Any(x => x.InternalName == Brand.ShopPlugin && x.IsLoaded);
     }
 
     public static bool UsesTirelessShopper => IsTirelessShopper(Svc.PluginInterface.InstalledPlugins);

@@ -27,7 +27,7 @@ internal sealed class FishGoal(FeeshIpc feesh, ClassJobUtils classJobUtils, IDat
         !feesh.IsAvailable() ? GoalCheck.Blocked(_L("Fishing needs Feesh, which is part of WahTools."))
         : goal.ItemId == 0 || goal.ItemCount <= 0 ? GoalCheck.Blocked(_L("Pick an item first."))
         : Inventory.Count(goal.ItemId) >= goal.ItemCount ? GoalCheck.Done(_LF("You have {0}", Inventory.Count(goal.ItemId)))
-        : Inventory.FreeSlots() < GatherGoal.KeepFree ? GoalCheck.Blocked(_L("Your inventory is nearly full."))
+        : Inventory.FreeSlots() < GatherGoal.KeepFree ? GoalCheck.FullBags
         : !HasFisher(classJobUtils) ? GoalCheck.Blocked(_L("You need a gearset for Fisher."))
         : GoalCheck.Ready;
 

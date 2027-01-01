@@ -90,7 +90,7 @@ internal sealed class PluginConfigComponent
     private static readonly PluginInfo TirelessDuty =
         new(Brand.Duty,
             Brand.DutyPlugin,
-            _L("Dungeons and trials, instead of the original AutoDuty. Uninstall AutoDuty to use it."),
+            _L("Dungeons and trials, instead of the original AutoDuty. Turn AutoDuty off to use it."),
             new("https://github.com/Droxous/TirelessDuty"),
             new(Brand.PluginList),
             Brand.DutyCommand,
@@ -100,7 +100,7 @@ internal sealed class PluginConfigComponent
     private static readonly PluginInfo TirelessShopper =
         new(Brand.Shop,
             Brand.ShopPlugin,
-            _L("Buying: quest items, craft materials and the plan's shopping, instead of the original Knightshopper. Uninstall that to use it."),
+            _L("Buying: quest items, craft materials and the plan's shopping, instead of the original Knightshopper. Turn that off to use it."),
             new("https://github.com/Droxous/TirelessShopper"),
             new(Brand.PluginList),
             Brand.ShopCommand,
@@ -297,7 +297,7 @@ internal sealed class PluginConfigComponent
     {
         bool duty = HasTirelessDuty(_pluginInterface.InstalledPlugins);
         // Installing Knightshopper would take the shopping away from Tireless Shopper.
-        bool shopper = !KnightshopperIpc.IsInstalled(_pluginInterface.InstalledPlugins);
+        bool shopper = KnightshopperIpc.PrefersTirelessShopper(_pluginInterface.InstalledPlugins);
         return
         [
             .. GoalPluginInfos.Select(x => duty && x.InternalName == AutoDutyIpc.PluginName ? TirelessDuty
@@ -476,6 +476,29 @@ internal sealed class PluginConfigComponent
         return _missingRequired;
     }
 
+    private readonly HashSet<string> _seenLoaded = [];
+    private string _lost = "";
+
+    // Without one that was never on, the player chose to run without it.
+    internal string LostPlugins() => _lost;
+
+    // anew: nothing runs, so only what is on now counts.
+    internal void NoteLoaded(bool anew)
+    {
+        if (anew)
+            _seenLoaded.Clear();
+
+        List<PluginInfo> required = RequiredWithCombat();
+        _seenLoaded.UnionWith(required.Where(IsThere).Select(RoleOf));
+        _lost = string.Join(", ", required.Where(x => _seenLoaded.Contains(RoleOf(x)) && !IsThere(x)).Select(x => x.DisplayName));
+    }
+
+    // Once the own plugin is gone, the original that is turned off is the one that's asked for.
+    private static string RoleOf(PluginInfo plugin) =>
+        plugin == TirelessBoss ? CombatPlugins[ECombatModule.BossMod].InternalName
+        : plugin == TirelessCombat ? CombatPlugins[ECombatModule.WrathCombo].InternalName
+        : plugin.InternalName;
+
     // Quest battles need Boss Mod with every combat plugin.
     private List<PluginInfo> RequiredWithCombat()
     {
@@ -505,12 +528,14 @@ internal sealed class PluginConfigComponent
               FindInstalledPlugin(plugins, Brand.BossPlugin, requireLoaded: false) != null;
     }
 
-    // While AutoDuty is installed, it's the one that has to be on.
+    // While neither is on, AutoDuty is the one to turn on if both are installed.
     internal static bool HasTirelessDuty(IEnumerable<IExposedPlugin> installed)
     {
         List<IExposedPlugin> plugins = [.. installed];
-        return FindInstalledPlugin(plugins, AutoDutyIpc.PluginName, requireLoaded: false) == null &&
-               FindInstalledPlugin(plugins, Brand.DutyPlugin, requireLoaded: false) != null;
+        return AutoDutyIpc.FindLoaded(plugins) is { } loaded
+            ? loaded == Brand.DutyPlugin
+            : FindInstalledPlugin(plugins, AutoDutyIpc.PluginName, requireLoaded: false) == null &&
+              FindInstalledPlugin(plugins, Brand.DutyPlugin, requireLoaded: false) != null;
     }
 
     private bool HasMissingRequiredPlugins()

@@ -27,7 +27,7 @@ internal static class Say
 
             MountStep.UnmountTask unmount = new();
             Task task = new(excelString) { Worked = StepProgress.Watch(gameState, quest.Id, sequence, step) };
-            return [new WaitCondition.Task(() => !condition[ConditionFlag.InCombat], "Wait(not in combat)"), unmount, task];
+            return [WaitCondition.NotInCombat(condition), unmount, task];
         }
     }
 

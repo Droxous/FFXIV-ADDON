@@ -34,7 +34,8 @@ public sealed class LevelGoalTests
     public void FailingJob_RestsAnHour()
     {
         LevelGoal goal = new(null!, null!, null!);
-        goal.Note(Job.CUL, ok: false, isStep: false, Now);
+        for (int i = 1; i < LevelGoal.MaxTries; i++)
+            goal.Note(Job.CUL, ok: false, isStep: false, Now);
         Assert.Null(goal.RestsUntil(Job.CUL, Now));
         goal.Note(Job.CUL, ok: true, isStep: true, Now);
         goal.Note(Job.CUL, ok: false, isStep: false, Now);
@@ -45,4 +46,30 @@ public sealed class LevelGoalTests
         goal.Note(Job.CUL, ok: true, isStep: false, Now);
         Assert.Null(goal.RestsUntil(Job.CUL, Now));
     }
+
+    [Fact]
+    public void RestedJob_GetsAllTriesAgain()
+    {
+        LevelGoal goal = new(null!, null!, null!);
+        for (int i = 0; i < LevelGoal.MaxTries; i++)
+            goal.Note(Job.CUL, ok: false, isStep: false, Now);
+
+        DateTime later = Now.AddHours(1);
+        for (int i = 1; i < LevelGoal.MaxTries; i++)
+            goal.Note(Job.CUL, ok: false, isStep: false, later);
+        Assert.Null(goal.RestsUntil(Job.CUL, later));
+        goal.Note(Job.CUL, ok: false, isStep: false, later);
+        Assert.Equal(later.AddHours(1), goal.RestsUntil(Job.CUL, later));
+    }
+
+    [Fact]
+    public void RestBeforeTheBoat_EndsTheWait()
+    {
+        GoalCheck check = LevelGoal.Combine([GoalCheck.Blocked("a"), GoalCheck.Wait("boat", Now.AddHours(2)), GoalCheck.Blocked("b", Now.AddMinutes(5))], "done");
+        Assert.Equal(GoalCheck.Wait("boat", Now.AddMinutes(5)), check);
+    }
+
+    [Fact]
+    public void FullBags_KeepTheGroupSoon() =>
+        Assert.True(LevelGoal.Combine([GoalCheck.Blocked("a"), GoalCheck.FullBags], "done").IsSoon(Now));
 }
